@@ -150,6 +150,21 @@ class _TodayState extends State<_Today> {
     _strings.selfCareClothes: Icons.checkroom_outlined,
     _strings.selfCareSnack: Icons.restaurant_outlined,
     _strings.selfCareRest: Icons.self_improvement_outlined,
+    _strings.selfCareMeal: Icons.lunch_dining_outlined,
+    _strings.selfCareToilet: Icons.wc_outlined,
+    _strings.selfCareHands: Icons.soap_outlined,
+    _strings.selfCareMedication: Icons.medication_outlined,
+    _strings.selfCareLieDown: Icons.bed_outlined,
+    _strings.selfCareSleep: Icons.bedtime_outlined,
+    _strings.selfCarePosition: Icons.airline_seat_recline_normal,
+    _strings.selfCareLight: Icons.lightbulb_outline,
+    _strings.selfCareNoise: Icons.volume_off_outlined,
+    _strings.selfCareCurtains: Icons.wb_sunny_outlined,
+    _strings.selfCareFreshAir: Icons.air_outlined,
+    _strings.selfCareScreenBreak: Icons.power_settings_new,
+    _strings.selfCareContact: Icons.message_outlined,
+    _strings.selfCareAskHelp: Icons.volunteer_activism_outlined,
+    _strings.selfCarePostpone: Icons.schedule_outlined,
   };
 
   Future<void> _addActivity() async {
@@ -482,40 +497,43 @@ class _TodayState extends State<_Today> {
       const SizedBox(height: 12),
       Align(
         alignment: Alignment.center,
-        child: IntrinsicWidth(
-          child: DropdownButtonFormField<String>(
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: _strings.selectSelfCare,
-              prefixIcon: const Icon(Icons.playlist_play_outlined, size: 20),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 12,
-              ),
-            ),
-            items: [
-              for (final description in choices.keys)
-                DropdownMenuItem(
-                  value: description,
-                  child: _MenuLabel(
-                    label: description,
-                    icon: icons[description] ?? Icons.favorite_border,
-                  ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: IntrinsicWidth(
+            child: DropdownButtonFormField<String>(
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: _strings.selectSelfCare,
+                prefixIcon: const Icon(Icons.playlist_play_outlined, size: 20),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 32,
+                  minHeight: 32,
                 ),
-            ],
-            onChanged: _busy
-                ? null
-                : (description) {
-                    if (description != null) {
-                      _openTask(description, choices[description]);
-                    }
-                  },
-            // Recreate the field after opening a task so it can be selected again.
-            key: ValueKey(_task != null),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 12,
+                ),
+              ),
+              items: [
+                for (final description in choices.keys)
+                  DropdownMenuItem(
+                    value: description,
+                    child: _MenuLabel(
+                      label: description,
+                      icon: icons[description] ?? Icons.favorite_border,
+                    ),
+                  ),
+              ],
+              onChanged: _busy
+                  ? null
+                  : (description) {
+                      if (description != null) {
+                        _openTask(description, choices[description]);
+                      }
+                    },
+              // Recreate the field after opening a task so it can be selected again.
+              key: ValueKey(_task != null),
+            ),
           ),
         ),
       ),

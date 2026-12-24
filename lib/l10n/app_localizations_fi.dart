@@ -224,6 +224,51 @@ class AppLocalizationsFi extends AppLocalizations {
   String get selfCareRest => 'Pidä rauhallinen tauko';
 
   @override
+  String get selfCareMeal => 'Syö ateria';
+
+  @override
+  String get selfCareToilet => 'Käy vessassa';
+
+  @override
+  String get selfCareHands => 'Pese kädet';
+
+  @override
+  String get selfCareMedication => 'Ota lääkkeesi ohjeen mukaan';
+
+  @override
+  String get selfCareLieDown => 'Lepää hetki makuulla';
+
+  @override
+  String get selfCareSleep => 'Valmistaudu nukkumaan';
+
+  @override
+  String get selfCarePosition => 'Vaihda mukavampaan asentoon';
+
+  @override
+  String get selfCareLight => 'Säädä valaistus sopivaksi';
+
+  @override
+  String get selfCareNoise => 'Vähennä melua ympärilläsi';
+
+  @override
+  String get selfCareCurtains => 'Avaa verhot';
+
+  @override
+  String get selfCareFreshAir => 'Tuuleta huone';
+
+  @override
+  String get selfCareScreenBreak => 'Pidä tauko ruudusta';
+
+  @override
+  String get selfCareContact => 'Lähetä viesti läheiselle';
+
+  @override
+  String get selfCareAskHelp => 'Pyydä apua yhteen asiaan';
+
+  @override
+  String get selfCarePostpone => 'Siirrä yksi asia myöhemmäksi';
+
+  @override
   String get customOption => 'Kirjoita oma vaihtoehto';
 
   @override

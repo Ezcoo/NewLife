@@ -100,10 +100,31 @@ void main() {
       final initialBudget = tester.widget<CapacityBudgetIndicator>(budget);
       expect(initialBudget.capacity, 100);
       expect(initialBudget.spent, 0);
-      expect(find.text('Päivän pistekatto: 100'), findsOneWidget);
-      expect(find.text('Käytetty: 0'), findsOneWidget);
+      final endpointY = tester.getCenter(find.text('100')).dy;
+      expect(
+        tester.getCenter(find.text('Päivän pistekatto: 100')).dy,
+        lessThan(endpointY),
+      );
+      expect(
+        tester.getCenter(find.text('Käytetty: 0')).dy,
+        lessThan(endpointY),
+      );
+      expect(
+        tester.getCenter(find.text('Jäljellä: 100')).dy,
+        greaterThan(endpointY),
+      );
       expect(find.byType(Slider), findsNothing);
       final dropdown = find.byType(DropdownButton<String>);
+      final entries = tester.widget<DropdownButton<String>>(dropdown).items!;
+      expect(
+        entries.map((entry) => entry.value),
+        containsAll([
+          'Syö ateria',
+          'Käy vessassa',
+          'Lepää hetki makuulla',
+          'Pyydä apua yhteen asiaan',
+        ]),
+      );
       final dropdownField = find.byType(DropdownButtonFormField<String>);
       expect(tester.getCenter(dropdownField).dx, closeTo(centerX, .01));
       expect(

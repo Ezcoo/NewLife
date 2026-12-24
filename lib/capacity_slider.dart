@@ -429,7 +429,16 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
     );
     return Column(
       children: [
-        Text(strings.remainingPoints((capacity - spent).clamp(0, 100))),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            _legendEntry(capMark, strings.capacityCap(capacity)),
+            _legendEntry(spentMark, strings.capacitySpent(spent)),
+          ],
+        ),
+        const SizedBox(height: 8),
         SizedBox(
           height: 36,
           child: Stack(
@@ -468,15 +477,7 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
           ),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 16,
-          runSpacing: 4,
-          children: [
-            _legendEntry(capMark, strings.capacityCap(capacity)),
-            _legendEntry(spentMark, strings.capacitySpent(spent)),
-          ],
-        ),
+        Text(strings.remainingPoints((capacity - spent).clamp(0, 100))),
       ],
     );
   }

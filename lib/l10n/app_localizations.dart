@@ -475,6 +475,96 @@ abstract class AppLocalizations {
   /// **'Pidä rauhallinen tauko'**
   String get selfCareRest;
 
+  /// No description provided for @selfCareMeal.
+  ///
+  /// In fi, this message translates to:
+  /// **'Syö ateria'**
+  String get selfCareMeal;
+
+  /// No description provided for @selfCareToilet.
+  ///
+  /// In fi, this message translates to:
+  /// **'Käy vessassa'**
+  String get selfCareToilet;
+
+  /// No description provided for @selfCareHands.
+  ///
+  /// In fi, this message translates to:
+  /// **'Pese kädet'**
+  String get selfCareHands;
+
+  /// No description provided for @selfCareMedication.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ota lääkkeesi ohjeen mukaan'**
+  String get selfCareMedication;
+
+  /// No description provided for @selfCareLieDown.
+  ///
+  /// In fi, this message translates to:
+  /// **'Lepää hetki makuulla'**
+  String get selfCareLieDown;
+
+  /// No description provided for @selfCareSleep.
+  ///
+  /// In fi, this message translates to:
+  /// **'Valmistaudu nukkumaan'**
+  String get selfCareSleep;
+
+  /// No description provided for @selfCarePosition.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vaihda mukavampaan asentoon'**
+  String get selfCarePosition;
+
+  /// No description provided for @selfCareLight.
+  ///
+  /// In fi, this message translates to:
+  /// **'Säädä valaistus sopivaksi'**
+  String get selfCareLight;
+
+  /// No description provided for @selfCareNoise.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vähennä melua ympärilläsi'**
+  String get selfCareNoise;
+
+  /// No description provided for @selfCareCurtains.
+  ///
+  /// In fi, this message translates to:
+  /// **'Avaa verhot'**
+  String get selfCareCurtains;
+
+  /// No description provided for @selfCareFreshAir.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tuuleta huone'**
+  String get selfCareFreshAir;
+
+  /// No description provided for @selfCareScreenBreak.
+  ///
+  /// In fi, this message translates to:
+  /// **'Pidä tauko ruudusta'**
+  String get selfCareScreenBreak;
+
+  /// No description provided for @selfCareContact.
+  ///
+  /// In fi, this message translates to:
+  /// **'Lähetä viesti läheiselle'**
+  String get selfCareContact;
+
+  /// No description provided for @selfCareAskHelp.
+  ///
+  /// In fi, this message translates to:
+  /// **'Pyydä apua yhteen asiaan'**
+  String get selfCareAskHelp;
+
+  /// No description provided for @selfCarePostpone.
+  ///
+  /// In fi, this message translates to:
+  /// **'Siirrä yksi asia myöhemmäksi'**
+  String get selfCarePostpone;
+
   /// No description provided for @customOption.
   ///
   /// In fi, this message translates to:
