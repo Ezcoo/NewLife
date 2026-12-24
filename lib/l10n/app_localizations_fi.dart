@@ -188,4 +188,14 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get useDarkMode => 'Vaihda tummaan tilaan';
+
+  @override
+  String get saveCapacity => 'Tallenna arvio';
+
+  @override
+  String get clearCapacityTitle => 'Tyhjennetäänkö päivän arvio?';
+
+  @override
+  String get clearCapacityMessage =>
+      'Tämän päivän tallennettu jaksamisarvio poistetaan.';
 }

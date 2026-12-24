@@ -79,5 +79,8 @@
     }
   },
   "useLightMode": "Vaihda vaaleaan tilaan",
-  "useDarkMode": "Vaihda tummaan tilaan"
+  "useDarkMode": "Vaihda tummaan tilaan",
+  "saveCapacity": "Tallenna arvio",
+  "clearCapacityTitle": "Tyhjennetäänkö päivän arvio?",
+  "clearCapacityMessage": "Tämän päivän tallennettu jaksamisarvio poistetaan."
 }

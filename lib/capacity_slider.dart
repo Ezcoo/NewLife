@@ -13,21 +13,43 @@ class CapacitySlider extends StatefulWidget {
 }
 
 class _CapacitySliderState extends State<CapacitySlider> {
-  int? _preview;
+  int? _draft;
 
   @override
   void didUpdateWidget(CapacitySlider oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.capacity != oldWidget.capacity || widget.onChanged == null) {
-      _preview = null;
+    if (widget.capacity != oldWidget.capacity) {
+      _draft = null;
     }
+  }
+
+  Future<void> _confirmClear() async {
+    final strings = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.clearCapacityTitle),
+        content: Text(strings.clearCapacityMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.clearCapacity),
+          ),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) widget.onChanged?.call(null);
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
-    final capacity = _preview ?? widget.capacity;
+    final capacity = _draft ?? widget.capacity;
     final onChanged = widget.onChanged;
     final colors = Theme.of(context).colorScheme;
     return Column(
@@ -68,15 +90,10 @@ class _CapacitySliderState extends State<CapacitySlider> {
                   strings.capacitySpokenValue(value.round()),
               onChanged: onChanged == null
                   ? null
-                  : (value) => setState(() => _preview = value.round()),
+                  : (value) => setState(() => _draft = value.round()),
               onChangeEnd: onChanged == null
                   ? null
-                  : (value) {
-                      setState(() => _preview = null);
-                      if (widget.capacity != value.round()) {
-                        onChanged(value.round());
-                      }
-                    },
+                  : (value) => setState(() => _draft = value.round()),
             ),
           ),
         ),
@@ -90,11 +107,40 @@ class _CapacitySliderState extends State<CapacitySlider> {
             ],
           ),
         ),
-        if (widget.capacity != null)
-          TextButton(
-            onPressed: onChanged == null ? null : () => onChanged(null),
-            child: Text(strings.clearCapacity),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: widget.capacity == null
+                      ? null
+                      : TextButton(
+                          onPressed: onChanged == null ? null : _confirmClear,
+                          child: Text(strings.clearCapacity),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FilledButton(
+                    onPressed:
+                        onChanged == null ||
+                            _draft == null ||
+                            _draft == widget.capacity
+                        ? null
+                        : () => onChanged(_draft),
+                    child: Text(strings.saveCapacity),
+                  ),
+                ),
+              ),
+            ],
           ),
+        ),
       ],
     );
   }

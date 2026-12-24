@@ -408,6 +408,24 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Vaihda tummaan tilaan'**
   String get useDarkMode;
+
+  /// No description provided for @saveCapacity.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tallenna arvio'**
+  String get saveCapacity;
+
+  /// No description provided for @clearCapacityTitle.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tyhjennetäänkö päivän arvio?'**
+  String get clearCapacityTitle;
+
+  /// No description provided for @clearCapacityMessage.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tämän päivän tallennettu jaksamisarvio poistetaan.'**
+  String get clearCapacityMessage;
 }
 
 class _AppLocalizationsDelegate
