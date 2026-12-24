@@ -3,21 +3,24 @@
 part of 'local_database.dart';
 
 // ignore_for_file: type=lint
-class $NextStepsTable extends NextSteps
-    with TableInfo<$NextStepsTable, NextStep> {
+class $ActivitiesTable extends Activities
+    with TableInfo<$ActivitiesTable, Activity> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $NextStepsTable(this.attachedDatabase, [this._alias]);
+  $ActivitiesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
     'id',
     aliasedName,
     false,
+    hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL CHECK (id = 1)',
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
   );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
@@ -30,16 +33,45 @@ class $NextStepsTable extends NextSteps
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _expectedEffortMeta = const VerificationMeta(
+    'expectedEffort',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, description];
+  late final GeneratedColumn<int> expectedEffort = GeneratedColumn<int>(
+    'expected_effort',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pausedMeta = const VerificationMeta('paused');
+  @override
+  late final GeneratedColumn<bool> paused = GeneratedColumn<bool>(
+    'paused',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("paused" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    description,
+    expectedEffort,
+    paused,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'next_steps';
+  static const String $name = 'activities';
   @override
   VerificationContext validateIntegrity(
-    Insertable<NextStep> instance, {
+    Insertable<Activity> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -58,15 +90,30 @@ class $NextStepsTable extends NextSteps
     } else if (isInserting) {
       context.missing(_descriptionMeta);
     }
+    if (data.containsKey('expected_effort')) {
+      context.handle(
+        _expectedEffortMeta,
+        expectedEffort.isAcceptableOrUnknown(
+          data['expected_effort']!,
+          _expectedEffortMeta,
+        ),
+      );
+    }
+    if (data.containsKey('paused')) {
+      context.handle(
+        _pausedMeta,
+        paused.isAcceptableOrUnknown(data['paused']!, _pausedMeta),
+      );
+    }
     return context;
   }
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  NextStep map(Map<String, dynamic> data, {String? tablePrefix}) {
+  Activity map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return NextStep(
+    return Activity(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -75,39 +122,67 @@ class $NextStepsTable extends NextSteps
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       )!,
+      expectedEffort: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expected_effort'],
+      ),
+      paused: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}paused'],
+      )!,
     );
   }
 
   @override
-  $NextStepsTable createAlias(String alias) {
-    return $NextStepsTable(attachedDatabase, alias);
+  $ActivitiesTable createAlias(String alias) {
+    return $ActivitiesTable(attachedDatabase, alias);
   }
 }
 
-class NextStep extends DataClass implements Insertable<NextStep> {
+class Activity extends DataClass implements Insertable<Activity> {
   final int id;
   final String description;
-  const NextStep({required this.id, required this.description});
+  final int? expectedEffort;
+  final bool paused;
+  const Activity({
+    required this.id,
+    required this.description,
+    this.expectedEffort,
+    required this.paused,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['description'] = Variable<String>(description);
+    if (!nullToAbsent || expectedEffort != null) {
+      map['expected_effort'] = Variable<int>(expectedEffort);
+    }
+    map['paused'] = Variable<bool>(paused);
     return map;
   }
 
-  NextStepsCompanion toCompanion(bool nullToAbsent) {
-    return NextStepsCompanion(id: Value(id), description: Value(description));
+  ActivitiesCompanion toCompanion(bool nullToAbsent) {
+    return ActivitiesCompanion(
+      id: Value(id),
+      description: Value(description),
+      expectedEffort: expectedEffort == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expectedEffort),
+      paused: Value(paused),
+    );
   }
 
-  factory NextStep.fromJson(
+  factory Activity.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return NextStep(
+    return Activity(
       id: serializer.fromJson<int>(json['id']),
       description: serializer.fromJson<String>(json['description']),
+      expectedEffort: serializer.fromJson<int?>(json['expectedEffort']),
+      paused: serializer.fromJson<bool>(json['paused']),
     );
   }
   @override
@@ -116,64 +191,102 @@ class NextStep extends DataClass implements Insertable<NextStep> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'description': serializer.toJson<String>(description),
+      'expectedEffort': serializer.toJson<int?>(expectedEffort),
+      'paused': serializer.toJson<bool>(paused),
     };
   }
 
-  NextStep copyWith({int? id, String? description}) =>
-      NextStep(id: id ?? this.id, description: description ?? this.description);
-  NextStep copyWithCompanion(NextStepsCompanion data) {
-    return NextStep(
+  Activity copyWith({
+    int? id,
+    String? description,
+    Value<int?> expectedEffort = const Value.absent(),
+    bool? paused,
+  }) => Activity(
+    id: id ?? this.id,
+    description: description ?? this.description,
+    expectedEffort: expectedEffort.present
+        ? expectedEffort.value
+        : this.expectedEffort,
+    paused: paused ?? this.paused,
+  );
+  Activity copyWithCompanion(ActivitiesCompanion data) {
+    return Activity(
       id: data.id.present ? data.id.value : this.id,
       description: data.description.present
           ? data.description.value
           : this.description,
+      expectedEffort: data.expectedEffort.present
+          ? data.expectedEffort.value
+          : this.expectedEffort,
+      paused: data.paused.present ? data.paused.value : this.paused,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('NextStep(')
+    return (StringBuffer('Activity(')
           ..write('id: $id, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('expectedEffort: $expectedEffort, ')
+          ..write('paused: $paused')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, description);
+  int get hashCode => Object.hash(id, description, expectedEffort, paused);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is NextStep &&
+      (other is Activity &&
           other.id == this.id &&
-          other.description == this.description);
+          other.description == this.description &&
+          other.expectedEffort == this.expectedEffort &&
+          other.paused == this.paused);
 }
 
-class NextStepsCompanion extends UpdateCompanion<NextStep> {
+class ActivitiesCompanion extends UpdateCompanion<Activity> {
   final Value<int> id;
   final Value<String> description;
-  const NextStepsCompanion({
+  final Value<int?> expectedEffort;
+  final Value<bool> paused;
+  const ActivitiesCompanion({
     this.id = const Value.absent(),
     this.description = const Value.absent(),
+    this.expectedEffort = const Value.absent(),
+    this.paused = const Value.absent(),
   });
-  NextStepsCompanion.insert({
+  ActivitiesCompanion.insert({
     this.id = const Value.absent(),
     required String description,
+    this.expectedEffort = const Value.absent(),
+    this.paused = const Value.absent(),
   }) : description = Value(description);
-  static Insertable<NextStep> custom({
+  static Insertable<Activity> custom({
     Expression<int>? id,
     Expression<String>? description,
+    Expression<int>? expectedEffort,
+    Expression<bool>? paused,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (description != null) 'description': description,
+      if (expectedEffort != null) 'expected_effort': expectedEffort,
+      if (paused != null) 'paused': paused,
     });
   }
 
-  NextStepsCompanion copyWith({Value<int>? id, Value<String>? description}) {
-    return NextStepsCompanion(
+  ActivitiesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? description,
+    Value<int?>? expectedEffort,
+    Value<bool>? paused,
+  }) {
+    return ActivitiesCompanion(
       id: id ?? this.id,
       description: description ?? this.description,
+      expectedEffort: expectedEffort ?? this.expectedEffort,
+      paused: paused ?? this.paused,
     );
   }
 
@@ -186,14 +299,914 @@ class NextStepsCompanion extends UpdateCompanion<NextStep> {
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
+    if (expectedEffort.present) {
+      map['expected_effort'] = Variable<int>(expectedEffort.value);
+    }
+    if (paused.present) {
+      map['paused'] = Variable<bool>(paused.value);
+    }
     return map;
   }
 
   @override
   String toString() {
-    return (StringBuffer('NextStepsCompanion(')
+    return (StringBuffer('ActivitiesCompanion(')
           ..write('id: $id, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('expectedEffort: $expectedEffort, ')
+          ..write('paused: $paused')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReflectionsTable extends Reflections
+    with TableInfo<$ReflectionsTable, Reflection> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReflectionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<int> activityId = GeneratedColumn<int>(
+    'activity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES activities (id)',
+    ),
+  );
+  static const VerificationMeta _benefitMeta = const VerificationMeta(
+    'benefit',
+  );
+  @override
+  late final GeneratedColumn<int> benefit = GeneratedColumn<int>(
+    'benefit',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _effortMeta = const VerificationMeta('effort');
+  @override
+  late final GeneratedColumn<int> effort = GeneratedColumn<int>(
+    'effort',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startingDifficultyMeta =
+      const VerificationMeta('startingDifficulty');
+  @override
+  late final GeneratedColumn<int> startingDifficulty = GeneratedColumn<int>(
+    'starting_difficulty',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _feltWorseLaterMeta = const VerificationMeta(
+    'feltWorseLater',
+  );
+  @override
+  late final GeneratedColumn<bool> feltWorseLater = GeneratedColumn<bool>(
+    'felt_worse_later',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("felt_worse_later" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    activityId,
+    benefit,
+    effort,
+    startingDifficulty,
+    feltWorseLater,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reflections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Reflection> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_activityIdMeta);
+    }
+    if (data.containsKey('benefit')) {
+      context.handle(
+        _benefitMeta,
+        benefit.isAcceptableOrUnknown(data['benefit']!, _benefitMeta),
+      );
+    }
+    if (data.containsKey('effort')) {
+      context.handle(
+        _effortMeta,
+        effort.isAcceptableOrUnknown(data['effort']!, _effortMeta),
+      );
+    }
+    if (data.containsKey('starting_difficulty')) {
+      context.handle(
+        _startingDifficultyMeta,
+        startingDifficulty.isAcceptableOrUnknown(
+          data['starting_difficulty']!,
+          _startingDifficultyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('felt_worse_later')) {
+      context.handle(
+        _feltWorseLaterMeta,
+        feltWorseLater.isAcceptableOrUnknown(
+          data['felt_worse_later']!,
+          _feltWorseLaterMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Reflection map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Reflection(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}activity_id'],
+      )!,
+      benefit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}benefit'],
+      ),
+      effort: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}effort'],
+      ),
+      startingDifficulty: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}starting_difficulty'],
+      ),
+      feltWorseLater: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}felt_worse_later'],
+      )!,
+    );
+  }
+
+  @override
+  $ReflectionsTable createAlias(String alias) {
+    return $ReflectionsTable(attachedDatabase, alias);
+  }
+}
+
+class Reflection extends DataClass implements Insertable<Reflection> {
+  final int id;
+  final int activityId;
+  final int? benefit;
+  final int? effort;
+  final int? startingDifficulty;
+  final bool feltWorseLater;
+  const Reflection({
+    required this.id,
+    required this.activityId,
+    this.benefit,
+    this.effort,
+    this.startingDifficulty,
+    required this.feltWorseLater,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['activity_id'] = Variable<int>(activityId);
+    if (!nullToAbsent || benefit != null) {
+      map['benefit'] = Variable<int>(benefit);
+    }
+    if (!nullToAbsent || effort != null) {
+      map['effort'] = Variable<int>(effort);
+    }
+    if (!nullToAbsent || startingDifficulty != null) {
+      map['starting_difficulty'] = Variable<int>(startingDifficulty);
+    }
+    map['felt_worse_later'] = Variable<bool>(feltWorseLater);
+    return map;
+  }
+
+  ReflectionsCompanion toCompanion(bool nullToAbsent) {
+    return ReflectionsCompanion(
+      id: Value(id),
+      activityId: Value(activityId),
+      benefit: benefit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(benefit),
+      effort: effort == null && nullToAbsent
+          ? const Value.absent()
+          : Value(effort),
+      startingDifficulty: startingDifficulty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startingDifficulty),
+      feltWorseLater: Value(feltWorseLater),
+    );
+  }
+
+  factory Reflection.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Reflection(
+      id: serializer.fromJson<int>(json['id']),
+      activityId: serializer.fromJson<int>(json['activityId']),
+      benefit: serializer.fromJson<int?>(json['benefit']),
+      effort: serializer.fromJson<int?>(json['effort']),
+      startingDifficulty: serializer.fromJson<int?>(json['startingDifficulty']),
+      feltWorseLater: serializer.fromJson<bool>(json['feltWorseLater']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'activityId': serializer.toJson<int>(activityId),
+      'benefit': serializer.toJson<int?>(benefit),
+      'effort': serializer.toJson<int?>(effort),
+      'startingDifficulty': serializer.toJson<int?>(startingDifficulty),
+      'feltWorseLater': serializer.toJson<bool>(feltWorseLater),
+    };
+  }
+
+  Reflection copyWith({
+    int? id,
+    int? activityId,
+    Value<int?> benefit = const Value.absent(),
+    Value<int?> effort = const Value.absent(),
+    Value<int?> startingDifficulty = const Value.absent(),
+    bool? feltWorseLater,
+  }) => Reflection(
+    id: id ?? this.id,
+    activityId: activityId ?? this.activityId,
+    benefit: benefit.present ? benefit.value : this.benefit,
+    effort: effort.present ? effort.value : this.effort,
+    startingDifficulty: startingDifficulty.present
+        ? startingDifficulty.value
+        : this.startingDifficulty,
+    feltWorseLater: feltWorseLater ?? this.feltWorseLater,
+  );
+  Reflection copyWithCompanion(ReflectionsCompanion data) {
+    return Reflection(
+      id: data.id.present ? data.id.value : this.id,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+      benefit: data.benefit.present ? data.benefit.value : this.benefit,
+      effort: data.effort.present ? data.effort.value : this.effort,
+      startingDifficulty: data.startingDifficulty.present
+          ? data.startingDifficulty.value
+          : this.startingDifficulty,
+      feltWorseLater: data.feltWorseLater.present
+          ? data.feltWorseLater.value
+          : this.feltWorseLater,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Reflection(')
+          ..write('id: $id, ')
+          ..write('activityId: $activityId, ')
+          ..write('benefit: $benefit, ')
+          ..write('effort: $effort, ')
+          ..write('startingDifficulty: $startingDifficulty, ')
+          ..write('feltWorseLater: $feltWorseLater')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    activityId,
+    benefit,
+    effort,
+    startingDifficulty,
+    feltWorseLater,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Reflection &&
+          other.id == this.id &&
+          other.activityId == this.activityId &&
+          other.benefit == this.benefit &&
+          other.effort == this.effort &&
+          other.startingDifficulty == this.startingDifficulty &&
+          other.feltWorseLater == this.feltWorseLater);
+}
+
+class ReflectionsCompanion extends UpdateCompanion<Reflection> {
+  final Value<int> id;
+  final Value<int> activityId;
+  final Value<int?> benefit;
+  final Value<int?> effort;
+  final Value<int?> startingDifficulty;
+  final Value<bool> feltWorseLater;
+  const ReflectionsCompanion({
+    this.id = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.benefit = const Value.absent(),
+    this.effort = const Value.absent(),
+    this.startingDifficulty = const Value.absent(),
+    this.feltWorseLater = const Value.absent(),
+  });
+  ReflectionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int activityId,
+    this.benefit = const Value.absent(),
+    this.effort = const Value.absent(),
+    this.startingDifficulty = const Value.absent(),
+    this.feltWorseLater = const Value.absent(),
+  }) : activityId = Value(activityId);
+  static Insertable<Reflection> custom({
+    Expression<int>? id,
+    Expression<int>? activityId,
+    Expression<int>? benefit,
+    Expression<int>? effort,
+    Expression<int>? startingDifficulty,
+    Expression<bool>? feltWorseLater,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (activityId != null) 'activity_id': activityId,
+      if (benefit != null) 'benefit': benefit,
+      if (effort != null) 'effort': effort,
+      if (startingDifficulty != null) 'starting_difficulty': startingDifficulty,
+      if (feltWorseLater != null) 'felt_worse_later': feltWorseLater,
+    });
+  }
+
+  ReflectionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? activityId,
+    Value<int?>? benefit,
+    Value<int?>? effort,
+    Value<int?>? startingDifficulty,
+    Value<bool>? feltWorseLater,
+  }) {
+    return ReflectionsCompanion(
+      id: id ?? this.id,
+      activityId: activityId ?? this.activityId,
+      benefit: benefit ?? this.benefit,
+      effort: effort ?? this.effort,
+      startingDifficulty: startingDifficulty ?? this.startingDifficulty,
+      feltWorseLater: feltWorseLater ?? this.feltWorseLater,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<int>(activityId.value);
+    }
+    if (benefit.present) {
+      map['benefit'] = Variable<int>(benefit.value);
+    }
+    if (effort.present) {
+      map['effort'] = Variable<int>(effort.value);
+    }
+    if (startingDifficulty.present) {
+      map['starting_difficulty'] = Variable<int>(startingDifficulty.value);
+    }
+    if (feltWorseLater.present) {
+      map['felt_worse_later'] = Variable<bool>(feltWorseLater.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReflectionsCompanion(')
+          ..write('id: $id, ')
+          ..write('activityId: $activityId, ')
+          ..write('benefit: $benefit, ')
+          ..write('effort: $effort, ')
+          ..write('startingDifficulty: $startingDifficulty, ')
+          ..write('feltWorseLater: $feltWorseLater')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyChoicesTable extends DailyChoices
+    with TableInfo<$DailyChoicesTable, DailyChoice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyChoicesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _capacityMeta = const VerificationMeta(
+    'capacity',
+  );
+  @override
+  late final GeneratedColumn<int> capacity = GeneratedColumn<int>(
+    'capacity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quietMeta = const VerificationMeta('quiet');
+  @override
+  late final GeneratedColumn<bool> quiet = GeneratedColumn<bool>(
+    'quiet',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("quiet" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [day, capacity, quiet];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_choices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyChoice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('capacity')) {
+      context.handle(
+        _capacityMeta,
+        capacity.isAcceptableOrUnknown(data['capacity']!, _capacityMeta),
+      );
+    }
+    if (data.containsKey('quiet')) {
+      context.handle(
+        _quietMeta,
+        quiet.isAcceptableOrUnknown(data['quiet']!, _quietMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  DailyChoice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyChoice(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      capacity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}capacity'],
+      ),
+      quiet: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}quiet'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyChoicesTable createAlias(String alias) {
+    return $DailyChoicesTable(attachedDatabase, alias);
+  }
+}
+
+class DailyChoice extends DataClass implements Insertable<DailyChoice> {
+  final String day;
+  final int? capacity;
+  final bool quiet;
+  const DailyChoice({required this.day, this.capacity, required this.quiet});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    if (!nullToAbsent || capacity != null) {
+      map['capacity'] = Variable<int>(capacity);
+    }
+    map['quiet'] = Variable<bool>(quiet);
+    return map;
+  }
+
+  DailyChoicesCompanion toCompanion(bool nullToAbsent) {
+    return DailyChoicesCompanion(
+      day: Value(day),
+      capacity: capacity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(capacity),
+      quiet: Value(quiet),
+    );
+  }
+
+  factory DailyChoice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyChoice(
+      day: serializer.fromJson<String>(json['day']),
+      capacity: serializer.fromJson<int?>(json['capacity']),
+      quiet: serializer.fromJson<bool>(json['quiet']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'capacity': serializer.toJson<int?>(capacity),
+      'quiet': serializer.toJson<bool>(quiet),
+    };
+  }
+
+  DailyChoice copyWith({
+    String? day,
+    Value<int?> capacity = const Value.absent(),
+    bool? quiet,
+  }) => DailyChoice(
+    day: day ?? this.day,
+    capacity: capacity.present ? capacity.value : this.capacity,
+    quiet: quiet ?? this.quiet,
+  );
+  DailyChoice copyWithCompanion(DailyChoicesCompanion data) {
+    return DailyChoice(
+      day: data.day.present ? data.day.value : this.day,
+      capacity: data.capacity.present ? data.capacity.value : this.capacity,
+      quiet: data.quiet.present ? data.quiet.value : this.quiet,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyChoice(')
+          ..write('day: $day, ')
+          ..write('capacity: $capacity, ')
+          ..write('quiet: $quiet')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, capacity, quiet);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyChoice &&
+          other.day == this.day &&
+          other.capacity == this.capacity &&
+          other.quiet == this.quiet);
+}
+
+class DailyChoicesCompanion extends UpdateCompanion<DailyChoice> {
+  final Value<String> day;
+  final Value<int?> capacity;
+  final Value<bool> quiet;
+  final Value<int> rowid;
+  const DailyChoicesCompanion({
+    this.day = const Value.absent(),
+    this.capacity = const Value.absent(),
+    this.quiet = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyChoicesCompanion.insert({
+    required String day,
+    this.capacity = const Value.absent(),
+    this.quiet = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : day = Value(day);
+  static Insertable<DailyChoice> custom({
+    Expression<String>? day,
+    Expression<int>? capacity,
+    Expression<bool>? quiet,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (capacity != null) 'capacity': capacity,
+      if (quiet != null) 'quiet': quiet,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyChoicesCompanion copyWith({
+    Value<String>? day,
+    Value<int?>? capacity,
+    Value<bool>? quiet,
+    Value<int>? rowid,
+  }) {
+    return DailyChoicesCompanion(
+      day: day ?? this.day,
+      capacity: capacity ?? this.capacity,
+      quiet: quiet ?? this.quiet,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (capacity.present) {
+      map['capacity'] = Variable<int>(capacity.value);
+    }
+    if (quiet.present) {
+      map['quiet'] = Variable<bool>(quiet.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyChoicesCompanion(')
+          ..write('day: $day, ')
+          ..write('capacity: $capacity, ')
+          ..write('quiet: $quiet, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AppearancePreferencesTable extends AppearancePreferences
+    with TableInfo<$AppearancePreferencesTable, AppearancePreference> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppearancePreferencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL CHECK (id = 1)',
+  );
+  static const VerificationMeta _darkModeMeta = const VerificationMeta(
+    'darkMode',
+  );
+  @override
+  late final GeneratedColumn<bool> darkMode = GeneratedColumn<bool>(
+    'dark_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dark_mode" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, darkMode];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'appearance_preferences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppearancePreference> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('dark_mode')) {
+      context.handle(
+        _darkModeMeta,
+        darkMode.isAcceptableOrUnknown(data['dark_mode']!, _darkModeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_darkModeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AppearancePreference map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppearancePreference(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      darkMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dark_mode'],
+      )!,
+    );
+  }
+
+  @override
+  $AppearancePreferencesTable createAlias(String alias) {
+    return $AppearancePreferencesTable(attachedDatabase, alias);
+  }
+}
+
+class AppearancePreference extends DataClass
+    implements Insertable<AppearancePreference> {
+  final int id;
+  final bool darkMode;
+  const AppearancePreference({required this.id, required this.darkMode});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['dark_mode'] = Variable<bool>(darkMode);
+    return map;
+  }
+
+  AppearancePreferencesCompanion toCompanion(bool nullToAbsent) {
+    return AppearancePreferencesCompanion(
+      id: Value(id),
+      darkMode: Value(darkMode),
+    );
+  }
+
+  factory AppearancePreference.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppearancePreference(
+      id: serializer.fromJson<int>(json['id']),
+      darkMode: serializer.fromJson<bool>(json['darkMode']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'darkMode': serializer.toJson<bool>(darkMode),
+    };
+  }
+
+  AppearancePreference copyWith({int? id, bool? darkMode}) =>
+      AppearancePreference(
+        id: id ?? this.id,
+        darkMode: darkMode ?? this.darkMode,
+      );
+  AppearancePreference copyWithCompanion(AppearancePreferencesCompanion data) {
+    return AppearancePreference(
+      id: data.id.present ? data.id.value : this.id,
+      darkMode: data.darkMode.present ? data.darkMode.value : this.darkMode,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppearancePreference(')
+          ..write('id: $id, ')
+          ..write('darkMode: $darkMode')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, darkMode);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppearancePreference &&
+          other.id == this.id &&
+          other.darkMode == this.darkMode);
+}
+
+class AppearancePreferencesCompanion
+    extends UpdateCompanion<AppearancePreference> {
+  final Value<int> id;
+  final Value<bool> darkMode;
+  const AppearancePreferencesCompanion({
+    this.id = const Value.absent(),
+    this.darkMode = const Value.absent(),
+  });
+  AppearancePreferencesCompanion.insert({
+    this.id = const Value.absent(),
+    required bool darkMode,
+  }) : darkMode = Value(darkMode);
+  static Insertable<AppearancePreference> custom({
+    Expression<int>? id,
+    Expression<bool>? darkMode,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (darkMode != null) 'dark_mode': darkMode,
+    });
+  }
+
+  AppearancePreferencesCompanion copyWith({
+    Value<int>? id,
+    Value<bool>? darkMode,
+  }) {
+    return AppearancePreferencesCompanion(
+      id: id ?? this.id,
+      darkMode: darkMode ?? this.darkMode,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (darkMode.present) {
+      map['dark_mode'] = Variable<bool>(darkMode.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppearancePreferencesCompanion(')
+          ..write('id: $id, ')
+          ..write('darkMode: $darkMode')
           ..write(')'))
         .toString();
   }
@@ -202,26 +1215,62 @@ class NextStepsCompanion extends UpdateCompanion<NextStep> {
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
-  late final $NextStepsTable nextSteps = $NextStepsTable(this);
+  late final $ActivitiesTable activities = $ActivitiesTable(this);
+  late final $ReflectionsTable reflections = $ReflectionsTable(this);
+  late final $DailyChoicesTable dailyChoices = $DailyChoicesTable(this);
+  late final $AppearancePreferencesTable appearancePreferences =
+      $AppearancePreferencesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [nextSteps];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    activities,
+    reflections,
+    dailyChoices,
+    appearancePreferences,
+  ];
 }
 
-typedef $$NextStepsTableCreateCompanionBuilder = NextStepsCompanion Function({
+typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
   Value<int> id,
   required String description,
+  Value<int?> expectedEffort,
+  Value<bool> paused,
 });
-typedef $$NextStepsTableUpdateCompanionBuilder = NextStepsCompanion Function({
+typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
   Value<int> id,
   Value<String> description,
+  Value<int?> expectedEffort,
+  Value<bool> paused,
 });
 
-class $$NextStepsTableFilterComposer
-    extends Composer<_$LocalDatabase, $NextStepsTable> {
-  $$NextStepsTableFilterComposer({
+final class $$ActivitiesTableReferences
+    extends BaseReferences<_$LocalDatabase, $ActivitiesTable, Activity> {
+  $$ActivitiesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ReflectionsTable, List<Reflection>>
+  _reflectionsRefsTable(_$LocalDatabase db) => MultiTypedResultKey.fromTable(
+    db.reflections,
+    aliasName: 'activities__id__reflections__activity_id',
+  );
+
+  $$ReflectionsTableProcessedTableManager get reflectionsRefs {
+    final manager = $$ReflectionsTableTableManager(
+      $_db,
+      $_db.reflections,
+    ).filter((f) => f.activityId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_reflectionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ActivitiesTableFilterComposer
+    extends Composer<_$LocalDatabase, $ActivitiesTable> {
+  $$ActivitiesTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -237,11 +1286,46 @@ class $$NextStepsTableFilterComposer
     column: $table.description,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get expectedEffort => $composableBuilder(
+    column: $table.expectedEffort,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get paused => $composableBuilder(
+    column: $table.paused,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> reflectionsRefs(
+    Expression<bool> Function($$ReflectionsTableFilterComposer f) f,
+  ) {
+    final $$ReflectionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reflections,
+      getReferencedColumn: (t) => t.activityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReflectionsTableFilterComposer(
+            $db: $db,
+            $table: $db.reflections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
-class $$NextStepsTableOrderingComposer
-    extends Composer<_$LocalDatabase, $NextStepsTable> {
-  $$NextStepsTableOrderingComposer({
+class $$ActivitiesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ActivitiesTable> {
+  $$ActivitiesTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -257,11 +1341,21 @@ class $$NextStepsTableOrderingComposer
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get expectedEffort => $composableBuilder(
+    column: $table.expectedEffort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get paused => $composableBuilder(
+    column: $table.paused,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
-class $$NextStepsTableAnnotationComposer
-    extends Composer<_$LocalDatabase, $NextStepsTable> {
-  $$NextStepsTableAnnotationComposer({
+class $$ActivitiesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ActivitiesTable> {
+  $$ActivitiesTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -275,54 +1369,626 @@ class $$NextStepsTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get expectedEffort => $composableBuilder(
+    column: $table.expectedEffort,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get paused =>
+      $composableBuilder(column: $table.paused, builder: (column) => column);
+
+  Expression<T> reflectionsRefs<T extends Object>(
+    Expression<T> Function($$ReflectionsTableAnnotationComposer a) f,
+  ) {
+    final $$ReflectionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reflections,
+      getReferencedColumn: (t) => t.activityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReflectionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reflections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
-class $$NextStepsTableTableManager
+class $$ActivitiesTableTableManager
     extends
         RootTableManager<
           _$LocalDatabase,
-          $NextStepsTable,
-          NextStep,
-          $$NextStepsTableFilterComposer,
-          $$NextStepsTableOrderingComposer,
-          $$NextStepsTableAnnotationComposer,
-          $$NextStepsTableCreateCompanionBuilder,
-          $$NextStepsTableUpdateCompanionBuilder,
-          (
-            NextStep,
-            BaseReferences<_$LocalDatabase, $NextStepsTable, NextStep>,
-          ),
-          NextStep,
-          PrefetchHooks Function()
+          $ActivitiesTable,
+          Activity,
+          $$ActivitiesTableFilterComposer,
+          $$ActivitiesTableOrderingComposer,
+          $$ActivitiesTableAnnotationComposer,
+          $$ActivitiesTableCreateCompanionBuilder,
+          $$ActivitiesTableUpdateCompanionBuilder,
+          (Activity, $$ActivitiesTableReferences),
+          Activity,
+          PrefetchHooks Function({bool reflectionsRefs})
         > {
-  $$NextStepsTableTableManager(_$LocalDatabase db, $NextStepsTable table)
+  $$ActivitiesTableTableManager(_$LocalDatabase db, $ActivitiesTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$NextStepsTableFilterComposer($db: db, $table: table),
+              $$ActivitiesTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$NextStepsTableOrderingComposer($db: db, $table: table),
+              $$ActivitiesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$NextStepsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> description = const Value.absent(),
-          }) => NextStepsCompanion(id: id, description: description),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String description,
-          }) => NextStepsCompanion.insert(id: id, description: description),
+              $$ActivitiesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<int?> expectedEffort = const Value.absent(),
+                Value<bool> paused = const Value.absent(),
+              }) => ActivitiesCompanion(
+                id: id,
+                description: description,
+                expectedEffort: expectedEffort,
+                paused: paused,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String description,
+                Value<int?> expectedEffort = const Value.absent(),
+                Value<bool> paused = const Value.absent(),
+              }) => ActivitiesCompanion.insert(
+                id: id,
+                description: description,
+                expectedEffort: expectedEffort,
+                paused: paused,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$NextStepsTable, NextStep>(table),
-                  BaseReferences<_$LocalDatabase, $NextStepsTable, NextStep>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  e.readTable<$ActivitiesTable, Activity>(table),
+                  $$ActivitiesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({reflectionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (reflectionsRefs) db.reflections],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (reflectionsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Activity,
+                      $ActivitiesTable,
+                      Reflection,
+                      $ReflectionsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ActivitiesTableReferences
+                          ._reflectionsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ActivitiesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).reflectionsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'activity_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ActivitiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ActivitiesTable,
+      Activity,
+      $$ActivitiesTableFilterComposer,
+      $$ActivitiesTableOrderingComposer,
+      $$ActivitiesTableAnnotationComposer,
+      $$ActivitiesTableCreateCompanionBuilder,
+      $$ActivitiesTableUpdateCompanionBuilder,
+      (Activity, $$ActivitiesTableReferences),
+      Activity,
+      PrefetchHooks Function({bool reflectionsRefs})
+    >;
+typedef $$ReflectionsTableCreateCompanionBuilder =
+    ReflectionsCompanion Function({
+      Value<int> id,
+      required int activityId,
+      Value<int?> benefit,
+      Value<int?> effort,
+      Value<int?> startingDifficulty,
+      Value<bool> feltWorseLater,
+    });
+typedef $$ReflectionsTableUpdateCompanionBuilder =
+    ReflectionsCompanion Function({
+      Value<int> id,
+      Value<int> activityId,
+      Value<int?> benefit,
+      Value<int?> effort,
+      Value<int?> startingDifficulty,
+      Value<bool> feltWorseLater,
+    });
+
+final class $$ReflectionsTableReferences
+    extends BaseReferences<_$LocalDatabase, $ReflectionsTable, Reflection> {
+  $$ReflectionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ActivitiesTable _activityIdTable(_$LocalDatabase db) =>
+      db.activities.createAlias('reflections__activity_id__activities__id');
+
+  $$ActivitiesTableProcessedTableManager get activityId {
+    final $_column = $_itemColumn<int>('activity_id')!;
+
+    final manager = $$ActivitiesTableTableManager(
+      $_db,
+      $_db.activities,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_activityIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ReflectionsTableFilterComposer
+    extends Composer<_$LocalDatabase, $ReflectionsTable> {
+  $$ReflectionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get benefit => $composableBuilder(
+    column: $table.benefit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get effort => $composableBuilder(
+    column: $table.effort,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startingDifficulty => $composableBuilder(
+    column: $table.startingDifficulty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get feltWorseLater => $composableBuilder(
+    column: $table.feltWorseLater,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ActivitiesTableFilterComposer get activityId {
+    final $$ActivitiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activityId,
+      referencedTable: $db.activities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActivitiesTableFilterComposer(
+            $db: $db,
+            $table: $db.activities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReflectionsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ReflectionsTable> {
+  $$ReflectionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get benefit => $composableBuilder(
+    column: $table.benefit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get effort => $composableBuilder(
+    column: $table.effort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startingDifficulty => $composableBuilder(
+    column: $table.startingDifficulty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get feltWorseLater => $composableBuilder(
+    column: $table.feltWorseLater,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ActivitiesTableOrderingComposer get activityId {
+    final $$ActivitiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activityId,
+      referencedTable: $db.activities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActivitiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.activities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReflectionsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ReflectionsTable> {
+  $$ReflectionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get benefit =>
+      $composableBuilder(column: $table.benefit, builder: (column) => column);
+
+  GeneratedColumn<int> get effort =>
+      $composableBuilder(column: $table.effort, builder: (column) => column);
+
+  GeneratedColumn<int> get startingDifficulty => $composableBuilder(
+    column: $table.startingDifficulty,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get feltWorseLater => $composableBuilder(
+    column: $table.feltWorseLater,
+    builder: (column) => column,
+  );
+
+  $$ActivitiesTableAnnotationComposer get activityId {
+    final $$ActivitiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.activityId,
+      referencedTable: $db.activities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActivitiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.activities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReflectionsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ReflectionsTable,
+          Reflection,
+          $$ReflectionsTableFilterComposer,
+          $$ReflectionsTableOrderingComposer,
+          $$ReflectionsTableAnnotationComposer,
+          $$ReflectionsTableCreateCompanionBuilder,
+          $$ReflectionsTableUpdateCompanionBuilder,
+          (Reflection, $$ReflectionsTableReferences),
+          Reflection,
+          PrefetchHooks Function({bool activityId})
+        > {
+  $$ReflectionsTableTableManager(_$LocalDatabase db, $ReflectionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReflectionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReflectionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReflectionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> activityId = const Value.absent(),
+                Value<int?> benefit = const Value.absent(),
+                Value<int?> effort = const Value.absent(),
+                Value<int?> startingDifficulty = const Value.absent(),
+                Value<bool> feltWorseLater = const Value.absent(),
+              }) => ReflectionsCompanion(
+                id: id,
+                activityId: activityId,
+                benefit: benefit,
+                effort: effort,
+                startingDifficulty: startingDifficulty,
+                feltWorseLater: feltWorseLater,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int activityId,
+                Value<int?> benefit = const Value.absent(),
+                Value<int?> effort = const Value.absent(),
+                Value<int?> startingDifficulty = const Value.absent(),
+                Value<bool> feltWorseLater = const Value.absent(),
+              }) => ReflectionsCompanion.insert(
+                id: id,
+                activityId: activityId,
+                benefit: benefit,
+                effort: effort,
+                startingDifficulty: startingDifficulty,
+                feltWorseLater: feltWorseLater,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReflectionsTable, Reflection>(table),
+                  $$ReflectionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({activityId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (activityId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.activityId,
+                        referencedTable: $$ReflectionsTableReferences
+                            ._activityIdTable(db),
+                        referencedColumn: $$ReflectionsTableReferences
+                            ._activityIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ReflectionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ReflectionsTable,
+      Reflection,
+      $$ReflectionsTableFilterComposer,
+      $$ReflectionsTableOrderingComposer,
+      $$ReflectionsTableAnnotationComposer,
+      $$ReflectionsTableCreateCompanionBuilder,
+      $$ReflectionsTableUpdateCompanionBuilder,
+      (Reflection, $$ReflectionsTableReferences),
+      Reflection,
+      PrefetchHooks Function({bool activityId})
+    >;
+typedef $$DailyChoicesTableCreateCompanionBuilder =
+    DailyChoicesCompanion Function({
+      required String day,
+      Value<int?> capacity,
+      Value<bool> quiet,
+      Value<int> rowid,
+    });
+typedef $$DailyChoicesTableUpdateCompanionBuilder =
+    DailyChoicesCompanion Function({
+      Value<String> day,
+      Value<int?> capacity,
+      Value<bool> quiet,
+      Value<int> rowid,
+    });
+
+class $$DailyChoicesTableFilterComposer
+    extends Composer<_$LocalDatabase, $DailyChoicesTable> {
+  $$DailyChoicesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get capacity => $composableBuilder(
+    column: $table.capacity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get quiet => $composableBuilder(
+    column: $table.quiet,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyChoicesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $DailyChoicesTable> {
+  $$DailyChoicesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get capacity => $composableBuilder(
+    column: $table.capacity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get quiet => $composableBuilder(
+    column: $table.quiet,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyChoicesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $DailyChoicesTable> {
+  $$DailyChoicesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get capacity =>
+      $composableBuilder(column: $table.capacity, builder: (column) => column);
+
+  GeneratedColumn<bool> get quiet =>
+      $composableBuilder(column: $table.quiet, builder: (column) => column);
+}
+
+class $$DailyChoicesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $DailyChoicesTable,
+          DailyChoice,
+          $$DailyChoicesTableFilterComposer,
+          $$DailyChoicesTableOrderingComposer,
+          $$DailyChoicesTableAnnotationComposer,
+          $$DailyChoicesTableCreateCompanionBuilder,
+          $$DailyChoicesTableUpdateCompanionBuilder,
+          (
+            DailyChoice,
+            BaseReferences<_$LocalDatabase, $DailyChoicesTable, DailyChoice>,
+          ),
+          DailyChoice,
+          PrefetchHooks Function()
+        > {
+  $$DailyChoicesTableTableManager(_$LocalDatabase db, $DailyChoicesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyChoicesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyChoicesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyChoicesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<int?> capacity = const Value.absent(),
+                Value<bool> quiet = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyChoicesCompanion(
+                day: day,
+                capacity: capacity,
+                quiet: quiet,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                Value<int?> capacity = const Value.absent(),
+                Value<bool> quiet = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyChoicesCompanion.insert(
+                day: day,
+                capacity: capacity,
+                quiet: quiet,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DailyChoicesTable, DailyChoice>(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $DailyChoicesTable,
+                    DailyChoice
+                  >(db, table, e),
                 ),
               )
               .toList(),
@@ -331,24 +1997,197 @@ class $$NextStepsTableTableManager
       );
 }
 
-typedef $$NextStepsTableProcessedTableManager =
+typedef $$DailyChoicesTableProcessedTableManager =
     ProcessedTableManager<
       _$LocalDatabase,
-      $NextStepsTable,
-      NextStep,
-      $$NextStepsTableFilterComposer,
-      $$NextStepsTableOrderingComposer,
-      $$NextStepsTableAnnotationComposer,
-      $$NextStepsTableCreateCompanionBuilder,
-      $$NextStepsTableUpdateCompanionBuilder,
-      (NextStep, BaseReferences<_$LocalDatabase, $NextStepsTable, NextStep>),
-      NextStep,
+      $DailyChoicesTable,
+      DailyChoice,
+      $$DailyChoicesTableFilterComposer,
+      $$DailyChoicesTableOrderingComposer,
+      $$DailyChoicesTableAnnotationComposer,
+      $$DailyChoicesTableCreateCompanionBuilder,
+      $$DailyChoicesTableUpdateCompanionBuilder,
+      (
+        DailyChoice,
+        BaseReferences<_$LocalDatabase, $DailyChoicesTable, DailyChoice>,
+      ),
+      DailyChoice,
+      PrefetchHooks Function()
+    >;
+typedef $$AppearancePreferencesTableCreateCompanionBuilder =
+    AppearancePreferencesCompanion Function({
+      Value<int> id,
+      required bool darkMode,
+    });
+typedef $$AppearancePreferencesTableUpdateCompanionBuilder =
+    AppearancePreferencesCompanion Function({
+      Value<int> id,
+      Value<bool> darkMode,
+    });
+
+class $$AppearancePreferencesTableFilterComposer
+    extends Composer<_$LocalDatabase, $AppearancePreferencesTable> {
+  $$AppearancePreferencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get darkMode => $composableBuilder(
+    column: $table.darkMode,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppearancePreferencesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $AppearancePreferencesTable> {
+  $$AppearancePreferencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get darkMode => $composableBuilder(
+    column: $table.darkMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppearancePreferencesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $AppearancePreferencesTable> {
+  $$AppearancePreferencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get darkMode =>
+      $composableBuilder(column: $table.darkMode, builder: (column) => column);
+}
+
+class $$AppearancePreferencesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $AppearancePreferencesTable,
+          AppearancePreference,
+          $$AppearancePreferencesTableFilterComposer,
+          $$AppearancePreferencesTableOrderingComposer,
+          $$AppearancePreferencesTableAnnotationComposer,
+          $$AppearancePreferencesTableCreateCompanionBuilder,
+          $$AppearancePreferencesTableUpdateCompanionBuilder,
+          (
+            AppearancePreference,
+            BaseReferences<
+              _$LocalDatabase,
+              $AppearancePreferencesTable,
+              AppearancePreference
+            >,
+          ),
+          AppearancePreference,
+          PrefetchHooks Function()
+        > {
+  $$AppearancePreferencesTableTableManager(
+    _$LocalDatabase db,
+    $AppearancePreferencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppearancePreferencesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AppearancePreferencesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AppearancePreferencesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<bool> darkMode = const Value.absent(),
+          }) => AppearancePreferencesCompanion(id: id, darkMode: darkMode),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required bool darkMode,
+              }) => AppearancePreferencesCompanion.insert(
+                id: id,
+                darkMode: darkMode,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $AppearancePreferencesTable,
+                    AppearancePreference
+                  >(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $AppearancePreferencesTable,
+                    AppearancePreference
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppearancePreferencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $AppearancePreferencesTable,
+      AppearancePreference,
+      $$AppearancePreferencesTableFilterComposer,
+      $$AppearancePreferencesTableOrderingComposer,
+      $$AppearancePreferencesTableAnnotationComposer,
+      $$AppearancePreferencesTableCreateCompanionBuilder,
+      $$AppearancePreferencesTableUpdateCompanionBuilder,
+      (
+        AppearancePreference,
+        BaseReferences<
+          _$LocalDatabase,
+          $AppearancePreferencesTable,
+          AppearancePreference
+        >,
+      ),
+      AppearancePreference,
       PrefetchHooks Function()
     >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
   $LocalDatabaseManager(this._db);
-  $$NextStepsTableTableManager get nextSteps =>
-      $$NextStepsTableTableManager(_db, _db.nextSteps);
+  $$ActivitiesTableTableManager get activities =>
+      $$ActivitiesTableTableManager(_db, _db.activities);
+  $$ReflectionsTableTableManager get reflections =>
+      $$ReflectionsTableTableManager(_db, _db.reflections);
+  $$DailyChoicesTableTableManager get dailyChoices =>
+      $$DailyChoicesTableTableManager(_db, _db.dailyChoices);
+  $$AppearancePreferencesTableTableManager get appearancePreferences =>
+      $$AppearancePreferencesTableTableManager(_db, _db.appearancePreferences);
 }

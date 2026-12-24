@@ -1,0 +1,83 @@
+{
+  "@@locale": "fi",
+  "updateError": "Tietojen tallentaminen ei onnistunut. Yritä uudelleen.",
+  "addOption": "Lisää vaihtoehto",
+  "editOption": "Muokkaa vaihtoehtoa",
+  "activityLabel": "Mikä voisi auttaa?",
+  "activityHint": "Esimerkiksi: pidä rauhallinen tauko",
+  "expectedEffort": "Arvioitu kuormitus",
+  "cancel": "Peruuta",
+  "saveOption": "Tallenna vaihtoehto",
+  "reflectionTitle": "Miten meni?",
+  "reflectionHint": "Voit vastata haluamiisi kohtiin tai jättää kaikki tyhjiksi.",
+  "didItHelp": "Auttoiko se?",
+  "actualEffort": "Kuinka kuormittavaa se oli?",
+  "startingDifficulty": "Kuinka vaikeaa oli aloittaa?",
+  "done": "Valmis",
+  "eraseTitle": "Poistetaanko paikalliset tiedot?",
+  "eraseWarning": "Vaihtoehdot, jaksamisarviot ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.",
+  "erase": "Poista",
+  "leaveBlank": "Jätä tyhjäksi",
+  "today": "Tänään",
+  "dailyPrompt": "Kuinka paljon sinulla on tänään voimavaroja?",
+  "suggestionsPaused": "Ehdotukset ovat tauolla loppupäivän.",
+  "showSuggestion": "Näytä ehdotus",
+  "oneOption": "Yksi vaihtoehto",
+  "triedThis": "Kokeilin tätä",
+  "leaveForToday": "Jätä väliin tänään",
+  "addSomethingHint": "Lisää jotain, mitä voisit kokeilla.",
+  "noSuggestion": "Tämänhetkiseen jaksamiseesi sopivaa ehdotusta ei ole.",
+  "pauseToday": "Pidä tauko loppupäivä",
+  "feltWorseLater": "Oloni huononi viime kokeilun jälkeen",
+  "yourOptions": "Omat vaihtoehdot",
+  "paused": "Tauolla",
+  "setExpectedEffort": "Arvioi kuormitus",
+  "resume": "Ota käyttöön",
+  "pause": "Siirrä tauolle",
+  "eraseLocalData": "Poista paikalliset tiedot",
+  "pauseOptionTitle": "Siirretäänkö tämä vaihtoehto tauolle?",
+  "recordAndPause": "Tallenna ja siirrä tauolle",
+  "retryOpening": "Yritä avata tiedot uudelleen",
+  "capacityOptional": "Jaksaminen (valinnainen)",
+  "capacityUnset": "Ei arvioitu",
+  "dailyCapacity": "Päivän jaksaminen",
+  "clearCapacity": "Tyhjennä arvio",
+  "effortLittle": "Vähän",
+  "effortSome": "Jonkin verran",
+  "effortLot": "Paljon",
+  "benefitWorse": "Olo huononi",
+  "benefitUnchanged": "Ei muutosta",
+  "benefitHelped": "Auttoi",
+  "pauseOptionBody": "NewLife tallentaa tiedon olon huononemisesta ja siirtää vaihtoehdon ”{activity}” tauolle. Voit ottaa sen uudelleen käyttöön omista vaihtoehdoistasi.",
+  "@pauseOptionBody": {
+    "placeholders": {
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "capacityValue": "{value} / {maximum}",
+  "@capacityValue": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "maximum": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "capacitySpokenValue": "{value} sadasta",
+  "@capacitySpokenValue": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "useLightMode": "Vaihda vaaleaan tilaan",
+  "useDarkMode": "Vaihda tummaan tilaan"
+}

@@ -6,7 +6,7 @@ The goal is to make it easier to figure out what needs attention, choose a manag
 
 ## Local storage
 
-NewLife saves data to SQLite through Drift in the app's local support directory. The starter screen lets you save one next step and erase stored data. The app has no server, accounts, sync, analytics, or remote crash reporting.
+NewLife saves data to SQLite through Drift in the app's local support directory. Add activities you would be comfortable trying, optionally check in about your capacity, and get one suggestion at a time. Feedback about benefit, effort, and difficulty getting started helps rank future suggestions. You can pause suggestions for the day, pause individual options, and erase your options, check-ins, and feedback. The app has no server, accounts, sync, analytics, or remote crash reporting.
 
 Android backup and transfer rules exclude the database folder. On iOS and macOS, NewLife marks the folder for exclusion before opening the database. System or third-party backup tools on Linux and Windows may still copy app files according to their settings.
 
@@ -22,3 +22,7 @@ flutter test
 ```
 
 After changing the database schema, regenerate Drift code with `dart run build_runner build`.
+
+## Localization
+
+Finnish is the first supported language and the fallback. Edit `lib/l10n/app_fi.arb` for Finnish copy. To add a language, add an `app_<locale>.arb` file with the same message keys, list the locale in the iOS and macOS bundle metadata, and run `flutter gen-l10n`.
