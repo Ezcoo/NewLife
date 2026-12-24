@@ -184,7 +184,7 @@ abstract class AppLocalizations {
   /// No description provided for @eraseWarning.
   ///
   /// In fi, this message translates to:
-  /// **'Vaihtoehdot, jaksamisarviot ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.'**
+  /// **'Vaihtoehdot, jaksamisarviot, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.'**
   String get eraseWarning;
 
   /// No description provided for @erase.
@@ -426,6 +426,144 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Tämän päivän tallennettu jaksamisarvio poistetaan.'**
   String get clearCapacityMessage;
+
+  /// No description provided for @selfCareOptions.
+  ///
+  /// In fi, this message translates to:
+  /// **'Arjen hyvinvointiteot'**
+  String get selfCareOptions;
+
+  /// No description provided for @selfCareWater.
+  ///
+  /// In fi, this message translates to:
+  /// **'Juo lasillinen vettä'**
+  String get selfCareWater;
+
+  /// No description provided for @selfCareTeeth.
+  ///
+  /// In fi, this message translates to:
+  /// **'Harjaa hampaat'**
+  String get selfCareTeeth;
+
+  /// No description provided for @selfCareShower.
+  ///
+  /// In fi, this message translates to:
+  /// **'Käy suihkussa'**
+  String get selfCareShower;
+
+  /// No description provided for @selfCareWashFace.
+  ///
+  /// In fi, this message translates to:
+  /// **'Pese kasvot'**
+  String get selfCareWashFace;
+
+  /// No description provided for @selfCareClothes.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vaihda puhtaat vaatteet'**
+  String get selfCareClothes;
+
+  /// No description provided for @selfCareSnack.
+  ///
+  /// In fi, this message translates to:
+  /// **'Syö välipala'**
+  String get selfCareSnack;
+
+  /// No description provided for @selfCareRest.
+  ///
+  /// In fi, this message translates to:
+  /// **'Pidä rauhallinen tauko'**
+  String get selfCareRest;
+
+  /// No description provided for @customOption.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kirjoita oma vaihtoehto'**
+  String get customOption;
+
+  /// No description provided for @openActions.
+  ///
+  /// In fi, this message translates to:
+  /// **'Mitä voisin tehdä?'**
+  String get openActions;
+
+  /// No description provided for @wellbeingTitle.
+  ///
+  /// In fi, this message translates to:
+  /// **'Parannetaan vointiasi'**
+  String get wellbeingTitle;
+
+  /// No description provided for @selectSelfCare.
+  ///
+  /// In fi, this message translates to:
+  /// **'Valitse hyvinvointiteko'**
+  String get selectSelfCare;
+
+  /// No description provided for @pointsSpent.
+  ///
+  /// In fi, this message translates to:
+  /// **'Käytetty tänään: {spent} pistettä'**
+  String pointsSpent(int spent);
+
+  /// No description provided for @pointsStatus.
+  ///
+  /// In fi, this message translates to:
+  /// **'Käytetty tänään: {spent} pistettä · Jäljellä: {remaining}'**
+  String pointsStatus(int spent, int remaining);
+
+  /// No description provided for @setCapacityForTask.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tallenna päivän jaksamisarvio aloitusnäkymässä, jotta voit kirjata tehtävän pisteet.'**
+  String get setCapacityForTask;
+
+  /// No description provided for @taskEffortQuestion.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kuinka monta päivän jaksamispistettä tämä tehtävä vie sinulta?'**
+  String get taskEffortQuestion;
+
+  /// No description provided for @taskPointsLabel.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tehtävän jaksamispisteet'**
+  String get taskPointsLabel;
+
+  /// No description provided for @logTask.
+  ///
+  /// In fi, this message translates to:
+  /// **'Merkitse tehdyksi'**
+  String get logTask;
+
+  /// No description provided for @taskPointCount.
+  ///
+  /// In fi, this message translates to:
+  /// **'{points, plural, one{1 piste} other{{points} pistettä}}'**
+  String taskPointCount(int points);
+
+  /// No description provided for @capacityBudgetUnset.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päivän jaksamisarviota ei ole tallennettu.'**
+  String get capacityBudgetUnset;
+
+  /// No description provided for @remainingPoints.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jäljellä: {points}'**
+  String remainingPoints(int points);
+
+  /// No description provided for @capacityCap.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päivän pistekatto: {points}'**
+  String capacityCap(int points);
+
+  /// No description provided for @capacitySpent.
+  ///
+  /// In fi, this message translates to:
+  /// **'Käytetty: {points}'**
+  String capacitySpent(int points);
 }
 
 class _AppLocalizationsDelegate

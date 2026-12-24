@@ -1,0 +1,194 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:new_life/capacity_slider.dart';
+import 'package:new_life/local_database.dart';
+import 'package:new_life/main.dart';
+
+void main() {
+  testWidgets('a self-care option becomes eligible after the user saves it', (
+    tester,
+  ) async {
+    final database = LocalDatabase(NativeDatabase.memory());
+    await tester.pumpWidget(NewLifeApp(database: database));
+    await tester.pumpAndSettle();
+
+    final add = find.widgetWithText(OutlinedButton, 'Lisää vaihtoehto');
+    final open = find.widgetWithText(FilledButton, 'Mitä voisin tehdä?');
+    expect(add, findsNothing);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing);
+    expect(
+      find.text('Päivän jaksamisarviota ei ole tallennettu.'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text('Harjaa hampaat'), findsOneWidget);
+    expect(find.text('Käy suihkussa'), findsOneWidget);
+    final shower = find.widgetWithText(SimpleDialogOption, 'Käy suihkussa');
+    expect(
+      find.descendant(of: shower, matching: find.byIcon(Icons.shower_outlined)),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Juo lasillinen vettä'));
+    await tester.pumpAndSettle();
+
+    final save = find.byWidgetPredicate(
+      (widget) =>
+          widget is IconButton && widget.tooltip == 'Tallenna vaihtoehto',
+    );
+    expect(tester.widget<IconButton>(save).onPressed, isNull);
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vähän').last);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yksi vaihtoehto'), findsOneWidget);
+    expect(find.text('Juo lasillinen vettä'), findsWidgets);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(open, findsOneWidget);
+    expect(find.text('Juo lasillinen vettä'), findsNothing);
+
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('Juo lasillinen vettä'), findsWidgets);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(open, findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+  testWidgets(
+    'lists actions directly and counts points only for logged tasks',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final database = LocalDatabase(NativeDatabase.memory());
+      await tester.pumpWidget(NewLifeApp(database: database));
+      await tester.pumpAndSettle();
+      final title = find.text('Parannetaan vointiasi');
+      expect(title, findsOneWidget);
+      final centerX = tester.getCenter(find.byType(Scaffold)).dx;
+      expect(tester.getCenter(title).dx, closeTo(centerX, .01));
+      expect(
+        tester
+            .getCenter(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'))
+            .dx,
+        closeTo(centerX, .01),
+      );
+
+      final slider = tester.getRect(find.byType(Slider));
+      await tester.tapAt(slider.centerRight - const Offset(2, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Tallenna arvio'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
+      await tester.pumpAndSettle();
+      final budget = find.byType(CapacityBudgetIndicator);
+      final initialBudget = tester.widget<CapacityBudgetIndicator>(budget);
+      expect(initialBudget.capacity, 100);
+      expect(initialBudget.spent, 0);
+      expect(find.text('Päivän pistekatto: 100'), findsOneWidget);
+      expect(find.text('Käytetty: 0'), findsOneWidget);
+      expect(find.byType(Slider), findsNothing);
+      final dropdown = find.byType(DropdownButton<String>);
+      final dropdownField = find.byType(DropdownButtonFormField<String>);
+      expect(tester.getCenter(dropdownField).dx, closeTo(centerX, .01));
+      expect(
+        tester.getSize(dropdown).width,
+        lessThan(tester.getSize(find.byType(SingleChildScrollView)).width - 48),
+      );
+      Future<void> select(String option) async {
+        await tester.tap(dropdown);
+        await tester.pumpAndSettle();
+        if (option == 'Juo lasillinen vettä') {
+          expect(
+            find.byIcon(Icons.water_drop_outlined).hitTestable(),
+            findsOneWidget,
+          );
+        }
+        await tester.tap(find.text(option).hitTestable().last);
+        await tester.pumpAndSettle();
+      }
+
+      await select('Käy suihkussa');
+      final costSlider = find.byType(Slider);
+      final costBounds = tester.getRect(costSlider);
+      await tester.tapAt(costBounds.centerRight - const Offset(2, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('100 pistettä'), findsOneWidget);
+      final heading = find
+          .ancestor(of: find.text('Käy suihkussa'), matching: find.byType(Row))
+          .first;
+      expect(tester.getCenter(heading).dx, closeTo(centerX, .01));
+      expect(
+        find.descendant(
+          of: heading,
+          matching: find.byIcon(Icons.shower_outlined),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Jäljellä: 100'), findsOneWidget);
+
+      await select('Juo lasillinen vettä');
+      final log = find.widgetWithText(FilledButton, 'Merkitse tehdyksi');
+      expect(tester.widget<FilledButton>(log).onPressed, isNull);
+      tester.widget<Slider>(costSlider).onChanged!(7);
+      await tester.pumpAndSettle();
+      expect(find.text('7 pistettä'), findsOneWidget);
+      await tester.tap(log);
+      await tester.pumpAndSettle();
+      expect(find.text('Jäljellä: 93'), findsOneWidget);
+      expect(find.text('Käytetty: 7'), findsOneWidget);
+      final updatedBudget = tester.widget<CapacityBudgetIndicator>(budget);
+      expect(updatedBudget.capacity, 100);
+      expect(updatedBudget.spent, 7);
+
+      await select('Harjaa hampaat');
+      final remainingSlider = tester.widget<Slider>(costSlider);
+      expect(remainingSlider.max, 93);
+      expect(remainingSlider.divisions, 93);
+      final remainingBounds = tester.getRect(costSlider);
+      await tester.tapAt(remainingBounds.centerRight - const Offset(2, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('93 pistettä'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Käytetty tänään'), findsNothing);
+      expect(find.text('Poista paikalliset tiedot'), findsNothing);
+      final menuTooltip = MaterialLocalizations.of(
+        tester.element(find.byType(AppBar)),
+      ).showMenuTooltip;
+      await tester.tap(find.byTooltip(menuTooltip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Poista paikalliset tiedot'));
+      await tester.pumpAndSettle();
+      expect(find.text('Poistetaanko paikalliset tiedot?'), findsOneWidget);
+      await tester.tap(find.byTooltip('Peruuta'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Käytetty: 7'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
+}

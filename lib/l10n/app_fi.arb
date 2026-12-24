@@ -15,7 +15,7 @@
   "startingDifficulty": "Kuinka vaikeaa oli aloittaa?",
   "done": "Valmis",
   "eraseTitle": "Poistetaanko paikalliset tiedot?",
-  "eraseWarning": "Vaihtoehdot, jaksamisarviot ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.",
+  "eraseWarning": "Vaihtoehdot, jaksamisarviot, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.",
   "erase": "Poista",
   "leaveBlank": "Jätä tyhjäksi",
   "today": "Tänään",
@@ -82,5 +82,80 @@
   "useDarkMode": "Vaihda tummaan tilaan",
   "saveCapacity": "Tallenna arvio",
   "clearCapacityTitle": "Tyhjennetäänkö päivän arvio?",
-  "clearCapacityMessage": "Tämän päivän tallennettu jaksamisarvio poistetaan."
+  "clearCapacityMessage": "Tämän päivän tallennettu jaksamisarvio poistetaan.",
+  "selfCareOptions": "Arjen hyvinvointiteot",
+  "selfCareWater": "Juo lasillinen vettä",
+  "selfCareTeeth": "Harjaa hampaat",
+  "selfCareShower": "Käy suihkussa",
+  "selfCareWashFace": "Pese kasvot",
+  "selfCareClothes": "Vaihda puhtaat vaatteet",
+  "selfCareSnack": "Syö välipala",
+  "selfCareRest": "Pidä rauhallinen tauko",
+  "customOption": "Kirjoita oma vaihtoehto",
+  "openActions": "Mitä voisin tehdä?",
+  "wellbeingTitle": "Parannetaan vointiasi",
+  "selectSelfCare": "Valitse hyvinvointiteko",
+  "pointsSpent": "Käytetty tänään: {spent} pistettä",
+  "pointsStatus": "Käytetty tänään: {spent} pistettä · Jäljellä: {remaining}",
+  "setCapacityForTask": "Tallenna päivän jaksamisarvio aloitusnäkymässä, jotta voit kirjata tehtävän pisteet.",
+  "taskEffortQuestion": "Kuinka monta päivän jaksamispistettä tämä tehtävä vie sinulta?",
+  "taskPointsLabel": "Tehtävän jaksamispisteet",
+  "logTask": "Merkitse tehdyksi",
+  "@pointsSpent": {
+    "placeholders": {
+      "spent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "@pointsStatus": {
+    "placeholders": {
+      "spent": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "remaining": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "taskPointCount": "{points, plural, one{1 piste} other{{points} pistettä}}",
+  "@taskPointCount": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "capacityBudgetUnset": "Päivän jaksamisarviota ei ole tallennettu.",
+  "remainingPoints": "Jäljellä: {points}",
+  "@remainingPoints": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "capacityCap": "Päivän pistekatto: {points}",
+  "@capacityCap": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "capacitySpent": "Käytetty: {points}",
+  "@capacitySpent": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  }
 }

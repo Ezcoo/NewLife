@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -44,7 +45,7 @@ class _NewLifeAppState extends State<NewLifeApp> {
   Widget build(BuildContext context) => StreamBuilder<bool>(
     stream: _darkMode,
     builder: (context, appearance) => MaterialApp(
-      title: 'NewLife',
+      onGenerateTitle: (context) => AppLocalizations.of(context).wellbeingTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: _lightTheme,
@@ -68,10 +69,10 @@ class _Today extends StatefulWidget {
 class _TodayState extends State<_Today> {
   AppLocalizations get _strings => AppLocalizations.of(context);
 
-  Map<int, String> get _effort => {
-    1: _strings.effortLittle,
-    2: _strings.effortSome,
-    3: _strings.effortLot,
+  Map<int, ({String label, IconData icon})> get _effort => {
+    1: (label: _strings.effortLittle, icon: Icons.battery_2_bar_outlined),
+    2: (label: _strings.effortSome, icon: Icons.battery_4_bar_outlined),
+    3: (label: _strings.effortLot, icon: Icons.battery_full_outlined),
   };
 
   LocalDatabase get _database => widget.database;
@@ -80,6 +81,12 @@ class _TodayState extends State<_Today> {
   String _day = _todayKey();
   int? _available;
   bool _quiet = false;
+  bool _showActions = false;
+  ({String description, Activity? activity})? _task;
+  int? _taskPoints;
+  int _spent = 0;
+
+  int get _remaining => ((_available ?? 0) - _spent).clamp(0, 100);
   bool _busy = false;
   List<Activity> _activities = [];
   List<Reflection> _history = [];
@@ -99,11 +106,21 @@ class _TodayState extends State<_Today> {
   Future<void> _load() async {
     final day = _todayKey();
     final daily = await _database.readDay(day);
+    final spent = await _database.readSpentPoints(day);
     final activities = await _database.readActivities();
     final history = await _database.readReflections();
     if (!mounted) return;
     _day = day;
     _available = daily?.capacity;
+    _spent = spent;
+    if (_task != null) {
+      final points = _taskPoints;
+      if (_remaining == 0) {
+        _taskPoints = 0;
+      } else if (points != null) {
+        _taskPoints = points.clamp(0, _remaining);
+      }
+    }
     _quiet = daily?.quiet ?? false;
     _activities = activities;
     _history = history;
@@ -125,13 +142,74 @@ class _TodayState extends State<_Today> {
     }
   }
 
-  Future<void> _editActivity([Activity? activity]) async {
-    var description = activity?.description ?? '';
+  Map<String, IconData> get _selfCareOptions => {
+    _strings.selfCareWater: Icons.water_drop_outlined,
+    _strings.selfCareTeeth: Icons.cleaning_services_outlined,
+    _strings.selfCareShower: Icons.shower_outlined,
+    _strings.selfCareWashFace: Icons.wash_outlined,
+    _strings.selfCareClothes: Icons.checkroom_outlined,
+    _strings.selfCareSnack: Icons.restaurant_outlined,
+    _strings.selfCareRest: Icons.self_improvement_outlined,
+  };
+
+  Future<void> _addActivity() async {
+    final strings = _strings;
+    final existing = _activities
+        .map((activity) => activity.description.toLowerCase())
+        .toSet();
+    final options = _selfCareOptions.entries.where(
+      (option) => !existing.contains(option.key.toLowerCase()),
+    );
+
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Center(
+          child: _MenuLabel(
+            label: strings.selfCareOptions,
+            icon: Icons.favorite_border,
+          ),
+        ),
+        titlePadding: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 4),
+        contentPadding: const EdgeInsets.only(bottom: 8),
+        children: [
+          for (final option in options)
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              onPressed: () => Navigator.pop(context, option.key),
+              child: _MenuLabel(label: option.key, icon: option.value),
+            ),
+          SimpleDialogOption(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            onPressed: () => Navigator.pop(context, ''),
+            child: _MenuLabel(
+              label: strings.customOption,
+              icon: Icons.edit_outlined,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return;
+    await _editActivity(initialDescription: choice);
+  }
+
+  Future<void> _editActivity({
+    Activity? activity,
+    String initialDescription = '',
+  }) async {
+    var description = activity?.description ?? initialDescription;
     var effort = activity?.expectedEffort;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
+          actionsAlignment: MainAxisAlignment.center,
+          icon: Icon(
+            activity == null
+                ? Icons.playlist_add_outlined
+                : Icons.edit_outlined,
+          ),
           title: Text(
             activity == null ? _strings.addOption : _strings.editOption,
           ),
@@ -160,15 +238,17 @@ class _TodayState extends State<_Today> {
             ),
           ),
           actions: [
-            TextButton(
+            IconButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(_strings.cancel),
+              icon: const Icon(Icons.close),
+              tooltip: _strings.cancel,
             ),
-            FilledButton(
+            IconButton.filled(
               onPressed: description.trim().isEmpty || effort == null
                   ? null
                   : () => Navigator.pop(context, true),
-              child: Text(_strings.saveOption),
+              icon: const Icon(Icons.save_outlined),
+              tooltip: _strings.saveOption,
             ),
           ],
         ),
@@ -192,18 +272,29 @@ class _TodayState extends State<_Today> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
+          actionsAlignment: MainAxisAlignment.center,
+          icon: const Icon(Icons.feedback_outlined),
           title: Text(_strings.reflectionTitle),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_strings.reflectionHint),
+                Text(_strings.reflectionHint, textAlign: TextAlign.center),
                 _choice(
                   _strings.didItHelp,
                   {
-                    -1: _strings.benefitWorse,
-                    0: _strings.benefitUnchanged,
-                    1: _strings.benefitHelped,
+                    -1: (
+                      label: _strings.benefitWorse,
+                      icon: Icons.sentiment_very_dissatisfied_outlined,
+                    ),
+                    0: (
+                      label: _strings.benefitUnchanged,
+                      icon: Icons.sentiment_neutral_outlined,
+                    ),
+                    1: (
+                      label: _strings.benefitHelped,
+                      icon: Icons.sentiment_satisfied_alt_outlined,
+                    ),
                   },
                   benefit,
                   (value) => update(() => benefit = value),
@@ -224,13 +315,15 @@ class _TodayState extends State<_Today> {
             ),
           ),
           actions: [
-            TextButton(
+            IconButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(_strings.cancel),
+              icon: const Icon(Icons.close),
+              tooltip: _strings.cancel,
             ),
-            FilledButton(
+            IconButton.filled(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(_strings.done),
+              icon: const Icon(Icons.check),
+              tooltip: _strings.done,
             ),
           ],
         ),
@@ -253,16 +346,20 @@ class _TodayState extends State<_Today> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        actionsAlignment: MainAxisAlignment.center,
+        icon: const Icon(Icons.delete_outline),
         title: Text(_strings.eraseTitle),
-        content: Text(_strings.eraseWarning),
+        content: Text(_strings.eraseWarning, textAlign: TextAlign.center),
         actions: [
-          TextButton(
+          IconButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(_strings.cancel),
+            icon: const Icon(Icons.close),
+            tooltip: _strings.cancel,
           ),
-          FilledButton(
+          IconButton.filled(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(_strings.erase),
+            icon: const Icon(Icons.delete_outline),
+            tooltip: _strings.erase,
           ),
         ],
       ),
@@ -272,21 +369,40 @@ class _TodayState extends State<_Today> {
 
   Widget _choice(
     String label,
-    Map<int, String> options,
+    Map<int, ({String label, IconData icon})> options,
     int? value,
     ValueChanged<int?>? onChanged,
-  ) => InputDecorator(
-    decoration: InputDecoration(labelText: label),
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<int>(
-        isExpanded: true,
-        value: value,
-        items: [
-          DropdownMenuItem<int>(child: Text(_strings.leaveBlank)),
-          for (final option in options.entries)
-            DropdownMenuItem(value: option.key, child: Text(option.value)),
-        ],
-        onChanged: onChanged,
+  ) => Align(
+    alignment: Alignment.center,
+    child: IntrinsicWidth(
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<int>(
+            isExpanded: true,
+            value: value,
+            items: [
+              DropdownMenuItem<int>(
+                child: _MenuLabel(
+                  label: _strings.leaveBlank,
+                  icon: Icons.remove_outlined,
+                ),
+              ),
+              for (final option in options.entries)
+                DropdownMenuItem(
+                  value: option.key,
+                  child: _MenuLabel(
+                    label: option.value.label,
+                    icon: option.value.icon,
+                  ),
+                ),
+            ],
+            onChanged: onChanged,
+          ),
+        ),
       ),
     ),
   );
@@ -295,142 +411,327 @@ class _TodayState extends State<_Today> {
     () => _database.saveDay(_day, capacity: _available, quiet: quiet),
   );
 
-  Widget _content(BuildContext context) {
+  Widget _page(List<Widget> children) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: LayoutBuilder(
+        builder: (context, viewport) {
+          const padding = EdgeInsets.all(24);
+          return SingleChildScrollView(
+            primary: false,
+            padding: padding,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: math.max(0, viewport.maxWidth - padding.horizontal),
+                minHeight: math.max(0, viewport.maxHeight - padding.vertical),
+              ),
+              child: DefaultTextStyle.merge(
+                textAlign: TextAlign.center,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: children,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+
+  Widget _checkIn() => _page([
+    CapacitySlider(
+      key: ValueKey(_day),
+      capacity: _available,
+      onChanged: _busy
+          ? null
+          : (value) => _change(
+              () => _database.saveDay(_day, capacity: value, quiet: _quiet),
+            ),
+    ),
+    const SizedBox(height: 16),
+    FilledButton.icon(
+      onPressed: () => setState(() => _showActions = true),
+      icon: const Icon(Icons.playlist_play_outlined),
+      label: Text(_strings.openActions),
+    ),
+  ]);
+
+  Widget _actions(BuildContext context) {
     final suggestion = chooseSuggestion(
       activities: _activities,
       reflections: _history,
-      capacity: _available,
+      capacity: _available == null ? null : _remaining,
     );
     final latest = _history.firstOrNull;
     final latestActivity = _activities
         .where((activity) => activity.id == latest?.activityId)
         .firstOrNull;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              _strings.today,
-              style: Theme.of(context).textTheme.headlineSmall,
+    final icons = _selfCareOptions;
+    final choices = <String, Activity?>{
+      for (final option in icons.keys) option: null,
+      for (final activity in _activities) activity.description: activity,
+    };
+    return _page([
+      if (_available case final capacity?)
+        CapacityBudgetIndicator(capacity: capacity, spent: _spent)
+      else ...[
+        _budgetStatus(),
+        Text(_strings.capacityBudgetUnset),
+      ],
+      const SizedBox(height: 12),
+      Align(
+        alignment: Alignment.center,
+        child: IntrinsicWidth(
+          child: DropdownButtonFormField<String>(
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: _strings.selectSelfCare,
+              prefixIcon: const Icon(Icons.playlist_play_outlined, size: 20),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 32,
+                minHeight: 32,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 12,
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(_strings.dailyPrompt),
-            CapacitySlider(
-              key: ValueKey(_day),
-              capacity: _available,
-              onChanged: _busy
-                  ? null
-                  : (value) => _change(
-                      () => _database.saveDay(
-                        _day,
-                        capacity: value,
-                        quiet: _quiet,
-                      ),
-                    ),
-            ),
-            const SizedBox(height: 24),
-            if (_quiet) ...[
-              Text(_strings.suggestionsPaused),
-              TextButton(
-                onPressed: _busy ? null : () => _setQuiet(false),
-                child: Text(_strings.showSuggestion),
-              ),
-            ] else if (suggestion != null) ...[
-              Text(
-                _strings.oneOption,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(suggestion.description),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _busy ? null : () => _reflect(suggestion),
-                child: Text(_strings.triedThis),
-              ),
-              TextButton(
-                onPressed: _busy ? null : () => _setQuiet(true),
-                child: Text(_strings.leaveForToday),
-              ),
-            ] else ...[
-              Text(
-                _activities.isEmpty
-                    ? _strings.addSomethingHint
-                    : _strings.noSuggestion,
-              ),
-              TextButton(
-                onPressed: _busy ? null : () => _setQuiet(true),
-                child: Text(_strings.pauseToday),
-              ),
-            ],
-            if (latest != null &&
-                latestActivity != null &&
-                !latest.feltWorseLater)
-              OutlinedButton(
-                onPressed: _busy
-                    ? null
-                    : () => _reportLater(latest, latestActivity),
-                child: Text(_strings.feltWorseLater),
-              ),
-            const SizedBox(height: 24),
-            Text(
-              _strings.yourOptions,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            for (final activity in _activities)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(activity.description),
-                subtitle: Text(
-                  activity.paused
-                      ? _strings.paused
-                      : _effort[activity.expectedEffort] ??
-                            _strings.setExpectedEffort,
-                ),
-                onTap: _busy ? null : () => _editActivity(activity),
-                trailing: TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _change(
-                          () => _database.setPaused(
-                            activity.id,
-                            !activity.paused,
-                          ),
-                        ),
-                  child: Text(
-                    activity.paused ? _strings.resume : _strings.pause,
+            items: [
+              for (final description in choices.keys)
+                DropdownMenuItem(
+                  value: description,
+                  child: _MenuLabel(
+                    label: description,
+                    icon: icons[description] ?? Icons.favorite_border,
                   ),
                 ),
-              ),
-            OutlinedButton(
-              onPressed: _busy ? null : () => _editActivity(),
-              child: Text(_strings.addOption),
-            ),
-            TextButton(
-              onPressed: _busy ? null : _erase,
-              child: Text(_strings.eraseLocalData),
-            ),
-          ],
+            ],
+            onChanged: _busy
+                ? null
+                : (description) {
+                    if (description != null) {
+                      _openTask(description, choices[description]);
+                    }
+                  },
+            // Recreate the field after opening a task so it can be selected again.
+            key: ValueKey(_task != null),
+          ),
         ),
       ),
-    );
+      const SizedBox(height: 24),
+      if (_quiet) ...[
+        Text(_strings.suggestionsPaused),
+        TextButton.icon(
+          onPressed: _busy ? null : () => _setQuiet(false),
+          icon: const Icon(Icons.play_circle_outline),
+          label: Text(_strings.showSuggestion),
+        ),
+      ] else if (suggestion != null) ...[
+        Text(_strings.oneOption, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text(suggestion.description),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _busy
+              ? null
+              : () => _openTask(suggestion.description, suggestion),
+          icon: const Icon(Icons.assignment_turned_in_outlined),
+          label: Text(_strings.triedThis),
+        ),
+        TextButton.icon(
+          onPressed: _busy ? null : () => _setQuiet(true),
+          icon: const Icon(Icons.event_busy_outlined),
+          label: Text(_strings.leaveForToday),
+        ),
+      ] else ...[
+        Text(
+          _activities.isEmpty
+              ? _strings.addSomethingHint
+              : _strings.noSuggestion,
+        ),
+        TextButton.icon(
+          onPressed: _busy ? null : () => _setQuiet(true),
+          icon: const Icon(Icons.pause_circle_outline),
+          label: Text(_strings.pauseToday),
+        ),
+      ],
+      if (latest != null && latestActivity != null && !latest.feltWorseLater)
+        OutlinedButton.icon(
+          onPressed: _busy ? null : () => _reportLater(latest, latestActivity),
+          icon: const Icon(Icons.sentiment_dissatisfied_outlined),
+          label: Text(_strings.feltWorseLater),
+        ),
+      const SizedBox(height: 24),
+      Text(_strings.yourOptions, style: Theme.of(context).textTheme.titleLarge),
+      for (final activity in _activities)
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            minLeadingWidth: 20,
+            horizontalTitleGap: 8,
+            leading: Icon(
+              icons[activity.description] ?? Icons.favorite_border,
+              size: 20,
+            ),
+            title: Text(activity.description),
+            subtitle: Text(
+              activity.paused
+                  ? _strings.paused
+                  : _effort[activity.expectedEffort]?.label ??
+                        _strings.setExpectedEffort,
+            ),
+            onTap: _busy ? null : () => _editActivity(activity: activity),
+            trailing: IconButton(
+              onPressed: _busy
+                  ? null
+                  : () => _change(
+                      () => _database.setPaused(activity.id, !activity.paused),
+                    ),
+              icon: Icon(
+                activity.paused
+                    ? Icons.play_circle_outline
+                    : Icons.pause_circle_outline,
+                size: 18,
+              ),
+              tooltip: activity.paused ? _strings.resume : _strings.pause,
+            ),
+          ),
+        ),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _addActivity,
+        icon: const Icon(Icons.playlist_add_outlined),
+        label: Text(_strings.addOption),
+      ),
+    ]);
   }
+
+  Widget _budgetStatus() => Text(
+    _available == null
+        ? _strings.pointsSpent(_spent)
+        : _strings.pointsStatus(_spent, _remaining),
+  );
+
+  void _openTask(String description, Activity? activity) => setState(() {
+    _task = (description: description, activity: activity);
+    _taskPoints = _remaining == 0 ? 0 : null;
+  });
+
+  Widget _taskView(BuildContext context, String description) {
+    final points = _taskPoints;
+    final canLog =
+        !_busy && _available != null && points != null && points <= _remaining;
+    return _page([
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            _selfCareOptions[description] ?? Icons.favorite_border,
+            size: 28,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              description,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      _budgetStatus(),
+      const SizedBox(height: 16),
+      if (_available == null)
+        Text(_strings.setCapacityForTask)
+      else ...[
+        Text(_strings.taskEffortQuestion),
+        const SizedBox(height: 8),
+        Text(
+          points == null
+              ? _strings.capacityUnset
+              : _strings.taskPointCount(points),
+        ),
+        CapacityPointSlider(
+          value: points ?? 0,
+          maximum: _remaining,
+          label: _strings.taskPointsLabel,
+          isCost: true,
+          onChanged: _busy
+              ? null
+              : (value) => setState(() => _taskPoints = value),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: canLog ? _logTask : null,
+          icon: const Icon(Icons.check),
+          label: Text(_strings.logTask),
+        ),
+      ],
+    ]);
+  }
+
+  Future<void> _logTask() async {
+    final task = _task;
+    final points = _taskPoints;
+    if (task == null || points == null) return;
+    if (_day != _todayKey()) {
+      setState(() => _loaded = _load());
+      return;
+    }
+    final day = _day;
+    var logged = false;
+    await _change(() async {
+      await _database.spendPoints(
+        day: day,
+        description: task.description,
+        points: points,
+      );
+      logged = true;
+      if (mounted && _task == task) {
+        setState(() => _task = null);
+      }
+    });
+    final activity = task.activity;
+    if (logged &&
+        mounted &&
+        _showActions &&
+        _task == null &&
+        activity != null &&
+        _day == day) {
+      await _reflect(activity);
+    }
+  }
+
+  void _back() => setState(() {
+    if (_task != null) {
+      _task = null;
+    } else {
+      _showActions = false;
+    }
+  });
 
   Future<void> _reportLater(Reflection reflection, Activity activity) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        actionsAlignment: MainAxisAlignment.center,
+        icon: const Icon(Icons.pause_circle_outline),
         title: Text(_strings.pauseOptionTitle),
-        content: Text(_strings.pauseOptionBody(activity.description)),
+        content: Text(
+          _strings.pauseOptionBody(activity.description),
+          textAlign: TextAlign.center,
+        ),
         actions: [
-          TextButton(
+          IconButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(_strings.cancel),
+            icon: const Icon(Icons.close),
+            tooltip: _strings.cancel,
           ),
-          FilledButton(
+          FilledButton.icon(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(_strings.recordAndPause),
+            icon: const Icon(Icons.pause_circle_outline),
+            label: Text(_strings.recordAndPause),
           ),
         ],
       ),
@@ -450,43 +751,93 @@ class _TodayState extends State<_Today> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('NewLife'),
-      actions: [
-        IconButton(
-          tooltip: widget.darkMode == true
-              ? _strings.useLightMode
-              : _strings.useDarkMode,
-          icon: Icon(
-            widget.darkMode == true
-                ? Icons.light_mode_outlined
-                : Icons.dark_mode_outlined,
-          ),
-          onPressed: _busy || widget.darkMode == null
-              ? null
-              : () => _change(
-                  () => _database.saveDarkMode(widget.darkMode != true),
-                ),
-        ),
-      ],
-    ),
-    body: FutureBuilder<void>(
-      future: _loaded,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(
-            child: TextButton(
-              onPressed: () => setState(() => _loaded = _load()),
-              child: Text(_strings.retryOpening),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_showActions,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _showActions) _back();
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        leading: _showActions ? BackButton(onPressed: _back) : null,
+        title: Text(_strings.wellbeingTitle),
+        actions: [
+          IconButton(
+            tooltip: widget.darkMode == true
+                ? _strings.useLightMode
+                : _strings.useDarkMode,
+            icon: Icon(
+              widget.darkMode == true
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
             ),
+            onPressed: _busy || widget.darkMode == null
+                ? null
+                : () => _change(
+                    () => _database.saveDarkMode(widget.darkMode != true),
+                  ),
+          ),
+          if (!_showActions)
+            PopupMenuButton<Future<void> Function()>(
+              enabled: !_busy,
+              onSelected: (action) => unawaited(action()),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _erase,
+                  child: _MenuLabel(
+                    label: _strings.eraseLocalData,
+                    icon: Icons.delete_outline,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+      body: FutureBuilder<void>(
+        future: _loaded,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton.icon(
+                onPressed: () => setState(() => _loaded = _load()),
+                icon: const Icon(Icons.refresh),
+                label: Text(_strings.retryOpening),
+              ),
+            );
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return IndexedStack(
+            index: _task != null ? 2 : (_showActions ? 1 : 0),
+            children: [
+              TickerMode(enabled: !_showActions, child: _checkIn()),
+              TickerMode(
+                enabled: _showActions && _task == null,
+                child: _actions(context),
+              ),
+              if (_task case final task?) _taskView(context, task.description),
+            ],
           );
-        }
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return _content(context);
-      },
+        },
+      ),
     ),
+  );
+}
+
+class _MenuLabel extends StatelessWidget {
+  const _MenuLabel({required this.label, required this.icon});
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 20),
+      const SizedBox(width: 8),
+      Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+    ],
   );
 }

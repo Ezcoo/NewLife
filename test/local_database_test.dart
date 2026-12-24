@@ -128,4 +128,27 @@ void main() {
       );
     },
   );
+  test('keeps task spending per day and enforces the saved capacity', () async {
+    final database = LocalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    const day = '2026-12-24';
+    Future<void> spend(int points) => database.spendPoints(
+      day: day,
+      description: 'Juo lasillinen vettä',
+      points: points,
+    );
+
+    await expectLater(spend(1), throwsStateError);
+    await database.saveDay(day, capacity: 20, quiet: false);
+    await spend(13);
+    await expectLater(spend(8), throwsStateError);
+    await spend(7);
+    expect(await database.readSpentPoints(day), 20);
+    expect(await database.readSpentPoints('2026-12-25'), 0);
+
+    await database.saveDay(day, capacity: null, quiet: false);
+    expect(await database.readSpentPoints(day), 20);
+    await database.eraseLocalData();
+    expect(await database.readSpentPoints(day), 0);
+  });
 }

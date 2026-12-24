@@ -7,6 +7,9 @@ void main() {
   testWidgets('saves capacity explicitly and confirms before clearing it', (
     tester,
   ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     int? capacity;
     await tester.pumpWidget(
       MaterialApp(
@@ -35,7 +38,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(capacity, isNull);
     expect(find.text('0 / 100'), findsOneWidget);
-    await tester.tap(find.text('Tallenna arvio'));
+    final heart = find.byIcon(Icons.favorite);
+    expect(tester.widget<Icon>(heart).color, const Color(0xff360909));
+    final pulse = find.ancestor(
+      of: heart,
+      matching: find.byType(ScaleTransition),
+    );
+    expect(pulse, findsNothing);
+    await tester.tap(find.byTooltip('Tallenna arvio'));
     await tester.pumpAndSettle();
     expect(capacity, 0);
 
@@ -46,32 +56,156 @@ void main() {
     await tester.pumpAndSettle();
     expect(capacity, 0);
     expect(find.text('100 / 100'), findsOneWidget);
-    await tester.tap(find.text('Tallenna arvio'));
+    expect(tester.widget<Icon>(heart).color, const Color(0xff3d9b61));
+    await tester.tap(find.byTooltip('Tallenna arvio'));
     await tester.pumpAndSettle();
     expect(capacity, 100);
-    final clear = tester.getRect(
-      find.widgetWithText(TextButton, 'Tyhjennä arvio'),
+    Rect buttonRect(String tooltip) => tester.getRect(
+      find.byWidgetPredicate(
+        (widget) => widget is IconButton && widget.tooltip == tooltip,
+      ),
     );
-    final save = tester.getRect(
-      find.widgetWithText(FilledButton, 'Tallenna arvio'),
-    );
-    expect(clear.left, tester.getRect(find.text('0')).left);
-    expect(save.right, tester.getRect(find.text('100')).right);
+    final clear = buttonRect('Tyhjennä arvio');
+    final save = buttonRect('Tallenna arvio');
+    expect(clear.right, lessThan(save.left));
+    expect((clear.left + save.right) / 2, closeTo(bounds.center.dx, .01));
     expect(clear.center.dy, save.center.dy);
+    expect(find.text('Tallenna arvio'), findsNothing);
+    expect(find.text('Tyhjennä arvio'), findsNothing);
 
-    await tester.tap(find.text('Tyhjennä arvio'));
+    await tester.tap(find.byTooltip('Tyhjennä arvio'));
     await tester.pumpAndSettle();
     expect(find.text('Tyhjennetäänkö päivän arvio?'), findsOneWidget);
     expect(capacity, 100);
-    await tester.tap(find.text('Peruuta'));
+    await tester.tap(find.byTooltip('Peruuta'));
     await tester.pumpAndSettle();
     expect(capacity, 100);
 
-    await tester.tap(find.text('Tyhjennä arvio'));
+    await tester.tap(find.byTooltip('Tyhjennä arvio'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Tyhjennä arvio'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byTooltip('Tyhjennä arvio'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(capacity, isNull);
     expect(find.text('Ei arvioitu'), findsOneWidget);
   });
+  testWidgets('shows two unequal heartbeats followed by a rest', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: CapacitySlider(capacity: 40)),
+      ),
+    );
+    final heart = find.byIcon(Icons.favorite);
+    expect(tester.widget<Icon>(heart).color, const Color(0xffd62929));
+    final pulse = find.ancestor(
+      of: heart,
+      matching: find.byType(ScaleTransition),
+    );
+    expect(tester.widget<Icon>(heart).size, 72);
+    final title = tester.getCenter(find.text('Tänään'));
+    final heartCenter = tester.getCenter(heart);
+    expect(heartCenter.dx, closeTo(title.dx, .01));
+    expect(heartCenter.dy, lessThan(title.dy));
+    double scale() => tester.widget<ScaleTransition>(pulse).scale.value;
+
+    expect(scale(), closeTo(1, .001));
+    await tester.pump(const Duration(milliseconds: 120));
+    final firstBeat = scale();
+    expect(firstBeat, closeTo(1.11, .001));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(scale(), closeTo(1, .001));
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(scale(), closeTo(1.06, .001));
+    expect(scale(), lessThan(firstBeat));
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(scale(), closeTo(1, .001));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(scale(), closeTo(1, .001));
+  });
+  testWidgets('morphs the heart face as the capacity slider moves', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CapacitySlider(capacity: 0, onChanged: _ignoreCapacity),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    final heart = find.byIcon(Icons.favorite);
+    final heartStack = find
+        .ancestor(of: heart, matching: find.byType(Stack))
+        .first;
+    final morph = find.descendant(
+      of: heartStack,
+      matching: find.byType(TweenAnimationBuilder<double>),
+    );
+    final face = find.descendant(
+      of: heartStack,
+      matching: find.byType(CustomPaint),
+    );
+    expect(tester.widget<TweenAnimationBuilder<double>>(morph).tween.end, 0);
+
+    final slider = tester.getRect(find.byType(Slider));
+    await tester.tapAt(slider.centerRight - const Offset(2, 0));
+    await tester.pump();
+    expect(tester.widget<TweenAnimationBuilder<double>>(morph).tween.end, 1);
+    final start = tester.widget<CustomPaint>(face).painter!;
+    await tester.pump(const Duration(milliseconds: 250));
+    final halfway = tester.widget<CustomPaint>(face).painter!;
+    expect(halfway.shouldRepaint(start), isTrue);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(
+      tester.widget<CustomPaint>(face).painter!.shouldRepaint(halfway),
+      isTrue,
+    );
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    expect(morph, findsNothing);
+    expect(face, findsOneWidget);
+  });
+  testWidgets('budget markers sweep occasionally and respect reduced motion', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: CapacityBudgetIndicator(capacity: 80, spent: 40)),
+      ),
+    );
+    final sweep = find.byType(ShaderMask);
+    await tester.pump(const Duration(seconds: 6));
+    expect(sweep, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 420));
+    expect(sweep, findsNWidgets(2));
+    await tester.pump(const Duration(milliseconds: 420));
+    expect(sweep, findsNothing);
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(milliseconds: 420));
+    expect(sweep, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
+
+void _ignoreCapacity(int? value) {}

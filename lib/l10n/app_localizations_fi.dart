@@ -58,7 +58,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get eraseWarning =>
-      'Vaihtoehdot, jaksamisarviot ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.';
+      'Vaihtoehdot, jaksamisarviot, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.';
 
   @override
   String get erase => 'Poista';
@@ -198,4 +198,121 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get clearCapacityMessage =>
       'Tämän päivän tallennettu jaksamisarvio poistetaan.';
+
+  @override
+  String get selfCareOptions => 'Arjen hyvinvointiteot';
+
+  @override
+  String get selfCareWater => 'Juo lasillinen vettä';
+
+  @override
+  String get selfCareTeeth => 'Harjaa hampaat';
+
+  @override
+  String get selfCareShower => 'Käy suihkussa';
+
+  @override
+  String get selfCareWashFace => 'Pese kasvot';
+
+  @override
+  String get selfCareClothes => 'Vaihda puhtaat vaatteet';
+
+  @override
+  String get selfCareSnack => 'Syö välipala';
+
+  @override
+  String get selfCareRest => 'Pidä rauhallinen tauko';
+
+  @override
+  String get customOption => 'Kirjoita oma vaihtoehto';
+
+  @override
+  String get openActions => 'Mitä voisin tehdä?';
+
+  @override
+  String get wellbeingTitle => 'Parannetaan vointiasi';
+
+  @override
+  String get selectSelfCare => 'Valitse hyvinvointiteko';
+
+  @override
+  String pointsSpent(int spent) {
+    final intl.NumberFormat spentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String spentString = spentNumberFormat.format(spent);
+
+    return 'Käytetty tänään: $spentString pistettä';
+  }
+
+  @override
+  String pointsStatus(int spent, int remaining) {
+    final intl.NumberFormat spentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String spentString = spentNumberFormat.format(spent);
+    final intl.NumberFormat remainingNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String remainingString = remainingNumberFormat.format(remaining);
+
+    return 'Käytetty tänään: $spentString pistettä · Jäljellä: $remainingString';
+  }
+
+  @override
+  String get setCapacityForTask =>
+      'Tallenna päivän jaksamisarvio aloitusnäkymässä, jotta voit kirjata tehtävän pisteet.';
+
+  @override
+  String get taskEffortQuestion =>
+      'Kuinka monta päivän jaksamispistettä tämä tehtävä vie sinulta?';
+
+  @override
+  String get taskPointsLabel => 'Tehtävän jaksamispisteet';
+
+  @override
+  String get logTask => 'Merkitse tehdyksi';
+
+  @override
+  String taskPointCount(int points) {
+    final intl.NumberFormat pointsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String pointsString = pointsNumberFormat.format(points);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$pointsString pistettä',
+      one: '1 piste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get capacityBudgetUnset =>
+      'Päivän jaksamisarviota ei ole tallennettu.';
+
+  @override
+  String remainingPoints(int points) {
+    final intl.NumberFormat pointsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String pointsString = pointsNumberFormat.format(points);
+
+    return 'Jäljellä: $pointsString';
+  }
+
+  @override
+  String capacityCap(int points) {
+    final intl.NumberFormat pointsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String pointsString = pointsNumberFormat.format(points);
+
+    return 'Päivän pistekatto: $pointsString';
+  }
+
+  @override
+  String capacitySpent(int points) {
+    final intl.NumberFormat pointsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String pointsString = pointsNumberFormat.format(points);
+
+    return 'Käytetty: $pointsString';
+  }
 }

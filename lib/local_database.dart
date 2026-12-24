@@ -42,8 +42,21 @@ class AppearancePreferences extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+class SpendingEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get day => text()();
+  TextColumn get description => text()();
+  IntColumn get points => integer()();
+}
+
 @DriftDatabase(
-  tables: [Activities, Reflections, DailyChoices, AppearancePreferences],
+  tables: [
+    Activities,
+    Reflections,
+    DailyChoices,
+    AppearancePreferences,
+    SpendingEntries,
+  ],
 )
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
@@ -66,7 +79,7 @@ class LocalDatabase extends _$LocalDatabase {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,6 +101,9 @@ class LocalDatabase extends _$LocalDatabase {
       }
       if (from < 4) {
         await migrator.createTable(appearancePreferences);
+      }
+      if (from < 5) {
+        await migrator.createTable(spendingEntries);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -189,11 +205,45 @@ class LocalDatabase extends _$LocalDatabase {
     );
   }
 
+  Future<int> readSpentPoints(String day) async {
+    final total = spendingEntries.points.sum();
+    final query = selectOnly(spendingEntries)
+      ..addColumns([total])
+      ..where(spendingEntries.day.equals(day));
+    return (await query.getSingle()).read(total) ?? 0;
+  }
+
+  Future<void> spendPoints({
+    required String day,
+    required String description,
+    required int points,
+  }) async {
+    await transaction(() async {
+      final capacity = (await readDay(day))?.capacity;
+      final spent = await readSpentPoints(day);
+      if (capacity == null ||
+          points < 0 ||
+          points > (capacity - spent).clamp(0, 100)) {
+        throw StateError(
+          'The task cost is outside the available daily budget.',
+        );
+      }
+      await into(spendingEntries).insert(
+        SpendingEntriesCompanion.insert(
+          day: day,
+          description: description,
+          points: points,
+        ),
+      );
+    });
+  }
+
   Future<void> eraseLocalData() async {
     await transaction(() async {
       await delete(reflections).go();
       await delete(activities).go();
       await delete(dailyChoices).go();
+      await delete(spendingEntries).go();
       await delete(appearancePreferences).go();
     });
   }

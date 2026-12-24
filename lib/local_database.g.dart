@@ -1212,6 +1212,307 @@ class AppearancePreferencesCompanion
   }
 }
 
+class $SpendingEntriesTable extends SpendingEntries
+    with TableInfo<$SpendingEntriesTable, SpendingEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SpendingEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pointsMeta = const VerificationMeta('points');
+  @override
+  late final GeneratedColumn<int> points = GeneratedColumn<int>(
+    'points',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, day, description, points];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'spending_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SpendingEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('points')) {
+      context.handle(
+        _pointsMeta,
+        points.isAcceptableOrUnknown(data['points']!, _pointsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pointsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SpendingEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SpendingEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      points: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}points'],
+      )!,
+    );
+  }
+
+  @override
+  $SpendingEntriesTable createAlias(String alias) {
+    return $SpendingEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class SpendingEntry extends DataClass implements Insertable<SpendingEntry> {
+  final int id;
+  final String day;
+  final String description;
+  final int points;
+  const SpendingEntry({
+    required this.id,
+    required this.day,
+    required this.description,
+    required this.points,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['day'] = Variable<String>(day);
+    map['description'] = Variable<String>(description);
+    map['points'] = Variable<int>(points);
+    return map;
+  }
+
+  SpendingEntriesCompanion toCompanion(bool nullToAbsent) {
+    return SpendingEntriesCompanion(
+      id: Value(id),
+      day: Value(day),
+      description: Value(description),
+      points: Value(points),
+    );
+  }
+
+  factory SpendingEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SpendingEntry(
+      id: serializer.fromJson<int>(json['id']),
+      day: serializer.fromJson<String>(json['day']),
+      description: serializer.fromJson<String>(json['description']),
+      points: serializer.fromJson<int>(json['points']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'day': serializer.toJson<String>(day),
+      'description': serializer.toJson<String>(description),
+      'points': serializer.toJson<int>(points),
+    };
+  }
+
+  SpendingEntry copyWith({
+    int? id,
+    String? day,
+    String? description,
+    int? points,
+  }) => SpendingEntry(
+    id: id ?? this.id,
+    day: day ?? this.day,
+    description: description ?? this.description,
+    points: points ?? this.points,
+  );
+  SpendingEntry copyWithCompanion(SpendingEntriesCompanion data) {
+    return SpendingEntry(
+      id: data.id.present ? data.id.value : this.id,
+      day: data.day.present ? data.day.value : this.day,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      points: data.points.present ? data.points.value : this.points,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpendingEntry(')
+          ..write('id: $id, ')
+          ..write('day: $day, ')
+          ..write('description: $description, ')
+          ..write('points: $points')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, day, description, points);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SpendingEntry &&
+          other.id == this.id &&
+          other.day == this.day &&
+          other.description == this.description &&
+          other.points == this.points);
+}
+
+class SpendingEntriesCompanion extends UpdateCompanion<SpendingEntry> {
+  final Value<int> id;
+  final Value<String> day;
+  final Value<String> description;
+  final Value<int> points;
+  const SpendingEntriesCompanion({
+    this.id = const Value.absent(),
+    this.day = const Value.absent(),
+    this.description = const Value.absent(),
+    this.points = const Value.absent(),
+  });
+  SpendingEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String day,
+    required String description,
+    required int points,
+  }) : day = Value(day),
+       description = Value(description),
+       points = Value(points);
+  static Insertable<SpendingEntry> custom({
+    Expression<int>? id,
+    Expression<String>? day,
+    Expression<String>? description,
+    Expression<int>? points,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (day != null) 'day': day,
+      if (description != null) 'description': description,
+      if (points != null) 'points': points,
+    });
+  }
+
+  SpendingEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? day,
+    Value<String>? description,
+    Value<int>? points,
+  }) {
+    return SpendingEntriesCompanion(
+      id: id ?? this.id,
+      day: day ?? this.day,
+      description: description ?? this.description,
+      points: points ?? this.points,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (points.present) {
+      map['points'] = Variable<int>(points.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SpendingEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('day: $day, ')
+          ..write('description: $description, ')
+          ..write('points: $points')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -1220,6 +1521,9 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $DailyChoicesTable dailyChoices = $DailyChoicesTable(this);
   late final $AppearancePreferencesTable appearancePreferences =
       $AppearancePreferencesTable(this);
+  late final $SpendingEntriesTable spendingEntries = $SpendingEntriesTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1229,6 +1533,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     reflections,
     dailyChoices,
     appearancePreferences,
+    spendingEntries,
   ];
 }
 
@@ -2178,6 +2483,198 @@ typedef $$AppearancePreferencesTableProcessedTableManager =
       AppearancePreference,
       PrefetchHooks Function()
     >;
+typedef $$SpendingEntriesTableCreateCompanionBuilder =
+    SpendingEntriesCompanion Function({
+      Value<int> id,
+      required String day,
+      required String description,
+      required int points,
+    });
+typedef $$SpendingEntriesTableUpdateCompanionBuilder =
+    SpendingEntriesCompanion Function({
+      Value<int> id,
+      Value<String> day,
+      Value<String> description,
+      Value<int> points,
+    });
+
+class $$SpendingEntriesTableFilterComposer
+    extends Composer<_$LocalDatabase, $SpendingEntriesTable> {
+  $$SpendingEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SpendingEntriesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $SpendingEntriesTable> {
+  $$SpendingEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SpendingEntriesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $SpendingEntriesTable> {
+  $$SpendingEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get points =>
+      $composableBuilder(column: $table.points, builder: (column) => column);
+}
+
+class $$SpendingEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $SpendingEntriesTable,
+          SpendingEntry,
+          $$SpendingEntriesTableFilterComposer,
+          $$SpendingEntriesTableOrderingComposer,
+          $$SpendingEntriesTableAnnotationComposer,
+          $$SpendingEntriesTableCreateCompanionBuilder,
+          $$SpendingEntriesTableUpdateCompanionBuilder,
+          (
+            SpendingEntry,
+            BaseReferences<
+              _$LocalDatabase,
+              $SpendingEntriesTable,
+              SpendingEntry
+            >,
+          ),
+          SpendingEntry,
+          PrefetchHooks Function()
+        > {
+  $$SpendingEntriesTableTableManager(
+    _$LocalDatabase db,
+    $SpendingEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SpendingEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SpendingEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SpendingEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<int> points = const Value.absent(),
+              }) => SpendingEntriesCompanion(
+                id: id,
+                day: day,
+                description: description,
+                points: points,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String day,
+                required String description,
+                required int points,
+              }) => SpendingEntriesCompanion.insert(
+                id: id,
+                day: day,
+                description: description,
+                points: points,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SpendingEntriesTable, SpendingEntry>(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $SpendingEntriesTable,
+                    SpendingEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SpendingEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $SpendingEntriesTable,
+      SpendingEntry,
+      $$SpendingEntriesTableFilterComposer,
+      $$SpendingEntriesTableOrderingComposer,
+      $$SpendingEntriesTableAnnotationComposer,
+      $$SpendingEntriesTableCreateCompanionBuilder,
+      $$SpendingEntriesTableUpdateCompanionBuilder,
+      (
+        SpendingEntry,
+        BaseReferences<_$LocalDatabase, $SpendingEntriesTable, SpendingEntry>,
+      ),
+      SpendingEntry,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -2190,4 +2687,6 @@ class $LocalDatabaseManager {
       $$DailyChoicesTableTableManager(_db, _db.dailyChoices);
   $$AppearancePreferencesTableTableManager get appearancePreferences =>
       $$AppearancePreferencesTableTableManager(_db, _db.appearancePreferences);
+  $$SpendingEntriesTableTableManager get spendingEntries =>
+      $$SpendingEntriesTableTableManager(_db, _db.spendingEntries);
 }
