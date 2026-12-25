@@ -206,67 +206,341 @@ class AppLocalizationsFi extends AppLocalizations {
   String get selfCareWater => 'Juo lasillinen vettä';
 
   @override
+  String selfCareWaterSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että otat tyhjän lasin käteen.',
+      'imagine': 'Kuvittele, että täytät lasin, juot ja lasket lasin takaisin pöydälle.',
+      'tiny': 'Laita lasi valmiiksi.',
+      'bigger': 'Täytä lasi vedellä ja jätä se käden ulottuville.',
+      'other': 'Ota lasi käteen ja juo omaan tahtiisi.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareTeeth => 'Harjaa hampaat';
+
+  @override
+  String selfCareTeethSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että otat hammasharjan käteen.',
+      'imagine': 'Kuvittele, että laitat tahnaa harjalle, harjaat hampaat ja laitat harjan takaisin.',
+      'tiny': 'Laita hammasharja esille.',
+      'bigger': 'Laita hammastahnaa harjalle.',
+      'other': 'Harjaa hampaat omaan tahtiisi ja laita harja takaisin.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareShower => 'Käy suihkussa';
 
   @override
+  String selfCareShowerSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että otat pyyhkeen esille.',
+      'imagine': 'Kuvittele, että avaat hanan, peseydyt ja kuivaat itsesi.',
+      'tiny': 'Laita pyyhe valmiiksi.',
+      'bigger': 'Laita pyyhe ja puhtaat vaihtovaatteet käden ulottuville.',
+      'other': 'Käy suihkussa omaan tahtiisi. Voit pitää sen lyhyenä.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareWashFace => 'Pese kasvot';
+
+  @override
+  String selfCareWashFaceSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että otat pienen pyyhkeen esille.',
+      'imagine':
+          'Kuvittele, että kostutat kasvot, peset ne ja kuivaat ne pyyhkeellä.',
+      'tiny': 'Laita kasvopyyhe valmiiksi.',
+      'bigger': 'Kostuta pesulappu vedellä tai kostuta kädet altaalla.',
+      'other': 'Pese kasvot vedellä tai pyyhi ne kostealla pesulapulla. Kuivaa lopuksi.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareClothes => 'Vaihda puhtaat vaatteet';
 
   @override
+  String selfCareClothesSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että otat yhden puhtaan vaatteen esille.',
+      'imagine': 'Kuvittele, että laitat puhtaat vaatteet valmiiksi ja vaihdat ne päälle.',
+      'tiny': 'Laita puhdas paita tai muu yksi vaate käden ulottuville.',
+      'bigger': 'Vaihda vain yksi vaate, esimerkiksi paita tai sukat.',
+      'other': 'Vaihda muutkin vaatteet, jotka haluat vaihtaa.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareSnack => 'Syö välipala';
+
+  @override
+  String selfCareSnackSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että otat valmiin välipalan, kuten jogurtin tai banaanin.',
+      'imagine':
+          'Kuvittele, että tuot välipalan lähelle, avaat sen ja syöt rauhassa.',
+      'tiny': 'Laita yksi valmis välipala käden ulottuville.',
+      'bigger': 'Avaa pakkaus tai kuori hedelmä.',
+      'other': 'Ota ensimmäinen suupala ja syö omaan tahtiisi.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareRest => 'Pidä rauhallinen tauko';
 
   @override
+  String selfCareRestSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että lasket käsillä olevan asian hetkeksi sivuun.',
+      'imagine':
+          'Kuvittele, että jätät tekemisen sivuun ja olet hetken rauhassa.',
+      'tiny': 'Laske käsissä oleva tavara alas, jos sinulla on sellainen.',
+      'bigger': 'Nojaa tyynyyn tai selkänojaan ja anna käsien levätä.',
+      'other': 'Pidä hetki taukoa nykyisessä asennossasi. Voit lopettaa tauon, kun haluat.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareMeal => 'Syö ateria';
+
+  @override
+  String selfCareMealSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että otat lautasen esille.',
+      'imagine': 'Kuvittele, että otat valmiin annoksen, istuudut ja syöt omaan tahtiisi.',
+      'tiny': 'Laita lautanen ja ruokailuväline käden ulottuville.',
+      'bigger': 'Ota valmista ruokaa lautaselle, jos sitä on saatavilla.',
+      'other': 'Aloita syöminen yhdestä suupalasta ja jatka omaan tahtiisi.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareToilet => 'Käy vessassa';
 
   @override
+  String selfCareToiletSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, mihin suuntaan menisit päästäksesi vessaan.',
+      'imagine': 'Kuvittele, että menet vessaan, käyt siellä ja peset kätesi.',
+      'tiny': 'Katso vessan suuntaan. Jos sinun pitää mennä nyt, mene suoraan.',
+      'bigger': 'Siirry vessan luo, jos se tuntuu nyt sopivalta.',
+      'other': 'Käy vessassa tarpeen mukaan ja pese kädet.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareHands => 'Pese kädet';
+
+  @override
+  String selfCareHandsSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että viet kädet hanan alle.',
+      'imagine': 'Kuvittele, että kostutat kädet, peset ne saippualla, huuhtelet ja kuivaat.',
+      'tiny': 'Laita saippua ja pyyhe käden ulottuville.',
+      'bigger': 'Kostuta kädet hanan alla.',
+      'other': 'Pese kädet saippualla, huuhtele ja kuivaa.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareMedication => 'Ota lääkkeesi ohjeen mukaan';
 
   @override
+  String selfCareMedicationSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, mistä löydät omat lääkeohjeesi.',
+      'imagine': 'Kuvittele, että tarkistat ohjeestasi lääkkeen, annoksen ja ottoajan.',
+      'tiny': 'Ota oma lääkeohjeesi esille.',
+      'bigger': 'Katso ohjeestasi, onko lääke tarkoitus ottaa nyt.',
+      'other':
+          'Jos ohjeesi mukaan on lääkkeen aika, noudata omaa lääkeohjettasi.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareLieDown => 'Lepää hetki makuulla';
+
+  @override
+  String selfCareLieDownSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että asetut makuulle sängylle tai sohvalle.',
+      'imagine': 'Kuvittele, että laitat tyynyn valmiiksi, asetut makuulle ja lepäät hetken.',
+      'tiny': 'Vedä tyyny lähemmäs, jos se on käden ulottuvilla.',
+      'bigger': 'Jos olet sängyn tai sohvan vieressä, istu sen reunalle tai nojaa tyynyyn.',
+      'other': 'Asetu makuulle mukavana pitämääsi asentoon ja lepää hetki.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareSleep => 'Valmistaudu nukkumaan';
 
   @override
+  String selfCareSleepSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että laitat puhelimen sivuun illaksi.',
+      'imagine': 'Kuvittele, että jätät päivän tekemiset, himmennät valot ja asetut sänkyyn.',
+      'tiny': 'Laske puhelin pois kädestä tai käännä sen näyttö alaspäin.',
+      'bigger': 'Himmennä lähin valo tai sammuta se, jos yletyt siihen.',
+      'other': 'Asetu sänkyyn lepäämään. Nukahtamisella ei ole kiire.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCarePosition => 'Vaihda mukavampaan asentoon';
+
+  @override
+  String selfCarePositionSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että siirrät kättäsi tai jalkaasi hieman.',
+      'imagine': 'Kuvittele, että muutat asentoasi ja annat tyynyn tai selkänojan tukea sinua.',
+      'tiny':
+          'Siirrä kättä tai jalkaa aivan vähän, jos liike tuntuu sopivalta.',
+      'bigger': 'Vedä tyyny lähemmäs tai siirry hieman selkänojaa vasten.',
+      'other': 'Asetu tukemaan itseäsi tyynyyn tai selkänojaan ja kokeile asentoa hetken.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareLight => 'Säädä valaistus sopivaksi';
 
   @override
+  String selfCareLightSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että yletyt lähimmän lampun katkaisijaan tai himmentimeen.',
+      'imagine': 'Kuvittele, että säädät yhden valon ja katsot, miltä huone näyttää sen jälkeen.',
+      'tiny': 'Katso lähintä lamppua tai sen kytkintä.',
+      'bigger': 'Vie käsi kytkimelle tai ota valon kaukosäädin käteen, jos se on lähellä.',
+      'other': 'Säädä yhtä valoa kirkkaammaksi tai himmeämmäksi sen mukaan, kumpi tuntuu sopivalta.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareNoise => 'Vähennä melua ympärilläsi';
+
+  @override
+  String selfCareNoiseSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että hiljennät yhden äänen, esimerkiksi television.',
+      'imagine': 'Kuvittele, että löydät äänen lähteen, hiljennät sen ja kuuntelet hetken.',
+      'tiny': 'Jos ääni kuuluu laitteesta, ota sen kaukosäädin tai puhelin käden ulottuville.',
+      'bigger': 'Pienennä laitteen äänenvoimakkuutta yhdellä painalluksella.',
+      'other': 'Hiljennä tai mykistä se ääni, jota haluat vaimentaa, jos voit säätää sitä.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareCurtains => 'Avaa verhot';
 
   @override
+  String selfCareCurtainsSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että tartut verhon reunaan.',
+      'imagine': 'Kuvittele, että vedät verhoa hieman sivuun ja päästät päivänvaloa sisään.',
+      'tiny': 'Katso verhoa. Jos yletyt, kosketa sen reunaa.',
+      'bigger': 'Vedä yhtä verhoa vähän sivuun.',
+      'other': 'Avaa verhoa sen verran, että valoa tulee sinulle sopivasti.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareFreshAir => 'Tuuleta huone';
+
+  @override
+  String selfCareFreshAirSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että tartut ikkunan kahvaan.',
+      'imagine': 'Kuvittele, että raotat ikkunaa, annat ilman vaihtua ja suljet ikkunan.',
+      'tiny': 'Katso ikkunaa tai kosketa kahvaa, jos se on valmiiksi lähellä.',
+      'bigger': 'Raota ikkunaa hieman, jos voit tehdä sen turvallisesti.',
+      'other': 'Anna huoneen tuulettua hetki ja sulje ikkuna, kun olet valmis.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareScreenBreak => 'Pidä tauko ruudusta';
 
   @override
+  String selfCareScreenBreakSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että siirrät katseesi näytöltä huoneeseen.',
+      'imagine':
+          'Kuvittele, että lasket laitteen sivuun ja pidät pienen tauon.',
+      'tiny': 'Katso pois näytöstä ja anna katseen levätä hetki.',
+      'bigger':
+          'Laske puhelin näyttö alaspäin tai käänny hieman poispäin näytöstä.',
+      'other': 'Pidä näyttö sivussa sen aikaa kuin haluat.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCareContact => 'Lähetä viesti läheiselle';
+
+  @override
+  String selfCareContactSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että avaat tutun ihmisen keskustelun puhelimessa.',
+      'imagine':
+          'Kuvittele, että kirjoitat lyhyen tervehdyksen ja lähetät sen.',
+      'tiny': 'Avaa viestisovellus ja yhden läheisen keskustelu.',
+      'bigger': 'Kirjoita luonnos: ”Hei, ajattelin sinua tänään.”',
+      'other': 'Lähetä viesti, jos haluat. Lyhyt tervehdys riittää.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get selfCareAskHelp => 'Pyydä apua yhteen asiaan';
 
   @override
+  String selfCareAskHelpSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että avaat sellaisen ihmisen keskustelun, jolta voit pyytää apua.',
+      'imagine':
+          'Kuvittele, että pyydät apua yhteen asiaan lyhyellä viestillä.',
+      'tiny': 'Avaa yhden tutun ihmisen keskustelu.',
+      'bigger': 'Kirjoita luonnos: ”Onko sinulla hetki? Tarvitsisin tänään apua yhteen asiaan.”',
+      'other':
+          'Lähetä luonnos, jos haluat. Voit kertoa yksityiskohdat myöhemmin.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get selfCarePostpone => 'Siirrä yksi asia myöhemmäksi';
+
+  @override
+  String selfCarePostponeSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että laitat yhden keskeneräisen asian tauolle.',
+      'imagine': 'Kuvittele, että merkitset asian muistiin ja annat itsellesi luvan palata siihen myöhemmin.',
+      'tiny': 'Avaa muistiinpano tai ota paperi esille.',
+      'bigger': 'Kirjoita ”Myöhemmin” ja sen alle keskeneräisen asian nimi.',
+      'other': 'Jätä asia muistiin ja anna sen olla tältä erää. Voit palata siihen myöhemmin.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get customOption => 'Kirjoita oma vaihtoehto';
@@ -378,61 +652,22 @@ class AppLocalizationsFi extends AppLocalizations {
   String get stageStart => 'Mieti aloittamista';
 
   @override
-  String get stageStartHint =>
-      'Kuvittele vain ensimmäinen liike tai päätös, jolla aloittaisit.';
-
-  @override
   String get stageImagine => 'Kuvittele koko teko';
-
-  @override
-  String get stageImagineHint => 'Käy teko rauhassa mielessäsi alusta loppuun.';
 
   @override
   String get stageTiny => 'Kokeile pientä valmistelua';
 
   @override
-  String get stageTinyHint =>
-      'Valitse yksi hyvin pieni valmistelu, kuten tarvittavan tavaran laittaminen esille. Voit jäädä siihen.';
-
-  @override
   String get stageBigger => 'Kokeile hieman isompaa askelta';
-
-  @override
-  String get stageBiggerHint =>
-      'Tee yksi pieni asia lisää. Voit pysähtyä tähän.';
-
-  @override
-  String get stageWaterTiny => 'Laita lasi valmiiksi.';
-
-  @override
-  String get stageWaterBigger => 'Täytä lasi vedellä. Voit juoda myöhemmin.';
-
-  @override
-  String get stageTeethTiny => 'Laita hammasharja esille.';
-
-  @override
-  String get stageTeethBigger =>
-      'Laita hammastahnaa harjalle. Voit pysähtyä tähän.';
-
-  @override
-  String get stageShowerTiny => 'Laita pyyhe valmiiksi.';
-
-  @override
-  String get stageShowerBigger =>
-      'Laita myös vaihtovaatteet valmiiksi. Voit käydä suihkussa myöhemmin.';
 
   @override
   String get stageFull => 'Kokeile koko tekoa';
 
   @override
-  String get stageFullHint =>
-      'Kokeile koko tekoa, jos se tuntuu nyt sopivalta. Voit myös palata aiempaan vaiheeseen.';
-
-  @override
   String get stagePrevious => 'Palaa aiempaan vaiheeseen';
 
   @override
-  String get stageNext => 'Olen valmis jatkamaan';
+  String get stageNext => 'Olen valmis';
 
   @override
   String get stageAdd => 'Lisää välivaihe';
@@ -448,10 +683,30 @@ class AppLocalizationsFi extends AppLocalizations {
       'Kuinka monta jaksamispistettä tähän vaiheeseen kului?';
 
   @override
-  String get stageLog => 'Merkitse vaihe tehdyksi';
+  String get stageLog => 'Tallenna ja jatka';
 
   @override
   String stageSpendingEntry(String action, String phase) {
     return '$action · $phase';
+  }
+
+  @override
+  String get stageSkipPoints => 'Jatka ilman pistekirjausta';
+
+  @override
+  String get stageFinishWithoutPoints => 'Palaa ilman pistekirjausta';
+
+  @override
+  String customActionSteps(String phase, String action) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start':
+          'Kuvittele, että käännät katseesi siihen suuntaan, jossa aloittaisit teon ”$action”.',
+      'imagine':
+          'Kuvittele, että aloitat teon ”$action”, teet sen hetken kerrallaan ja pysähdyt lopuksi.',
+      'tiny': 'Käännä katseesi aloituspaikkaa kohti. Jos tarvitset jotakin, joka on jo lähellä, kosketa sitä.',
+      'bigger': 'Laita tarvittava tavara käden ulottuville tai siirry hieman lähemmäs aloituspaikkaa.',
+      'other': 'Kokeile tekoa ”$action” omaan tahtiisi. Voit pysähtyä kesken.',
+    });
+    return '$_temp0';
   }
 }

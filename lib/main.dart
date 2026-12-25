@@ -82,6 +82,7 @@ class _TodayState extends State<_Today> {
   int? _available;
   bool _quiet = false;
   bool _showActions = false;
+  bool _showPhaseSpending = false;
   ({String description, Activity? activity, String planKey})? _task;
   late Future<ActionProgress> _progress;
   int? _taskPoints;
@@ -143,80 +144,115 @@ class _TodayState extends State<_Today> {
     }
   }
 
-  Map<String, ({String key, IconData icon})> get _selfCareOptions => {
+  Map<String, ({String key, IconData icon, String Function(String) guidance})>
+  get _selfCareOptions => {
     _strings.selfCareWater: (
+      guidance: _strings.selfCareWaterSteps,
       key: 'preset:water',
       icon: Icons.water_drop_outlined,
     ),
     _strings.selfCareTeeth: (
+      guidance: _strings.selfCareTeethSteps,
       key: 'preset:teeth',
       icon: Icons.cleaning_services_outlined,
     ),
     _strings.selfCareShower: (
+      guidance: _strings.selfCareShowerSteps,
       key: 'preset:shower',
       icon: Icons.shower_outlined,
     ),
     _strings.selfCareWashFace: (
+      guidance: _strings.selfCareWashFaceSteps,
       key: 'preset:washFace',
       icon: Icons.wash_outlined,
     ),
     _strings.selfCareClothes: (
+      guidance: _strings.selfCareClothesSteps,
       key: 'preset:clothes',
       icon: Icons.checkroom_outlined,
     ),
     _strings.selfCareSnack: (
+      guidance: _strings.selfCareSnackSteps,
       key: 'preset:snack',
       icon: Icons.restaurant_outlined,
     ),
     _strings.selfCareRest: (
+      guidance: _strings.selfCareRestSteps,
       key: 'preset:rest',
       icon: Icons.self_improvement_outlined,
     ),
     _strings.selfCareMeal: (
+      guidance: _strings.selfCareMealSteps,
       key: 'preset:meal',
       icon: Icons.lunch_dining_outlined,
     ),
-    _strings.selfCareToilet: (key: 'preset:toilet', icon: Icons.wc_outlined),
-    _strings.selfCareHands: (key: 'preset:hands', icon: Icons.soap_outlined),
+    _strings.selfCareToilet: (
+      guidance: _strings.selfCareToiletSteps,
+      key: 'preset:toilet',
+      icon: Icons.wc_outlined,
+    ),
+    _strings.selfCareHands: (
+      guidance: _strings.selfCareHandsSteps,
+      key: 'preset:hands',
+      icon: Icons.soap_outlined,
+    ),
     _strings.selfCareMedication: (
+      guidance: _strings.selfCareMedicationSteps,
       key: 'preset:medication',
       icon: Icons.medication_outlined,
     ),
-    _strings.selfCareLieDown: (key: 'preset:lieDown', icon: Icons.bed_outlined),
-    _strings.selfCareSleep: (key: 'preset:sleep', icon: Icons.bedtime_outlined),
+    _strings.selfCareLieDown: (
+      guidance: _strings.selfCareLieDownSteps,
+      key: 'preset:lieDown',
+      icon: Icons.bed_outlined,
+    ),
+    _strings.selfCareSleep: (
+      guidance: _strings.selfCareSleepSteps,
+      key: 'preset:sleep',
+      icon: Icons.bedtime_outlined,
+    ),
     _strings.selfCarePosition: (
+      guidance: _strings.selfCarePositionSteps,
       key: 'preset:position',
       icon: Icons.airline_seat_recline_normal,
     ),
     _strings.selfCareLight: (
+      guidance: _strings.selfCareLightSteps,
       key: 'preset:light',
       icon: Icons.lightbulb_outline,
     ),
     _strings.selfCareNoise: (
+      guidance: _strings.selfCareNoiseSteps,
       key: 'preset:noise',
       icon: Icons.volume_off_outlined,
     ),
     _strings.selfCareCurtains: (
+      guidance: _strings.selfCareCurtainsSteps,
       key: 'preset:curtains',
       icon: Icons.wb_sunny_outlined,
     ),
     _strings.selfCareFreshAir: (
+      guidance: _strings.selfCareFreshAirSteps,
       key: 'preset:freshAir',
       icon: Icons.air_outlined,
     ),
     _strings.selfCareScreenBreak: (
+      guidance: _strings.selfCareScreenBreakSteps,
       key: 'preset:screenBreak',
       icon: Icons.power_settings_new,
     ),
     _strings.selfCareContact: (
+      guidance: _strings.selfCareContactSteps,
       key: 'preset:contact',
       icon: Icons.message_outlined,
     ),
     _strings.selfCareAskHelp: (
+      guidance: _strings.selfCareAskHelpSteps,
       key: 'preset:askHelp',
       icon: Icons.volunteer_activism_outlined,
     ),
     _strings.selfCarePostpone: (
+      guidance: _strings.selfCarePostponeSteps,
       key: 'preset:postpone',
       icon: Icons.schedule_outlined,
     ),
@@ -294,6 +330,7 @@ class _TodayState extends State<_Today> {
                   autocorrect: false,
                   enableIMEPersonalizedLearning: false,
                   decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.edit_outlined),
                     labelText: _strings.activityLabel,
                     hintText: _strings.activityHint,
                   ),
@@ -545,139 +582,176 @@ class _TodayState extends State<_Today> {
     return _page([
       CapacityHeart(capacity: _available),
       const SizedBox(height: 8),
-      if (_available case final capacity?)
-        CapacityBudgetIndicator(capacity: capacity, spent: _spent)
-      else ...[
-        _budgetStatus(),
-        Text(_strings.capacityBudgetUnset),
-      ],
+      _SectionCard(
+        children: [
+          if (_available case final capacity?)
+            CapacityBudgetIndicator(capacity: capacity, spent: _spent)
+          else ...[
+            _budgetStatus(),
+            Text(_strings.capacityBudgetUnset),
+          ],
+        ],
+      ),
       const SizedBox(height: 12),
-      Align(
-        alignment: Alignment.center,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: IntrinsicWidth(
-            child: DropdownButtonFormField<String>(
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: _strings.selectSelfCare,
-                prefixIcon: const Icon(Icons.playlist_play_outlined, size: 20),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 32,
-                  minHeight: 32,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 12,
-                ),
-              ),
-              items: [
-                for (final description in choices.keys)
-                  DropdownMenuItem(
-                    value: description,
-                    child: _MenuLabel(
-                      label: description,
-                      icon: presets[description]?.icon ?? Icons.favorite_border,
+      _SectionCard(
+        children: [
+          Align(
+            alignment: Alignment.center,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: IntrinsicWidth(
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: _strings.selectSelfCare,
+                    prefixIcon: const Icon(
+                      Icons.playlist_play_outlined,
+                      size: 20,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
                     ),
                   ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (description) {
-                      if (description != null) {
-                        _openTask(description, choices[description]);
-                      }
-                    },
-              // Recreate the field after opening a task so it can be selected again.
-              key: ValueKey(_task != null),
+                  items: [
+                    for (final description in choices.keys)
+                      DropdownMenuItem(
+                        value: description,
+                        child: _MenuLabel(
+                          label: description,
+                          icon:
+                              presets[description]?.icon ??
+                              Icons.favorite_border,
+                        ),
+                      ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (description) {
+                          if (description != null) {
+                            _openTask(description, choices[description]);
+                          }
+                        },
+                  // Recreate the field after opening a task so it can be selected again.
+                  key: ValueKey(_task != null),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-      const SizedBox(height: 24),
-      if (_quiet) ...[
-        Text(_strings.suggestionsPaused),
-        TextButton.icon(
-          onPressed: _busy ? null : () => _setQuiet(false),
-          icon: const Icon(Icons.play_circle_outline),
-          label: Text(_strings.showSuggestion),
-        ),
-      ] else if (suggestion != null) ...[
-        Text(_strings.oneOption, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text(suggestion.description),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: _busy
-              ? null
-              : () => _openTask(suggestion.description, suggestion),
-          icon: const Icon(Icons.assignment_turned_in_outlined),
-          label: Text(_strings.triedThis),
-        ),
-        TextButton.icon(
-          onPressed: _busy ? null : () => _setQuiet(true),
-          icon: const Icon(Icons.event_busy_outlined),
-          label: Text(_strings.leaveForToday),
-        ),
-      ] else ...[
-        Text(
-          _activities.isEmpty
-              ? _strings.addSomethingHint
-              : _strings.noSuggestion,
-        ),
-        TextButton.icon(
-          onPressed: _busy ? null : () => _setQuiet(true),
-          icon: const Icon(Icons.pause_circle_outline),
-          label: Text(_strings.pauseToday),
-        ),
-      ],
-      if (latest != null && latestActivity != null && !latest.feltWorseLater)
-        OutlinedButton.icon(
-          onPressed: _busy ? null : () => _reportLater(latest, latestActivity),
-          icon: const Icon(Icons.sentiment_dissatisfied_outlined),
-          label: Text(_strings.feltWorseLater),
-        ),
-      const SizedBox(height: 24),
-      Text(_strings.yourOptions, style: Theme.of(context).textTheme.titleLarge),
-      for (final activity in _activities)
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            minLeadingWidth: 20,
-            horizontalTitleGap: 8,
-            leading: Icon(
-              presets[activity.description]?.icon ?? Icons.favorite_border,
-              size: 20,
+          const Divider(height: 24),
+          if (_quiet) ...[
+            Text(_strings.suggestionsPaused),
+            TextButton.icon(
+              onPressed: _busy ? null : () => _setQuiet(false),
+              icon: const Icon(Icons.play_circle_outline),
+              label: Text(_strings.showSuggestion),
             ),
-            title: Text(activity.description),
-            subtitle: Text(
-              activity.paused
-                  ? _strings.paused
-                  : _effort[activity.expectedEffort]?.label ??
-                        _strings.setExpectedEffort,
+          ] else if (suggestion != null) ...[
+            DefaultTextStyle.merge(
+              style: Theme.of(context).textTheme.titleLarge,
+              child: _MenuLabel(
+                label: _strings.oneOption,
+                icon: Icons.lightbulb_outline,
+              ),
             ),
-            onTap: _busy ? null : () => _editActivity(activity: activity),
-            trailing: IconButton(
+            const SizedBox(height: 8),
+            Text(suggestion.description),
+            const SizedBox(height: 12),
+            FilledButton.icon(
               onPressed: _busy
                   ? null
-                  : () => _change(
-                      () => _database.setPaused(activity.id, !activity.paused),
-                    ),
-              icon: Icon(
-                activity.paused
-                    ? Icons.play_circle_outline
-                    : Icons.pause_circle_outline,
-                size: 18,
-              ),
-              tooltip: activity.paused ? _strings.resume : _strings.pause,
+                  : () => _openTask(suggestion.description, suggestion),
+              icon: const Icon(Icons.assignment_turned_in_outlined),
+              label: Text(_strings.triedThis),
+            ),
+            TextButton.icon(
+              onPressed: _busy ? null : () => _setQuiet(true),
+              icon: const Icon(Icons.event_busy_outlined),
+              label: Text(_strings.leaveForToday),
+            ),
+          ] else ...[
+            Text(
+              _activities.isEmpty
+                  ? _strings.addSomethingHint
+                  : _strings.noSuggestion,
+            ),
+            TextButton.icon(
+              onPressed: _busy ? null : () => _setQuiet(true),
+              icon: const Icon(Icons.pause_circle_outline),
+              label: Text(_strings.pauseToday),
+            ),
+          ],
+          if (latest != null &&
+              latestActivity != null &&
+              !latest.feltWorseLater)
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _reportLater(latest, latestActivity),
+              icon: const Icon(Icons.sentiment_dissatisfied_outlined),
+              label: Text(_strings.feltWorseLater),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      _SectionCard(
+        children: [
+          DefaultTextStyle.merge(
+            style: Theme.of(context).textTheme.titleLarge,
+            child: _MenuLabel(
+              label: _strings.yourOptions,
+              icon: Icons.bookmark_border,
             ),
           ),
-        ),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : _addActivity,
-        icon: const Icon(Icons.playlist_add_outlined),
-        label: Text(_strings.addOption),
+          const SizedBox(height: 8),
+          for (final activity in _activities)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                minLeadingWidth: 20,
+                horizontalTitleGap: 8,
+                leading: Icon(
+                  presets[activity.description]?.icon ?? Icons.favorite_border,
+                  size: 20,
+                ),
+                title: Text(activity.description),
+                subtitle: Text(
+                  activity.paused
+                      ? _strings.paused
+                      : _effort[activity.expectedEffort]?.label ??
+                            _strings.setExpectedEffort,
+                ),
+                onTap: _busy ? null : () => _editActivity(activity: activity),
+                trailing: IconButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _change(
+                          () => _database.setPaused(
+                            activity.id,
+                            !activity.paused,
+                          ),
+                        ),
+                  icon: Icon(
+                    activity.paused
+                        ? Icons.play_circle_outline
+                        : Icons.pause_circle_outline,
+                    size: 18,
+                  ),
+                  tooltip: activity.paused ? _strings.resume : _strings.pause,
+                ),
+              ),
+            ),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _addActivity,
+            icon: const Icon(Icons.playlist_add_outlined),
+            label: Text(_strings.addOption),
+          ),
+        ],
       ),
     ]);
   }
@@ -693,33 +767,38 @@ class _TodayState extends State<_Today> {
         _selfCareOptions[description]?.key ?? 'activity:${activity!.id}';
     _task = (description: description, activity: activity, planKey: planKey);
     _progress = _database.readActionProgress(planKey);
+    _showPhaseSpending = false;
     _taskPoints = _remaining == 0 ? 0 : null;
   });
 
-  List<({String title, String? hint})> _steps(
-    String key,
+  List<({String title, String? hint, IconData icon})> _steps(
+    String description,
     ActionProgress progress,
   ) {
     final strings = _strings;
-    final tinyHint = switch (key) {
-      'preset:water' => strings.stageWaterTiny,
-      'preset:teeth' => strings.stageTeethTiny,
-      'preset:shower' => strings.stageShowerTiny,
-      _ => strings.stageTinyHint,
-    };
-    final biggerHint = switch (key) {
-      'preset:water' => strings.stageWaterBigger,
-      'preset:teeth' => strings.stageTeethBigger,
-      'preset:shower' => strings.stageShowerBigger,
-      _ => strings.stageBiggerHint,
-    };
+    final guidance =
+        _selfCareOptions[description]?.guidance ??
+        (phase) => strings.customActionSteps(phase, description);
     return [
-      (title: strings.stageStart, hint: strings.stageStartHint),
-      (title: strings.stageImagine, hint: strings.stageImagineHint),
-      (title: strings.stageTiny, hint: tinyHint),
-      (title: strings.stageBigger, hint: biggerHint),
-      for (final extra in progress.extraSteps) (title: extra, hint: null),
-      (title: strings.stageFull, hint: strings.stageFullHint),
+      (
+        title: strings.stageStart,
+        hint: guidance('start'),
+        icon: Icons.lightbulb_outline,
+      ),
+      (
+        title: strings.stageImagine,
+        hint: guidance('imagine'),
+        icon: Icons.visibility_outlined,
+      ),
+      (title: strings.stageTiny, hint: guidance('tiny'), icon: Icons.adjust),
+      (
+        title: strings.stageBigger,
+        hint: guidance('bigger'),
+        icon: Icons.add_task,
+      ),
+      for (final extra in progress.extraSteps)
+        (title: extra, hint: null, icon: Icons.route_outlined),
+      (title: strings.stageFull, hint: guidance('full'), icon: Icons.task_alt),
     ];
   }
 
@@ -751,7 +830,10 @@ class _TodayState extends State<_Today> {
           content: TextField(
             maxLength: 100,
             enableIMEPersonalizedLearning: false,
-            decoration: InputDecoration(labelText: strings.stageDescription),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.route_outlined),
+              labelText: strings.stageDescription,
+            ),
             onChanged: (value) => update(() => description = value.trim()),
           ),
           actions: [
@@ -800,7 +882,10 @@ class _TodayState extends State<_Today> {
           if (progress == null) {
             return const Center(child: CircularProgressIndicator());
           }
-          return _taskContent(context, description, progress);
+          return KeyedSubtree(
+            key: ValueKey(_showPhaseSpending),
+            child: _taskContent(context, description, progress),
+          );
         },
       );
 
@@ -809,9 +894,9 @@ class _TodayState extends State<_Today> {
     String description,
     ActionProgress progress,
   ) {
-    final task = _task!;
-    final stage = _steps(task.planKey, progress)[progress.step];
+    final stage = _steps(description, progress)[progress.step];
     final points = _taskPoints;
+    final colors = Theme.of(context).colorScheme;
     final canLog =
         !_busy && _available != null && points != null && points <= _remaining;
     return _page([
@@ -834,110 +919,184 @@ class _TodayState extends State<_Today> {
         ],
       ),
       const SizedBox(height: 8),
-      Text(_strings.stageNumber(progress.step + 1, progress.totalSteps)),
-      const SizedBox(height: 4),
-      Text(stage.title, style: Theme.of(context).textTheme.titleLarge),
-      if (stage.hint case final hint?) Text(hint),
-      const SizedBox(height: 8),
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          if (progress.step > 0)
+      if (_showPhaseSpending)
+        _SectionCard(
+          children: [
+            Icon(Icons.battery_charging_full_outlined, color: colors.primary),
+            const SizedBox(height: 4),
+            Text(stage.title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            _budgetStatus(),
+            const SizedBox(height: 8),
+            if (_available == null)
+              Text(_strings.setCapacityForTask)
+            else ...[
+              Text(
+                progress.isFinal
+                    ? _strings.taskEffortQuestion
+                    : _strings.stageEffortQuestion,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                points == null
+                    ? _strings.capacityUnset
+                    : _strings.taskPointCount(points),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              CapacityPointSlider(
+                value: points ?? 0,
+                maximum: _remaining,
+                label: _strings.taskPointsLabel,
+                isCost: true,
+                onChanged: _busy
+                    ? null
+                    : (value) => setState(() => _taskPoints = value),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: canLog
+                    ? () => _completeStep(progress, stage.title, points: points)
+                    : null,
+                icon: const Icon(Icons.save_outlined),
+                label: Text(
+                  progress.isFinal ? _strings.logTask : _strings.stageLog,
+                ),
+              ),
+            ],
             TextButton.icon(
               onPressed: _busy
                   ? null
-                  : () => _saveProgress(
-                      ActionProgress(
-                        step: progress.step - 1,
-                        extraSteps: progress.extraSteps,
-                      ),
-                    ),
-              icon: const Icon(Icons.arrow_back),
-              label: Text(_strings.stagePrevious),
+                  : () => _completeStep(progress, stage.title),
+              icon: const Icon(Icons.skip_next_outlined),
+              label: Text(
+                progress.isFinal
+                    ? _strings.stageFinishWithoutPoints
+                    : _strings.stageSkipPoints,
+              ),
             ),
-          if (!progress.isFinal)
-            OutlinedButton.icon(
-              onPressed: _busy
-                  ? null
-                  : () => _saveProgress(
-                      ActionProgress(
-                        step: progress.step + 1,
-                        extraSteps: progress.extraSteps,
-                      ),
-                    ),
-              icon: const Icon(Icons.arrow_forward),
-              label: Text(_strings.stageNext),
+          ],
+        )
+      else
+        _SectionCard(
+          children: [
+            CircleAvatar(
+              backgroundColor: colors.tertiaryContainer,
+              foregroundColor: colors.onTertiaryContainer,
+              child: Icon(stage.icon),
             ),
-        ],
-      ),
-      TextButton.icon(
-        onPressed: _busy ? null : () => _addStep(progress),
-        icon: const Icon(Icons.playlist_add_outlined),
-        label: Text(_strings.stageAdd),
-      ),
-      const SizedBox(height: 16),
-      _budgetStatus(),
-      const SizedBox(height: 8),
-      if (_available == null)
-        Text(_strings.setCapacityForTask)
-      else ...[
-        Text(
-          progress.isFinal
-              ? _strings.taskEffortQuestion
-              : _strings.stageEffortQuestion,
+            const SizedBox(height: 6),
+            Text(_strings.stageNumber(progress.step + 1, progress.totalSteps)),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: 112,
+              child: ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: (progress.step + 1) / progress.totalSteps,
+                  minHeight: 4,
+                  borderRadius: BorderRadius.circular(4),
+                  color: colors.tertiary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(stage.title, style: Theme.of(context).textTheme.titleLarge),
+            if (stage.hint case final hint?) ...[
+              const SizedBox(height: 4),
+              Text(hint),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if (progress.step > 0)
+                  TextButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _saveProgress(
+                            ActionProgress(
+                              step: progress.step - 1,
+                              extraSteps: progress.extraSteps,
+                            ),
+                          ),
+                    icon: const Icon(Icons.arrow_back),
+                    label: Text(_strings.stagePrevious),
+                  ),
+                FilledButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _taskPoints = _remaining == 0 ? 0 : null;
+                          _showPhaseSpending = true;
+                        }),
+                  icon: const Icon(Icons.check),
+                  label: Text(_strings.stageNext),
+                ),
+              ],
+            ),
+            TextButton.icon(
+              onPressed: _busy ? null : () => _addStep(progress),
+              icon: const Icon(Icons.playlist_add_outlined),
+              label: Text(_strings.stageAdd),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          points == null
-              ? _strings.capacityUnset
-              : _strings.taskPointCount(points),
-        ),
-        CapacityPointSlider(
-          value: points ?? 0,
-          maximum: _remaining,
-          label: _strings.taskPointsLabel,
-          isCost: true,
-          onChanged: _busy
-              ? null
-              : (value) => setState(() => _taskPoints = value),
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: canLog ? () => _logTask(progress, stage.title) : null,
-          icon: const Icon(Icons.check),
-          label: Text(progress.isFinal ? _strings.logTask : _strings.stageLog),
-        ),
-      ],
     ]);
   }
 
-  Future<void> _logTask(ActionProgress progress, String phaseTitle) async {
+  Future<void> _completeStep(
+    ActionProgress progress,
+    String phaseTitle, {
+    int? points,
+  }) async {
     final task = _task;
-    final points = _taskPoints;
-    if (task == null || points == null) return;
-    if (_day != _todayKey()) {
+    if (task == null) return;
+    if (points != null && _day != _todayKey()) {
       setState(() => _loaded = _load());
       return;
     }
+
     final day = _day;
-    var logged = false;
+    final next = progress.isFinal
+        ? null
+        : ActionProgress(
+            step: progress.step + 1,
+            extraSteps: progress.extraSteps,
+          );
+    final entry = progress.isFinal
+        ? task.description
+        : _strings.stageSpendingEntry(task.description, phaseTitle);
+    var completed = false;
     await _change(() async {
-      await _database.spendPoints(
-        day: day,
-        description: progress.isFinal
-            ? task.description
-            : _strings.stageSpendingEntry(task.description, phaseTitle),
-        points: points,
-      );
-      logged = true;
+      await _database.transaction(() async {
+        if (points != null) {
+          await _database.spendPoints(
+            day: day,
+            description: entry,
+            points: points,
+          );
+        }
+        if (next != null) {
+          await _database.saveActionProgress(task.planKey, next);
+        }
+      });
+      completed = true;
       if (mounted && _task == task) {
-        setState(() => _task = null);
+        setState(() {
+          _showPhaseSpending = false;
+          if (next == null) {
+            _task = null;
+          } else {
+            _progress = Future.value(next);
+          }
+        });
       }
     });
+
     final activity = task.activity;
-    if (logged &&
+    if (completed &&
+        points != null &&
         progress.isFinal &&
         mounted &&
         _showActions &&
@@ -949,7 +1108,9 @@ class _TodayState extends State<_Today> {
   }
 
   void _back() => setState(() {
-    if (_task != null) {
+    if (_showPhaseSpending) {
+      _showPhaseSpending = false;
+    } else if (_task != null) {
       _task = null;
     } else {
       _showActions = false;
@@ -1065,6 +1226,25 @@ class _TodayState extends State<_Today> {
             ],
           );
         },
+      ),
+    ),
+  );
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Card.outlined(
+      margin: EdgeInsets.zero,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: children),
       ),
     ),
   );

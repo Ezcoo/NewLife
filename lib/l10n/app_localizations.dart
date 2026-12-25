@@ -439,11 +439,23 @@ abstract class AppLocalizations {
   /// **'Juo lasillinen vettä'**
   String get selfCareWater;
 
+  /// Instructions for the five phases of Juo lasillinen vettä
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että otat tyhjän lasin käteen.} imagine{Kuvittele, että täytät lasin, juot ja lasket lasin takaisin pöydälle.} tiny{Laita lasi valmiiksi.} bigger{Täytä lasi vedellä ja jätä se käden ulottuville.} other{Ota lasi käteen ja juo omaan tahtiisi.}}'**
+  String selfCareWaterSteps(String phase);
+
   /// No description provided for @selfCareTeeth.
   ///
   /// In fi, this message translates to:
   /// **'Harjaa hampaat'**
   String get selfCareTeeth;
+
+  /// Instructions for the five phases of Harjaa hampaat
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että otat hammasharjan käteen.} imagine{Kuvittele, että laitat tahnaa harjalle, harjaat hampaat ja laitat harjan takaisin.} tiny{Laita hammasharja esille.} bigger{Laita hammastahnaa harjalle.} other{Harjaa hampaat omaan tahtiisi ja laita harja takaisin.}}'**
+  String selfCareTeethSteps(String phase);
 
   /// No description provided for @selfCareShower.
   ///
@@ -451,11 +463,23 @@ abstract class AppLocalizations {
   /// **'Käy suihkussa'**
   String get selfCareShower;
 
+  /// Instructions for the five phases of Käy suihkussa
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että otat pyyhkeen esille.} imagine{Kuvittele, että avaat hanan, peseydyt ja kuivaat itsesi.} tiny{Laita pyyhe valmiiksi.} bigger{Laita pyyhe ja puhtaat vaihtovaatteet käden ulottuville.} other{Käy suihkussa omaan tahtiisi. Voit pitää sen lyhyenä.}}'**
+  String selfCareShowerSteps(String phase);
+
   /// No description provided for @selfCareWashFace.
   ///
   /// In fi, this message translates to:
   /// **'Pese kasvot'**
   String get selfCareWashFace;
+
+  /// Instructions for the five phases of Pese kasvot
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että otat pienen pyyhkeen esille.} imagine{Kuvittele, että kostutat kasvot, peset ne ja kuivaat ne pyyhkeellä.} tiny{Laita kasvopyyhe valmiiksi.} bigger{Kostuta pesulappu vedellä tai kostuta kädet altaalla.} other{Pese kasvot vedellä tai pyyhi ne kostealla pesulapulla. Kuivaa lopuksi.}}'**
+  String selfCareWashFaceSteps(String phase);
 
   /// No description provided for @selfCareClothes.
   ///
@@ -463,11 +487,23 @@ abstract class AppLocalizations {
   /// **'Vaihda puhtaat vaatteet'**
   String get selfCareClothes;
 
+  /// Instructions for the five phases of Vaihda puhtaat vaatteet
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että otat yhden puhtaan vaatteen esille.} imagine{Kuvittele, että laitat puhtaat vaatteet valmiiksi ja vaihdat ne päälle.} tiny{Laita puhdas paita tai muu yksi vaate käden ulottuville.} bigger{Vaihda vain yksi vaate, esimerkiksi paita tai sukat.} other{Vaihda muutkin vaatteet, jotka haluat vaihtaa.}}'**
+  String selfCareClothesSteps(String phase);
+
   /// No description provided for @selfCareSnack.
   ///
   /// In fi, this message translates to:
   /// **'Syö välipala'**
   String get selfCareSnack;
+
+  /// Instructions for the five phases of Syö välipala
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että otat valmiin välipalan, kuten jogurtin tai banaanin.} imagine{Kuvittele, että tuot välipalan lähelle, avaat sen ja syöt rauhassa.} tiny{Laita yksi valmis välipala käden ulottuville.} bigger{Avaa pakkaus tai kuori hedelmä.} other{Ota ensimmäinen suupala ja syö omaan tahtiisi.}}'**
+  String selfCareSnackSteps(String phase);
 
   /// No description provided for @selfCareRest.
   ///
@@ -475,11 +511,23 @@ abstract class AppLocalizations {
   /// **'Pidä rauhallinen tauko'**
   String get selfCareRest;
 
+  /// Instructions for the five phases of Pidä rauhallinen tauko
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että lasket käsillä olevan asian hetkeksi sivuun.} imagine{Kuvittele, että jätät tekemisen sivuun ja olet hetken rauhassa.} tiny{Laske käsissä oleva tavara alas, jos sinulla on sellainen.} bigger{Nojaa tyynyyn tai selkänojaan ja anna käsien levätä.} other{Pidä hetki taukoa nykyisessä asennossasi. Voit lopettaa tauon, kun haluat.}}'**
+  String selfCareRestSteps(String phase);
+
   /// No description provided for @selfCareMeal.
   ///
   /// In fi, this message translates to:
   /// **'Syö ateria'**
   String get selfCareMeal;
+
+  /// Instructions for the five phases of Syö ateria
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että otat lautasen esille.} imagine{Kuvittele, että otat valmiin annoksen, istuudut ja syöt omaan tahtiisi.} tiny{Laita lautanen ja ruokailuväline käden ulottuville.} bigger{Ota valmista ruokaa lautaselle, jos sitä on saatavilla.} other{Aloita syöminen yhdestä suupalasta ja jatka omaan tahtiisi.}}'**
+  String selfCareMealSteps(String phase);
 
   /// No description provided for @selfCareToilet.
   ///
@@ -487,11 +535,23 @@ abstract class AppLocalizations {
   /// **'Käy vessassa'**
   String get selfCareToilet;
 
+  /// Instructions for the five phases of Käy vessassa
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, mihin suuntaan menisit päästäksesi vessaan.} imagine{Kuvittele, että menet vessaan, käyt siellä ja peset kätesi.} tiny{Katso vessan suuntaan. Jos sinun pitää mennä nyt, mene suoraan.} bigger{Siirry vessan luo, jos se tuntuu nyt sopivalta.} other{Käy vessassa tarpeen mukaan ja pese kädet.}}'**
+  String selfCareToiletSteps(String phase);
+
   /// No description provided for @selfCareHands.
   ///
   /// In fi, this message translates to:
   /// **'Pese kädet'**
   String get selfCareHands;
+
+  /// Instructions for the five phases of Pese kädet
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että viet kädet hanan alle.} imagine{Kuvittele, että kostutat kädet, peset ne saippualla, huuhtelet ja kuivaat.} tiny{Laita saippua ja pyyhe käden ulottuville.} bigger{Kostuta kädet hanan alla.} other{Pese kädet saippualla, huuhtele ja kuivaa.}}'**
+  String selfCareHandsSteps(String phase);
 
   /// No description provided for @selfCareMedication.
   ///
@@ -499,11 +559,23 @@ abstract class AppLocalizations {
   /// **'Ota lääkkeesi ohjeen mukaan'**
   String get selfCareMedication;
 
+  /// Instructions for the five phases of Ota lääkkeesi ohjeen mukaan
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, mistä löydät omat lääkeohjeesi.} imagine{Kuvittele, että tarkistat ohjeestasi lääkkeen, annoksen ja ottoajan.} tiny{Ota oma lääkeohjeesi esille.} bigger{Katso ohjeestasi, onko lääke tarkoitus ottaa nyt.} other{Jos ohjeesi mukaan on lääkkeen aika, noudata omaa lääkeohjettasi.}}'**
+  String selfCareMedicationSteps(String phase);
+
   /// No description provided for @selfCareLieDown.
   ///
   /// In fi, this message translates to:
   /// **'Lepää hetki makuulla'**
   String get selfCareLieDown;
+
+  /// Instructions for the five phases of Lepää hetki makuulla
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että asetut makuulle sängylle tai sohvalle.} imagine{Kuvittele, että laitat tyynyn valmiiksi, asetut makuulle ja lepäät hetken.} tiny{Vedä tyyny lähemmäs, jos se on käden ulottuvilla.} bigger{Jos olet sängyn tai sohvan vieressä, istu sen reunalle tai nojaa tyynyyn.} other{Asetu makuulle mukavana pitämääsi asentoon ja lepää hetki.}}'**
+  String selfCareLieDownSteps(String phase);
 
   /// No description provided for @selfCareSleep.
   ///
@@ -511,11 +583,23 @@ abstract class AppLocalizations {
   /// **'Valmistaudu nukkumaan'**
   String get selfCareSleep;
 
+  /// Instructions for the five phases of Valmistaudu nukkumaan
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että laitat puhelimen sivuun illaksi.} imagine{Kuvittele, että jätät päivän tekemiset, himmennät valot ja asetut sänkyyn.} tiny{Laske puhelin pois kädestä tai käännä sen näyttö alaspäin.} bigger{Himmennä lähin valo tai sammuta se, jos yletyt siihen.} other{Asetu sänkyyn lepäämään. Nukahtamisella ei ole kiire.}}'**
+  String selfCareSleepSteps(String phase);
+
   /// No description provided for @selfCarePosition.
   ///
   /// In fi, this message translates to:
   /// **'Vaihda mukavampaan asentoon'**
   String get selfCarePosition;
+
+  /// Instructions for the five phases of Vaihda mukavampaan asentoon
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että siirrät kättäsi tai jalkaasi hieman.} imagine{Kuvittele, että muutat asentoasi ja annat tyynyn tai selkänojan tukea sinua.} tiny{Siirrä kättä tai jalkaa aivan vähän, jos liike tuntuu sopivalta.} bigger{Vedä tyyny lähemmäs tai siirry hieman selkänojaa vasten.} other{Asetu tukemaan itseäsi tyynyyn tai selkänojaan ja kokeile asentoa hetken.}}'**
+  String selfCarePositionSteps(String phase);
 
   /// No description provided for @selfCareLight.
   ///
@@ -523,11 +607,23 @@ abstract class AppLocalizations {
   /// **'Säädä valaistus sopivaksi'**
   String get selfCareLight;
 
+  /// Instructions for the five phases of Säädä valaistus sopivaksi
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että yletyt lähimmän lampun katkaisijaan tai himmentimeen.} imagine{Kuvittele, että säädät yhden valon ja katsot, miltä huone näyttää sen jälkeen.} tiny{Katso lähintä lamppua tai sen kytkintä.} bigger{Vie käsi kytkimelle tai ota valon kaukosäädin käteen, jos se on lähellä.} other{Säädä yhtä valoa kirkkaammaksi tai himmeämmäksi sen mukaan, kumpi tuntuu sopivalta.}}'**
+  String selfCareLightSteps(String phase);
+
   /// No description provided for @selfCareNoise.
   ///
   /// In fi, this message translates to:
   /// **'Vähennä melua ympärilläsi'**
   String get selfCareNoise;
+
+  /// Instructions for the five phases of Vähennä melua ympärilläsi
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että hiljennät yhden äänen, esimerkiksi television.} imagine{Kuvittele, että löydät äänen lähteen, hiljennät sen ja kuuntelet hetken.} tiny{Jos ääni kuuluu laitteesta, ota sen kaukosäädin tai puhelin käden ulottuville.} bigger{Pienennä laitteen äänenvoimakkuutta yhdellä painalluksella.} other{Hiljennä tai mykistä se ääni, jota haluat vaimentaa, jos voit säätää sitä.}}'**
+  String selfCareNoiseSteps(String phase);
 
   /// No description provided for @selfCareCurtains.
   ///
@@ -535,11 +631,23 @@ abstract class AppLocalizations {
   /// **'Avaa verhot'**
   String get selfCareCurtains;
 
+  /// Instructions for the five phases of Avaa verhot
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että tartut verhon reunaan.} imagine{Kuvittele, että vedät verhoa hieman sivuun ja päästät päivänvaloa sisään.} tiny{Katso verhoa. Jos yletyt, kosketa sen reunaa.} bigger{Vedä yhtä verhoa vähän sivuun.} other{Avaa verhoa sen verran, että valoa tulee sinulle sopivasti.}}'**
+  String selfCareCurtainsSteps(String phase);
+
   /// No description provided for @selfCareFreshAir.
   ///
   /// In fi, this message translates to:
   /// **'Tuuleta huone'**
   String get selfCareFreshAir;
+
+  /// Instructions for the five phases of Tuuleta huone
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että tartut ikkunan kahvaan.} imagine{Kuvittele, että raotat ikkunaa, annat ilman vaihtua ja suljet ikkunan.} tiny{Katso ikkunaa tai kosketa kahvaa, jos se on valmiiksi lähellä.} bigger{Raota ikkunaa hieman, jos voit tehdä sen turvallisesti.} other{Anna huoneen tuulettua hetki ja sulje ikkuna, kun olet valmis.}}'**
+  String selfCareFreshAirSteps(String phase);
 
   /// No description provided for @selfCareScreenBreak.
   ///
@@ -547,11 +655,23 @@ abstract class AppLocalizations {
   /// **'Pidä tauko ruudusta'**
   String get selfCareScreenBreak;
 
+  /// Instructions for the five phases of Pidä tauko ruudusta
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että siirrät katseesi näytöltä huoneeseen.} imagine{Kuvittele, että lasket laitteen sivuun ja pidät pienen tauon.} tiny{Katso pois näytöstä ja anna katseen levätä hetki.} bigger{Laske puhelin näyttö alaspäin tai käänny hieman poispäin näytöstä.} other{Pidä näyttö sivussa sen aikaa kuin haluat.}}'**
+  String selfCareScreenBreakSteps(String phase);
+
   /// No description provided for @selfCareContact.
   ///
   /// In fi, this message translates to:
   /// **'Lähetä viesti läheiselle'**
   String get selfCareContact;
+
+  /// Instructions for the five phases of Lähetä viesti läheiselle
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että avaat tutun ihmisen keskustelun puhelimessa.} imagine{Kuvittele, että kirjoitat lyhyen tervehdyksen ja lähetät sen.} tiny{Avaa viestisovellus ja yhden läheisen keskustelu.} bigger{Kirjoita luonnos: ”Hei, ajattelin sinua tänään.”} other{Lähetä viesti, jos haluat. Lyhyt tervehdys riittää.}}'**
+  String selfCareContactSteps(String phase);
 
   /// No description provided for @selfCareAskHelp.
   ///
@@ -559,11 +679,23 @@ abstract class AppLocalizations {
   /// **'Pyydä apua yhteen asiaan'**
   String get selfCareAskHelp;
 
+  /// Instructions for the five phases of Pyydä apua yhteen asiaan
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että avaat sellaisen ihmisen keskustelun, jolta voit pyytää apua.} imagine{Kuvittele, että pyydät apua yhteen asiaan lyhyellä viestillä.} tiny{Avaa yhden tutun ihmisen keskustelu.} bigger{Kirjoita luonnos: ”Onko sinulla hetki? Tarvitsisin tänään apua yhteen asiaan.”} other{Lähetä luonnos, jos haluat. Voit kertoa yksityiskohdat myöhemmin.}}'**
+  String selfCareAskHelpSteps(String phase);
+
   /// No description provided for @selfCarePostpone.
   ///
   /// In fi, this message translates to:
   /// **'Siirrä yksi asia myöhemmäksi'**
   String get selfCarePostpone;
+
+  /// Instructions for the five phases of Siirrä yksi asia myöhemmäksi
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että laitat yhden keskeneräisen asian tauolle.} imagine{Kuvittele, että merkitset asian muistiin ja annat itsellesi luvan palata siihen myöhemmin.} tiny{Avaa muistiinpano tai ota paperi esille.} bigger{Kirjoita ”Myöhemmin” ja sen alle keskeneräisen asian nimi.} other{Jätä asia muistiin ja anna sen olla tältä erää. Voit palata siihen myöhemmin.}}'**
+  String selfCarePostponeSteps(String phase);
 
   /// No description provided for @customOption.
   ///
@@ -667,23 +799,11 @@ abstract class AppLocalizations {
   /// **'Mieti aloittamista'**
   String get stageStart;
 
-  /// No description provided for @stageStartHint.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kuvittele vain ensimmäinen liike tai päätös, jolla aloittaisit.'**
-  String get stageStartHint;
-
   /// No description provided for @stageImagine.
   ///
   /// In fi, this message translates to:
   /// **'Kuvittele koko teko'**
   String get stageImagine;
-
-  /// No description provided for @stageImagineHint.
-  ///
-  /// In fi, this message translates to:
-  /// **'Käy teko rauhassa mielessäsi alusta loppuun.'**
-  String get stageImagineHint;
 
   /// No description provided for @stageTiny.
   ///
@@ -691,71 +811,17 @@ abstract class AppLocalizations {
   /// **'Kokeile pientä valmistelua'**
   String get stageTiny;
 
-  /// No description provided for @stageTinyHint.
-  ///
-  /// In fi, this message translates to:
-  /// **'Valitse yksi hyvin pieni valmistelu, kuten tarvittavan tavaran laittaminen esille. Voit jäädä siihen.'**
-  String get stageTinyHint;
-
   /// No description provided for @stageBigger.
   ///
   /// In fi, this message translates to:
   /// **'Kokeile hieman isompaa askelta'**
   String get stageBigger;
 
-  /// No description provided for @stageBiggerHint.
-  ///
-  /// In fi, this message translates to:
-  /// **'Tee yksi pieni asia lisää. Voit pysähtyä tähän.'**
-  String get stageBiggerHint;
-
-  /// No description provided for @stageWaterTiny.
-  ///
-  /// In fi, this message translates to:
-  /// **'Laita lasi valmiiksi.'**
-  String get stageWaterTiny;
-
-  /// No description provided for @stageWaterBigger.
-  ///
-  /// In fi, this message translates to:
-  /// **'Täytä lasi vedellä. Voit juoda myöhemmin.'**
-  String get stageWaterBigger;
-
-  /// No description provided for @stageTeethTiny.
-  ///
-  /// In fi, this message translates to:
-  /// **'Laita hammasharja esille.'**
-  String get stageTeethTiny;
-
-  /// No description provided for @stageTeethBigger.
-  ///
-  /// In fi, this message translates to:
-  /// **'Laita hammastahnaa harjalle. Voit pysähtyä tähän.'**
-  String get stageTeethBigger;
-
-  /// No description provided for @stageShowerTiny.
-  ///
-  /// In fi, this message translates to:
-  /// **'Laita pyyhe valmiiksi.'**
-  String get stageShowerTiny;
-
-  /// No description provided for @stageShowerBigger.
-  ///
-  /// In fi, this message translates to:
-  /// **'Laita myös vaihtovaatteet valmiiksi. Voit käydä suihkussa myöhemmin.'**
-  String get stageShowerBigger;
-
   /// No description provided for @stageFull.
   ///
   /// In fi, this message translates to:
   /// **'Kokeile koko tekoa'**
   String get stageFull;
-
-  /// No description provided for @stageFullHint.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kokeile koko tekoa, jos se tuntuu nyt sopivalta. Voit myös palata aiempaan vaiheeseen.'**
-  String get stageFullHint;
 
   /// No description provided for @stagePrevious.
   ///
@@ -766,7 +832,7 @@ abstract class AppLocalizations {
   /// No description provided for @stageNext.
   ///
   /// In fi, this message translates to:
-  /// **'Olen valmis jatkamaan'**
+  /// **'Olen valmis'**
   String get stageNext;
 
   /// No description provided for @stageAdd.
@@ -796,7 +862,7 @@ abstract class AppLocalizations {
   /// No description provided for @stageLog.
   ///
   /// In fi, this message translates to:
-  /// **'Merkitse vaihe tehdyksi'**
+  /// **'Tallenna ja jatka'**
   String get stageLog;
 
   /// No description provided for @stageSpendingEntry.
@@ -804,6 +870,24 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'{action} · {phase}'**
   String stageSpendingEntry(String action, String phase);
+
+  /// No description provided for @stageSkipPoints.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jatka ilman pistekirjausta'**
+  String get stageSkipPoints;
+
+  /// No description provided for @stageFinishWithoutPoints.
+  ///
+  /// In fi, this message translates to:
+  /// **'Palaa ilman pistekirjausta'**
+  String get stageFinishWithoutPoints;
+
+  /// Fallback instructions for a user-created action
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että käännät katseesi siihen suuntaan, jossa aloittaisit teon ”{action}”.} imagine{Kuvittele, että aloitat teon ”{action}”, teet sen hetken kerrallaan ja pysähdyt lopuksi.} tiny{Käännä katseesi aloituspaikkaa kohti. Jos tarvitset jotakin, joka on jo lähellä, kosketa sitä.} bigger{Laita tarvittava tavara käden ulottuville tai siirry hieman lähemmäs aloituspaikkaa.} other{Kokeile tekoa ”{action}” omaan tahtiisi. Voit pysähtyä kesken.}}'**
+  String customActionSteps(String phase, String action);
 }
 
 class _AppLocalizationsDelegate

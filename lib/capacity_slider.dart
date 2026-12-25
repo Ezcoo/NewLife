@@ -91,51 +91,73 @@ class _CapacitySliderState extends State<CapacitySlider> {
         const SizedBox(height: 8),
         Text(strings.dailyPrompt, textAlign: TextAlign.center),
         const SizedBox(height: 12),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 12,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(strings.capacityOptional),
-            Text(
-              capacity == null
-                  ? strings.capacityUnset
-                  : strings.capacityValue(capacity, 100),
+        Card.outlined(
+          margin: EdgeInsets.zero,
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.battery_charging_full_outlined,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(child: Text(strings.capacityOptional)),
+                      ],
+                    ),
+                    Text(
+                      capacity == null
+                          ? strings.capacityUnset
+                          : strings.capacityValue(capacity, 100),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+                CapacityPointSlider(
+                  value: capacity ?? 25,
+                  maximum: 100,
+                  label: strings.dailyCapacity,
+                  onChanged: onChanged == null
+                      ? null
+                      : (value) => setState(() => _draft = value),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (widget.capacity != null) ...[
+                      IconButton(
+                        onPressed: onChanged == null ? null : _confirmClear,
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: strings.clearCapacity,
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    IconButton.filled(
+                      onPressed:
+                          onChanged == null ||
+                              _draft == null ||
+                              _draft == widget.capacity
+                          ? null
+                          : () => onChanged(_draft),
+                      icon: const Icon(Icons.save_outlined),
+                      tooltip: strings.saveCapacity,
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-        CapacityPointSlider(
-          value: capacity ?? 25,
-          maximum: 100,
-          label: strings.dailyCapacity,
-          onChanged: onChanged == null
-              ? null
-              : (value) => setState(() => _draft = value),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (widget.capacity != null) ...[
-              IconButton(
-                onPressed: onChanged == null ? null : _confirmClear,
-                icon: const Icon(Icons.delete_outline),
-                tooltip: strings.clearCapacity,
-              ),
-              const SizedBox(width: 12),
-            ],
-            IconButton.filled(
-              onPressed:
-                  onChanged == null ||
-                      _draft == null ||
-                      _draft == widget.capacity
-                  ? null
-                  : () => onChanged(_draft),
-              icon: const Icon(Icons.save_outlined),
-              tooltip: strings.saveCapacity,
-            ),
-          ],
+          ),
         ),
       ],
     );
@@ -477,7 +499,18 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
           ),
         ),
         const SizedBox(height: 8),
-        Text(strings.remainingPoints((capacity - spent).clamp(0, 100))),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.battery_4_bar_outlined, size: 18),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                strings.remainingPoints((capacity - spent).clamp(0, 100)),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
