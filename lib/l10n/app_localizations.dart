@@ -184,7 +184,7 @@ abstract class AppLocalizations {
   /// No description provided for @eraseWarning.
   ///
   /// In fi, this message translates to:
-  /// **'Vaihtoehdot, jaksamisarviot, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.'**
+  /// **'Vaihtoehdot, jaksamisarviot, vaiheiden eteneminen, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.'**
   String get eraseWarning;
 
   /// No description provided for @erase.
@@ -654,6 +654,156 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Käytetty: {points}'**
   String capacitySpent(int points);
+
+  /// No description provided for @stageNumber.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vaihe {step} / {total}'**
+  String stageNumber(int step, int total);
+
+  /// No description provided for @stageStart.
+  ///
+  /// In fi, this message translates to:
+  /// **'Mieti aloittamista'**
+  String get stageStart;
+
+  /// No description provided for @stageStartHint.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kuvittele vain ensimmäinen liike tai päätös, jolla aloittaisit.'**
+  String get stageStartHint;
+
+  /// No description provided for @stageImagine.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kuvittele koko teko'**
+  String get stageImagine;
+
+  /// No description provided for @stageImagineHint.
+  ///
+  /// In fi, this message translates to:
+  /// **'Käy teko rauhassa mielessäsi alusta loppuun.'**
+  String get stageImagineHint;
+
+  /// No description provided for @stageTiny.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kokeile pientä valmistelua'**
+  String get stageTiny;
+
+  /// No description provided for @stageTinyHint.
+  ///
+  /// In fi, this message translates to:
+  /// **'Valitse yksi hyvin pieni valmistelu, kuten tarvittavan tavaran laittaminen esille. Voit jäädä siihen.'**
+  String get stageTinyHint;
+
+  /// No description provided for @stageBigger.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kokeile hieman isompaa askelta'**
+  String get stageBigger;
+
+  /// No description provided for @stageBiggerHint.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tee yksi pieni asia lisää. Voit pysähtyä tähän.'**
+  String get stageBiggerHint;
+
+  /// No description provided for @stageWaterTiny.
+  ///
+  /// In fi, this message translates to:
+  /// **'Laita lasi valmiiksi.'**
+  String get stageWaterTiny;
+
+  /// No description provided for @stageWaterBigger.
+  ///
+  /// In fi, this message translates to:
+  /// **'Täytä lasi vedellä. Voit juoda myöhemmin.'**
+  String get stageWaterBigger;
+
+  /// No description provided for @stageTeethTiny.
+  ///
+  /// In fi, this message translates to:
+  /// **'Laita hammasharja esille.'**
+  String get stageTeethTiny;
+
+  /// No description provided for @stageTeethBigger.
+  ///
+  /// In fi, this message translates to:
+  /// **'Laita hammastahnaa harjalle. Voit pysähtyä tähän.'**
+  String get stageTeethBigger;
+
+  /// No description provided for @stageShowerTiny.
+  ///
+  /// In fi, this message translates to:
+  /// **'Laita pyyhe valmiiksi.'**
+  String get stageShowerTiny;
+
+  /// No description provided for @stageShowerBigger.
+  ///
+  /// In fi, this message translates to:
+  /// **'Laita myös vaihtovaatteet valmiiksi. Voit käydä suihkussa myöhemmin.'**
+  String get stageShowerBigger;
+
+  /// No description provided for @stageFull.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kokeile koko tekoa'**
+  String get stageFull;
+
+  /// No description provided for @stageFullHint.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kokeile koko tekoa, jos se tuntuu nyt sopivalta. Voit myös palata aiempaan vaiheeseen.'**
+  String get stageFullHint;
+
+  /// No description provided for @stagePrevious.
+  ///
+  /// In fi, this message translates to:
+  /// **'Palaa aiempaan vaiheeseen'**
+  String get stagePrevious;
+
+  /// No description provided for @stageNext.
+  ///
+  /// In fi, this message translates to:
+  /// **'Olen valmis jatkamaan'**
+  String get stageNext;
+
+  /// No description provided for @stageAdd.
+  ///
+  /// In fi, this message translates to:
+  /// **'Lisää välivaihe'**
+  String get stageAdd;
+
+  /// No description provided for @stageDescription.
+  ///
+  /// In fi, this message translates to:
+  /// **'Oma pieni askel'**
+  String get stageDescription;
+
+  /// No description provided for @stageSave.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tallenna välivaihe'**
+  String get stageSave;
+
+  /// No description provided for @stageEffortQuestion.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kuinka monta jaksamispistettä tähän vaiheeseen kului?'**
+  String get stageEffortQuestion;
+
+  /// No description provided for @stageLog.
+  ///
+  /// In fi, this message translates to:
+  /// **'Merkitse vaihe tehdyksi'**
+  String get stageLog;
+
+  /// No description provided for @stageSpendingEntry.
+  ///
+  /// In fi, this message translates to:
+  /// **'{action} · {phase}'**
+  String stageSpendingEntry(String action, String phase);
 }
 
 class _AppLocalizationsDelegate

@@ -58,7 +58,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get eraseWarning =>
-      'Vaihtoehdot, jaksamisarviot, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.';
+      'Vaihtoehdot, jaksamisarviot, vaiheiden eteneminen, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.';
 
   @override
   String get erase => 'Poista';
@@ -359,5 +359,99 @@ class AppLocalizationsFi extends AppLocalizations {
     final String pointsString = pointsNumberFormat.format(points);
 
     return 'Käytetty: $pointsString';
+  }
+
+  @override
+  String stageNumber(int step, int total) {
+    final intl.NumberFormat stepNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String stepString = stepNumberFormat.format(step);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Vaihe $stepString / $totalString';
+  }
+
+  @override
+  String get stageStart => 'Mieti aloittamista';
+
+  @override
+  String get stageStartHint =>
+      'Kuvittele vain ensimmäinen liike tai päätös, jolla aloittaisit.';
+
+  @override
+  String get stageImagine => 'Kuvittele koko teko';
+
+  @override
+  String get stageImagineHint => 'Käy teko rauhassa mielessäsi alusta loppuun.';
+
+  @override
+  String get stageTiny => 'Kokeile pientä valmistelua';
+
+  @override
+  String get stageTinyHint =>
+      'Valitse yksi hyvin pieni valmistelu, kuten tarvittavan tavaran laittaminen esille. Voit jäädä siihen.';
+
+  @override
+  String get stageBigger => 'Kokeile hieman isompaa askelta';
+
+  @override
+  String get stageBiggerHint =>
+      'Tee yksi pieni asia lisää. Voit pysähtyä tähän.';
+
+  @override
+  String get stageWaterTiny => 'Laita lasi valmiiksi.';
+
+  @override
+  String get stageWaterBigger => 'Täytä lasi vedellä. Voit juoda myöhemmin.';
+
+  @override
+  String get stageTeethTiny => 'Laita hammasharja esille.';
+
+  @override
+  String get stageTeethBigger =>
+      'Laita hammastahnaa harjalle. Voit pysähtyä tähän.';
+
+  @override
+  String get stageShowerTiny => 'Laita pyyhe valmiiksi.';
+
+  @override
+  String get stageShowerBigger =>
+      'Laita myös vaihtovaatteet valmiiksi. Voit käydä suihkussa myöhemmin.';
+
+  @override
+  String get stageFull => 'Kokeile koko tekoa';
+
+  @override
+  String get stageFullHint =>
+      'Kokeile koko tekoa, jos se tuntuu nyt sopivalta. Voit myös palata aiempaan vaiheeseen.';
+
+  @override
+  String get stagePrevious => 'Palaa aiempaan vaiheeseen';
+
+  @override
+  String get stageNext => 'Olen valmis jatkamaan';
+
+  @override
+  String get stageAdd => 'Lisää välivaihe';
+
+  @override
+  String get stageDescription => 'Oma pieni askel';
+
+  @override
+  String get stageSave => 'Tallenna välivaihe';
+
+  @override
+  String get stageEffortQuestion =>
+      'Kuinka monta jaksamispistettä tähän vaiheeseen kului?';
+
+  @override
+  String get stageLog => 'Merkitse vaihe tehdyksi';
+
+  @override
+  String stageSpendingEntry(String action, String phase) {
+    return '$action · $phase';
   }
 }

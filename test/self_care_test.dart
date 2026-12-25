@@ -96,6 +96,16 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
       await tester.pumpAndSettle();
+      final heart = find.byType(CapacityHeart);
+      void expectCheckInHeart() {
+        expect(tester.widget<CapacityHeart>(heart).capacity, 100);
+        final icon = tester.widget<Icon>(
+          find.descendant(of: heart, matching: find.byIcon(Icons.favorite)),
+        );
+        expect(icon.color, const Color(0xff3d9b61));
+      }
+
+      expectCheckInHeart();
       final budget = find.byType(CapacityBudgetIndicator);
       final initialBudget = tester.widget<CapacityBudgetIndicator>(budget);
       expect(initialBudget.capacity, 100);
@@ -145,6 +155,7 @@ void main() {
       }
 
       await select('Käy suihkussa');
+      expectCheckInHeart();
       final costSlider = find.byType(Slider);
       final costBounds = tester.getRect(costSlider);
       await tester.tapAt(costBounds.centerRight - const Offset(2, 0));
@@ -166,11 +177,12 @@ void main() {
       expect(find.text('Jäljellä: 100'), findsOneWidget);
 
       await select('Juo lasillinen vettä');
-      final log = find.widgetWithText(FilledButton, 'Merkitse tehdyksi');
+      final log = find.widgetWithText(FilledButton, 'Merkitse vaihe tehdyksi');
       expect(tester.widget<FilledButton>(log).onPressed, isNull);
       tester.widget<Slider>(costSlider).onChanged!(7);
       await tester.pumpAndSettle();
       expect(find.text('7 pistettä'), findsOneWidget);
+      await tester.ensureVisible(log);
       await tester.tap(log);
       await tester.pumpAndSettle();
       expect(find.text('Jäljellä: 93'), findsOneWidget);
@@ -178,8 +190,10 @@ void main() {
       final updatedBudget = tester.widget<CapacityBudgetIndicator>(budget);
       expect(updatedBudget.capacity, 100);
       expect(updatedBudget.spent, 7);
+      expectCheckInHeart();
 
       await select('Harjaa hampaat');
+      expectCheckInHeart();
       final remainingSlider = tester.widget<Slider>(costSlider);
       expect(remainingSlider.max, 93);
       expect(remainingSlider.divisions, 93);
@@ -212,4 +226,59 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+  testWidgets('lets the user add a phase, advance, and step back', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      NewLifeApp(database: LocalDatabase(NativeDatabase.memory())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
+    await tester.pumpAndSettle();
+
+    Future<void> openShower() async {
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Käy suihkussa').hitTestable().last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapLabel(String label) async {
+      final button = find.text(label);
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await openShower();
+    expect(find.text('Vaihe 1 / 5'), findsOneWidget);
+    expect(find.text('Mieti aloittamista'), findsOneWidget);
+    await tapLabel('Lisää välivaihe');
+    await tester.enterText(find.byType(TextField), 'Käy kylpyhuoneessa hetken');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tallenna välivaihe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vaihe 1 / 6'), findsOneWidget);
+
+    await tapLabel('Olen valmis jatkamaan');
+    expect(find.text('Kuvittele koko teko'), findsOneWidget);
+    await tapLabel('Olen valmis jatkamaan');
+    expect(find.text('Laita pyyhe valmiiksi.'), findsOneWidget);
+    await tapLabel('Olen valmis jatkamaan');
+    await tapLabel('Olen valmis jatkamaan');
+    expect(find.text('Käy kylpyhuoneessa hetken'), findsOneWidget);
+    await tapLabel('Olen valmis jatkamaan');
+    expect(find.text('Kokeile koko tekoa'), findsOneWidget);
+
+    await tapLabel('Palaa aiempaan vaiheeseen');
+    expect(find.text('Vaihe 5 / 6'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Käytetty tänään: 0 pistettä'), findsOneWidget);
+    await openShower();
+    expect(find.text('Vaihe 5 / 6'), findsOneWidget);
+    expect(find.text('Käy kylpyhuoneessa hetken'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 }

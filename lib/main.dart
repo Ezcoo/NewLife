@@ -82,7 +82,8 @@ class _TodayState extends State<_Today> {
   int? _available;
   bool _quiet = false;
   bool _showActions = false;
-  ({String description, Activity? activity})? _task;
+  ({String description, Activity? activity, String planKey})? _task;
+  late Future<ActionProgress> _progress;
   int? _taskPoints;
   int _spent = 0;
 
@@ -142,29 +143,83 @@ class _TodayState extends State<_Today> {
     }
   }
 
-  Map<String, IconData> get _selfCareOptions => {
-    _strings.selfCareWater: Icons.water_drop_outlined,
-    _strings.selfCareTeeth: Icons.cleaning_services_outlined,
-    _strings.selfCareShower: Icons.shower_outlined,
-    _strings.selfCareWashFace: Icons.wash_outlined,
-    _strings.selfCareClothes: Icons.checkroom_outlined,
-    _strings.selfCareSnack: Icons.restaurant_outlined,
-    _strings.selfCareRest: Icons.self_improvement_outlined,
-    _strings.selfCareMeal: Icons.lunch_dining_outlined,
-    _strings.selfCareToilet: Icons.wc_outlined,
-    _strings.selfCareHands: Icons.soap_outlined,
-    _strings.selfCareMedication: Icons.medication_outlined,
-    _strings.selfCareLieDown: Icons.bed_outlined,
-    _strings.selfCareSleep: Icons.bedtime_outlined,
-    _strings.selfCarePosition: Icons.airline_seat_recline_normal,
-    _strings.selfCareLight: Icons.lightbulb_outline,
-    _strings.selfCareNoise: Icons.volume_off_outlined,
-    _strings.selfCareCurtains: Icons.wb_sunny_outlined,
-    _strings.selfCareFreshAir: Icons.air_outlined,
-    _strings.selfCareScreenBreak: Icons.power_settings_new,
-    _strings.selfCareContact: Icons.message_outlined,
-    _strings.selfCareAskHelp: Icons.volunteer_activism_outlined,
-    _strings.selfCarePostpone: Icons.schedule_outlined,
+  Map<String, ({String key, IconData icon})> get _selfCareOptions => {
+    _strings.selfCareWater: (
+      key: 'preset:water',
+      icon: Icons.water_drop_outlined,
+    ),
+    _strings.selfCareTeeth: (
+      key: 'preset:teeth',
+      icon: Icons.cleaning_services_outlined,
+    ),
+    _strings.selfCareShower: (
+      key: 'preset:shower',
+      icon: Icons.shower_outlined,
+    ),
+    _strings.selfCareWashFace: (
+      key: 'preset:washFace',
+      icon: Icons.wash_outlined,
+    ),
+    _strings.selfCareClothes: (
+      key: 'preset:clothes',
+      icon: Icons.checkroom_outlined,
+    ),
+    _strings.selfCareSnack: (
+      key: 'preset:snack',
+      icon: Icons.restaurant_outlined,
+    ),
+    _strings.selfCareRest: (
+      key: 'preset:rest',
+      icon: Icons.self_improvement_outlined,
+    ),
+    _strings.selfCareMeal: (
+      key: 'preset:meal',
+      icon: Icons.lunch_dining_outlined,
+    ),
+    _strings.selfCareToilet: (key: 'preset:toilet', icon: Icons.wc_outlined),
+    _strings.selfCareHands: (key: 'preset:hands', icon: Icons.soap_outlined),
+    _strings.selfCareMedication: (
+      key: 'preset:medication',
+      icon: Icons.medication_outlined,
+    ),
+    _strings.selfCareLieDown: (key: 'preset:lieDown', icon: Icons.bed_outlined),
+    _strings.selfCareSleep: (key: 'preset:sleep', icon: Icons.bedtime_outlined),
+    _strings.selfCarePosition: (
+      key: 'preset:position',
+      icon: Icons.airline_seat_recline_normal,
+    ),
+    _strings.selfCareLight: (
+      key: 'preset:light',
+      icon: Icons.lightbulb_outline,
+    ),
+    _strings.selfCareNoise: (
+      key: 'preset:noise',
+      icon: Icons.volume_off_outlined,
+    ),
+    _strings.selfCareCurtains: (
+      key: 'preset:curtains',
+      icon: Icons.wb_sunny_outlined,
+    ),
+    _strings.selfCareFreshAir: (
+      key: 'preset:freshAir',
+      icon: Icons.air_outlined,
+    ),
+    _strings.selfCareScreenBreak: (
+      key: 'preset:screenBreak',
+      icon: Icons.power_settings_new,
+    ),
+    _strings.selfCareContact: (
+      key: 'preset:contact',
+      icon: Icons.message_outlined,
+    ),
+    _strings.selfCareAskHelp: (
+      key: 'preset:askHelp',
+      icon: Icons.volunteer_activism_outlined,
+    ),
+    _strings.selfCarePostpone: (
+      key: 'preset:postpone',
+      icon: Icons.schedule_outlined,
+    ),
   };
 
   Future<void> _addActivity() async {
@@ -192,7 +247,7 @@ class _TodayState extends State<_Today> {
             SimpleDialogOption(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               onPressed: () => Navigator.pop(context, option.key),
-              child: _MenuLabel(label: option.key, icon: option.value),
+              child: _MenuLabel(label: option.key, icon: option.value.icon),
             ),
           SimpleDialogOption(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -482,12 +537,14 @@ class _TodayState extends State<_Today> {
     final latestActivity = _activities
         .where((activity) => activity.id == latest?.activityId)
         .firstOrNull;
-    final icons = _selfCareOptions;
+    final presets = _selfCareOptions;
     final choices = <String, Activity?>{
-      for (final option in icons.keys) option: null,
+      for (final option in presets.keys) option: null,
       for (final activity in _activities) activity.description: activity,
     };
     return _page([
+      CapacityHeart(capacity: _available),
+      const SizedBox(height: 8),
       if (_available case final capacity?)
         CapacityBudgetIndicator(capacity: capacity, spent: _spent)
       else ...[
@@ -520,7 +577,7 @@ class _TodayState extends State<_Today> {
                     value: description,
                     child: _MenuLabel(
                       label: description,
-                      icon: icons[description] ?? Icons.favorite_border,
+                      icon: presets[description]?.icon ?? Icons.favorite_border,
                     ),
                   ),
               ],
@@ -590,7 +647,7 @@ class _TodayState extends State<_Today> {
             minLeadingWidth: 20,
             horizontalTitleGap: 8,
             leading: Icon(
-              icons[activity.description] ?? Icons.favorite_border,
+              presets[activity.description]?.icon ?? Icons.favorite_border,
               size: 20,
             ),
             title: Text(activity.description),
@@ -632,20 +689,139 @@ class _TodayState extends State<_Today> {
   );
 
   void _openTask(String description, Activity? activity) => setState(() {
-    _task = (description: description, activity: activity);
+    final planKey =
+        _selfCareOptions[description]?.key ?? 'activity:${activity!.id}';
+    _task = (description: description, activity: activity, planKey: planKey);
+    _progress = _database.readActionProgress(planKey);
     _taskPoints = _remaining == 0 ? 0 : null;
   });
 
-  Widget _taskView(BuildContext context, String description) {
+  List<({String title, String? hint})> _steps(
+    String key,
+    ActionProgress progress,
+  ) {
+    final strings = _strings;
+    final tinyHint = switch (key) {
+      'preset:water' => strings.stageWaterTiny,
+      'preset:teeth' => strings.stageTeethTiny,
+      'preset:shower' => strings.stageShowerTiny,
+      _ => strings.stageTinyHint,
+    };
+    final biggerHint = switch (key) {
+      'preset:water' => strings.stageWaterBigger,
+      'preset:teeth' => strings.stageTeethBigger,
+      'preset:shower' => strings.stageShowerBigger,
+      _ => strings.stageBiggerHint,
+    };
+    return [
+      (title: strings.stageStart, hint: strings.stageStartHint),
+      (title: strings.stageImagine, hint: strings.stageImagineHint),
+      (title: strings.stageTiny, hint: tinyHint),
+      (title: strings.stageBigger, hint: biggerHint),
+      for (final extra in progress.extraSteps) (title: extra, hint: null),
+      (title: strings.stageFull, hint: strings.stageFullHint),
+    ];
+  }
+
+  Future<void> _saveProgress(ActionProgress progress) async {
+    final task = _task;
+    if (task == null) return;
+    await _change(() async {
+      await _database.saveActionProgress(task.planKey, progress);
+      if (mounted && _task == task) {
+        setState(() {
+          _progress = Future.value(progress);
+          _taskPoints = _remaining == 0 ? 0 : null;
+        });
+      }
+    });
+  }
+
+  Future<void> _addStep(ActionProgress progress) async {
+    final task = _task;
+    final strings = _strings;
+    var description = '';
+    final step = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          actionsAlignment: MainAxisAlignment.center,
+          icon: const Icon(Icons.playlist_add_outlined),
+          title: Text(strings.stageAdd),
+          content: TextField(
+            maxLength: 100,
+            enableIMEPersonalizedLearning: false,
+            decoration: InputDecoration(labelText: strings.stageDescription),
+            onChanged: (value) => update(() => description = value.trim()),
+          ),
+          actions: [
+            IconButton(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+              tooltip: strings.cancel,
+            ),
+            IconButton.filled(
+              onPressed: description.isEmpty
+                  ? null
+                  : () => Navigator.pop(context, description),
+              icon: const Icon(Icons.save_outlined),
+              tooltip: strings.stageSave,
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || _task != task || step == null) return;
+    await _saveProgress(
+      ActionProgress(
+        step: progress.isFinal ? progress.step + 1 : progress.step,
+        extraSteps: [...progress.extraSteps, step],
+      ),
+    );
+  }
+
+  Widget _taskView(BuildContext context, String description) =>
+      FutureBuilder<ActionProgress>(
+        future: _progress,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _page([
+              TextButton.icon(
+                onPressed: () => setState(
+                  () =>
+                      _progress = _database.readActionProgress(_task!.planKey),
+                ),
+                icon: const Icon(Icons.refresh),
+                label: Text(_strings.retryOpening),
+              ),
+            ]);
+          }
+          final progress = snapshot.data;
+          if (progress == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return _taskContent(context, description, progress);
+        },
+      );
+
+  Widget _taskContent(
+    BuildContext context,
+    String description,
+    ActionProgress progress,
+  ) {
+    final task = _task!;
+    final stage = _steps(task.planKey, progress)[progress.step];
     final points = _taskPoints;
     final canLog =
         !_busy && _available != null && points != null && points <= _remaining;
     return _page([
+      CapacityHeart(capacity: _available),
+      const SizedBox(height: 8),
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            _selfCareOptions[description] ?? Icons.favorite_border,
+            _selfCareOptions[description]?.icon ?? Icons.favorite_border,
             size: 28,
           ),
           const SizedBox(width: 8),
@@ -658,12 +834,60 @@ class _TodayState extends State<_Today> {
         ],
       ),
       const SizedBox(height: 8),
-      _budgetStatus(),
+      Text(_strings.stageNumber(progress.step + 1, progress.totalSteps)),
+      const SizedBox(height: 4),
+      Text(stage.title, style: Theme.of(context).textTheme.titleLarge),
+      if (stage.hint case final hint?) Text(hint),
+      const SizedBox(height: 8),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          if (progress.step > 0)
+            TextButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _saveProgress(
+                      ActionProgress(
+                        step: progress.step - 1,
+                        extraSteps: progress.extraSteps,
+                      ),
+                    ),
+              icon: const Icon(Icons.arrow_back),
+              label: Text(_strings.stagePrevious),
+            ),
+          if (!progress.isFinal)
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _saveProgress(
+                      ActionProgress(
+                        step: progress.step + 1,
+                        extraSteps: progress.extraSteps,
+                      ),
+                    ),
+              icon: const Icon(Icons.arrow_forward),
+              label: Text(_strings.stageNext),
+            ),
+        ],
+      ),
+      TextButton.icon(
+        onPressed: _busy ? null : () => _addStep(progress),
+        icon: const Icon(Icons.playlist_add_outlined),
+        label: Text(_strings.stageAdd),
+      ),
       const SizedBox(height: 16),
+      _budgetStatus(),
+      const SizedBox(height: 8),
       if (_available == null)
         Text(_strings.setCapacityForTask)
       else ...[
-        Text(_strings.taskEffortQuestion),
+        Text(
+          progress.isFinal
+              ? _strings.taskEffortQuestion
+              : _strings.stageEffortQuestion,
+        ),
         const SizedBox(height: 8),
         Text(
           points == null
@@ -681,15 +905,15 @@ class _TodayState extends State<_Today> {
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
-          onPressed: canLog ? _logTask : null,
+          onPressed: canLog ? () => _logTask(progress, stage.title) : null,
           icon: const Icon(Icons.check),
-          label: Text(_strings.logTask),
+          label: Text(progress.isFinal ? _strings.logTask : _strings.stageLog),
         ),
       ],
     ]);
   }
 
-  Future<void> _logTask() async {
+  Future<void> _logTask(ActionProgress progress, String phaseTitle) async {
     final task = _task;
     final points = _taskPoints;
     if (task == null || points == null) return;
@@ -702,7 +926,9 @@ class _TodayState extends State<_Today> {
     await _change(() async {
       await _database.spendPoints(
         day: day,
-        description: task.description,
+        description: progress.isFinal
+            ? task.description
+            : _strings.stageSpendingEntry(task.description, phaseTitle),
         points: points,
       );
       logged = true;
@@ -712,6 +938,7 @@ class _TodayState extends State<_Today> {
     });
     final activity = task.activity;
     if (logged &&
+        progress.isFinal &&
         mounted &&
         _showActions &&
         _task == null &&

@@ -15,7 +15,7 @@
   "startingDifficulty": "Kuinka vaikeaa oli aloittaa?",
   "done": "Valmis",
   "eraseTitle": "Poistetaanko paikalliset tiedot?",
-  "eraseWarning": "Vaihtoehdot, jaksamisarviot, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.",
+  "eraseWarning": "Vaihtoehdot, jaksamisarviot, vaiheiden eteneminen, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.",
   "erase": "Poista",
   "leaveBlank": "Jätä tyhjäksi",
   "today": "Tänään",
@@ -170,6 +170,53 @@
       "points": {
         "type": "int",
         "format": "decimalPattern"
+      }
+    }
+  },
+  "stageNumber": "Vaihe {step} / {total}",
+  "@stageNumber": {
+    "placeholders": {
+      "step": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "stageStart": "Mieti aloittamista",
+  "stageStartHint": "Kuvittele vain ensimmäinen liike tai päätös, jolla aloittaisit.",
+  "stageImagine": "Kuvittele koko teko",
+  "stageImagineHint": "Käy teko rauhassa mielessäsi alusta loppuun.",
+  "stageTiny": "Kokeile pientä valmistelua",
+  "stageTinyHint": "Valitse yksi hyvin pieni valmistelu, kuten tarvittavan tavaran laittaminen esille. Voit jäädä siihen.",
+  "stageBigger": "Kokeile hieman isompaa askelta",
+  "stageBiggerHint": "Tee yksi pieni asia lisää. Voit pysähtyä tähän.",
+  "stageWaterTiny": "Laita lasi valmiiksi.",
+  "stageWaterBigger": "Täytä lasi vedellä. Voit juoda myöhemmin.",
+  "stageTeethTiny": "Laita hammasharja esille.",
+  "stageTeethBigger": "Laita hammastahnaa harjalle. Voit pysähtyä tähän.",
+  "stageShowerTiny": "Laita pyyhe valmiiksi.",
+  "stageShowerBigger": "Laita myös vaihtovaatteet valmiiksi. Voit käydä suihkussa myöhemmin.",
+  "stageFull": "Kokeile koko tekoa",
+  "stageFullHint": "Kokeile koko tekoa, jos se tuntuu nyt sopivalta. Voit myös palata aiempaan vaiheeseen.",
+  "stagePrevious": "Palaa aiempaan vaiheeseen",
+  "stageNext": "Olen valmis jatkamaan",
+  "stageAdd": "Lisää välivaihe",
+  "stageDescription": "Oma pieni askel",
+  "stageSave": "Tallenna välivaihe",
+  "stageEffortQuestion": "Kuinka monta jaksamispistettä tähän vaiheeseen kului?",
+  "stageLog": "Merkitse vaihe tehdyksi",
+  "stageSpendingEntry": "{action} · {phase}",
+  "@stageSpendingEntry": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "phase": {
+        "type": "String"
       }
     }
   }

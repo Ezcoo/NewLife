@@ -1513,6 +1513,289 @@ class SpendingEntriesCompanion extends UpdateCompanion<SpendingEntry> {
   }
 }
 
+class $ActionPhasePlansTable extends ActionPhasePlans
+    with TableInfo<$ActionPhasePlansTable, ActionPhasePlan> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActionPhasePlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _actionKeyMeta = const VerificationMeta(
+    'actionKey',
+  );
+  @override
+  late final GeneratedColumn<String> actionKey = GeneratedColumn<String>(
+    'action_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currentStepMeta = const VerificationMeta(
+    'currentStep',
+  );
+  @override
+  late final GeneratedColumn<int> currentStep = GeneratedColumn<int>(
+    'current_step',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _extraStepsJsonMeta = const VerificationMeta(
+    'extraStepsJson',
+  );
+  @override
+  late final GeneratedColumn<String> extraStepsJson = GeneratedColumn<String>(
+    'extra_steps_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    actionKey,
+    currentStep,
+    extraStepsJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'action_phase_plans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActionPhasePlan> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('action_key')) {
+      context.handle(
+        _actionKeyMeta,
+        actionKey.isAcceptableOrUnknown(data['action_key']!, _actionKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionKeyMeta);
+    }
+    if (data.containsKey('current_step')) {
+      context.handle(
+        _currentStepMeta,
+        currentStep.isAcceptableOrUnknown(
+          data['current_step']!,
+          _currentStepMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_currentStepMeta);
+    }
+    if (data.containsKey('extra_steps_json')) {
+      context.handle(
+        _extraStepsJsonMeta,
+        extraStepsJson.isAcceptableOrUnknown(
+          data['extra_steps_json']!,
+          _extraStepsJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_extraStepsJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {actionKey};
+  @override
+  ActionPhasePlan map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActionPhasePlan(
+      actionKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action_key'],
+      )!,
+      currentStep: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_step'],
+      )!,
+      extraStepsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extra_steps_json'],
+      )!,
+    );
+  }
+
+  @override
+  $ActionPhasePlansTable createAlias(String alias) {
+    return $ActionPhasePlansTable(attachedDatabase, alias);
+  }
+}
+
+class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
+  final String actionKey;
+  final int currentStep;
+  final String extraStepsJson;
+  const ActionPhasePlan({
+    required this.actionKey,
+    required this.currentStep,
+    required this.extraStepsJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['action_key'] = Variable<String>(actionKey);
+    map['current_step'] = Variable<int>(currentStep);
+    map['extra_steps_json'] = Variable<String>(extraStepsJson);
+    return map;
+  }
+
+  ActionPhasePlansCompanion toCompanion(bool nullToAbsent) {
+    return ActionPhasePlansCompanion(
+      actionKey: Value(actionKey),
+      currentStep: Value(currentStep),
+      extraStepsJson: Value(extraStepsJson),
+    );
+  }
+
+  factory ActionPhasePlan.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActionPhasePlan(
+      actionKey: serializer.fromJson<String>(json['actionKey']),
+      currentStep: serializer.fromJson<int>(json['currentStep']),
+      extraStepsJson: serializer.fromJson<String>(json['extraStepsJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'actionKey': serializer.toJson<String>(actionKey),
+      'currentStep': serializer.toJson<int>(currentStep),
+      'extraStepsJson': serializer.toJson<String>(extraStepsJson),
+    };
+  }
+
+  ActionPhasePlan copyWith({
+    String? actionKey,
+    int? currentStep,
+    String? extraStepsJson,
+  }) => ActionPhasePlan(
+    actionKey: actionKey ?? this.actionKey,
+    currentStep: currentStep ?? this.currentStep,
+    extraStepsJson: extraStepsJson ?? this.extraStepsJson,
+  );
+  ActionPhasePlan copyWithCompanion(ActionPhasePlansCompanion data) {
+    return ActionPhasePlan(
+      actionKey: data.actionKey.present ? data.actionKey.value : this.actionKey,
+      currentStep: data.currentStep.present
+          ? data.currentStep.value
+          : this.currentStep,
+      extraStepsJson: data.extraStepsJson.present
+          ? data.extraStepsJson.value
+          : this.extraStepsJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionPhasePlan(')
+          ..write('actionKey: $actionKey, ')
+          ..write('currentStep: $currentStep, ')
+          ..write('extraStepsJson: $extraStepsJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(actionKey, currentStep, extraStepsJson);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActionPhasePlan &&
+          other.actionKey == this.actionKey &&
+          other.currentStep == this.currentStep &&
+          other.extraStepsJson == this.extraStepsJson);
+}
+
+class ActionPhasePlansCompanion extends UpdateCompanion<ActionPhasePlan> {
+  final Value<String> actionKey;
+  final Value<int> currentStep;
+  final Value<String> extraStepsJson;
+  final Value<int> rowid;
+  const ActionPhasePlansCompanion({
+    this.actionKey = const Value.absent(),
+    this.currentStep = const Value.absent(),
+    this.extraStepsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ActionPhasePlansCompanion.insert({
+    required String actionKey,
+    required int currentStep,
+    required String extraStepsJson,
+    this.rowid = const Value.absent(),
+  }) : actionKey = Value(actionKey),
+       currentStep = Value(currentStep),
+       extraStepsJson = Value(extraStepsJson);
+  static Insertable<ActionPhasePlan> custom({
+    Expression<String>? actionKey,
+    Expression<int>? currentStep,
+    Expression<String>? extraStepsJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (actionKey != null) 'action_key': actionKey,
+      if (currentStep != null) 'current_step': currentStep,
+      if (extraStepsJson != null) 'extra_steps_json': extraStepsJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ActionPhasePlansCompanion copyWith({
+    Value<String>? actionKey,
+    Value<int>? currentStep,
+    Value<String>? extraStepsJson,
+    Value<int>? rowid,
+  }) {
+    return ActionPhasePlansCompanion(
+      actionKey: actionKey ?? this.actionKey,
+      currentStep: currentStep ?? this.currentStep,
+      extraStepsJson: extraStepsJson ?? this.extraStepsJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (actionKey.present) {
+      map['action_key'] = Variable<String>(actionKey.value);
+    }
+    if (currentStep.present) {
+      map['current_step'] = Variable<int>(currentStep.value);
+    }
+    if (extraStepsJson.present) {
+      map['extra_steps_json'] = Variable<String>(extraStepsJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionPhasePlansCompanion(')
+          ..write('actionKey: $actionKey, ')
+          ..write('currentStep: $currentStep, ')
+          ..write('extraStepsJson: $extraStepsJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -1522,6 +1805,9 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $AppearancePreferencesTable appearancePreferences =
       $AppearancePreferencesTable(this);
   late final $SpendingEntriesTable spendingEntries = $SpendingEntriesTable(
+    this,
+  );
+  late final $ActionPhasePlansTable actionPhasePlans = $ActionPhasePlansTable(
     this,
   );
   @override
@@ -1534,6 +1820,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     dailyChoices,
     appearancePreferences,
     spendingEntries,
+    actionPhasePlans,
   ];
 }
 
@@ -2675,6 +2962,191 @@ typedef $$SpendingEntriesTableProcessedTableManager =
       SpendingEntry,
       PrefetchHooks Function()
     >;
+typedef $$ActionPhasePlansTableCreateCompanionBuilder =
+    ActionPhasePlansCompanion Function({
+      required String actionKey,
+      required int currentStep,
+      required String extraStepsJson,
+      Value<int> rowid,
+    });
+typedef $$ActionPhasePlansTableUpdateCompanionBuilder =
+    ActionPhasePlansCompanion Function({
+      Value<String> actionKey,
+      Value<int> currentStep,
+      Value<String> extraStepsJson,
+      Value<int> rowid,
+    });
+
+class $$ActionPhasePlansTableFilterComposer
+    extends Composer<_$LocalDatabase, $ActionPhasePlansTable> {
+  $$ActionPhasePlansTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get actionKey => $composableBuilder(
+    column: $table.actionKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentStep => $composableBuilder(
+    column: $table.currentStep,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extraStepsJson => $composableBuilder(
+    column: $table.extraStepsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActionPhasePlansTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ActionPhasePlansTable> {
+  $$ActionPhasePlansTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get actionKey => $composableBuilder(
+    column: $table.actionKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get currentStep => $composableBuilder(
+    column: $table.currentStep,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extraStepsJson => $composableBuilder(
+    column: $table.extraStepsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActionPhasePlansTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ActionPhasePlansTable> {
+  $$ActionPhasePlansTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get actionKey =>
+      $composableBuilder(column: $table.actionKey, builder: (column) => column);
+
+  GeneratedColumn<int> get currentStep => $composableBuilder(
+    column: $table.currentStep,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get extraStepsJson => $composableBuilder(
+    column: $table.extraStepsJson,
+    builder: (column) => column,
+  );
+}
+
+class $$ActionPhasePlansTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ActionPhasePlansTable,
+          ActionPhasePlan,
+          $$ActionPhasePlansTableFilterComposer,
+          $$ActionPhasePlansTableOrderingComposer,
+          $$ActionPhasePlansTableAnnotationComposer,
+          $$ActionPhasePlansTableCreateCompanionBuilder,
+          $$ActionPhasePlansTableUpdateCompanionBuilder,
+          (
+            ActionPhasePlan,
+            BaseReferences<
+              _$LocalDatabase,
+              $ActionPhasePlansTable,
+              ActionPhasePlan
+            >,
+          ),
+          ActionPhasePlan,
+          PrefetchHooks Function()
+        > {
+  $$ActionPhasePlansTableTableManager(
+    _$LocalDatabase db,
+    $ActionPhasePlansTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActionPhasePlansTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActionPhasePlansTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActionPhasePlansTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> actionKey = const Value.absent(),
+                Value<int> currentStep = const Value.absent(),
+                Value<String> extraStepsJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActionPhasePlansCompanion(
+                actionKey: actionKey,
+                currentStep: currentStep,
+                extraStepsJson: extraStepsJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String actionKey,
+                required int currentStep,
+                required String extraStepsJson,
+                Value<int> rowid = const Value.absent(),
+              }) => ActionPhasePlansCompanion.insert(
+                actionKey: actionKey,
+                currentStep: currentStep,
+                extraStepsJson: extraStepsJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActionPhasePlansTable, ActionPhasePlan>(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $ActionPhasePlansTable,
+                    ActionPhasePlan
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActionPhasePlansTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ActionPhasePlansTable,
+      ActionPhasePlan,
+      $$ActionPhasePlansTableFilterComposer,
+      $$ActionPhasePlansTableOrderingComposer,
+      $$ActionPhasePlansTableAnnotationComposer,
+      $$ActionPhasePlansTableCreateCompanionBuilder,
+      $$ActionPhasePlansTableUpdateCompanionBuilder,
+      (
+        ActionPhasePlan,
+        BaseReferences<
+          _$LocalDatabase,
+          $ActionPhasePlansTable,
+          ActionPhasePlan
+        >,
+      ),
+      ActionPhasePlan,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -2689,4 +3161,6 @@ class $LocalDatabaseManager {
       $$AppearancePreferencesTableTableManager(_db, _db.appearancePreferences);
   $$SpendingEntriesTableTableManager get spendingEntries =>
       $$SpendingEntriesTableTableManager(_db, _db.spendingEntries);
+  $$ActionPhasePlansTableTableManager get actionPhasePlans =>
+      $$ActionPhasePlansTableTableManager(_db, _db.actionPhasePlans);
 }

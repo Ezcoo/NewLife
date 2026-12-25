@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -49,6 +50,25 @@ class SpendingEntries extends Table {
   IntColumn get points => integer()();
 }
 
+class ActionPhasePlans extends Table {
+  TextColumn get actionKey => text()();
+  IntColumn get currentStep => integer()();
+  TextColumn get extraStepsJson => text()();
+
+  @override
+  Set<Column> get primaryKey => {actionKey};
+}
+
+class ActionProgress {
+  const ActionProgress({this.step = 0, this.extraSteps = const []});
+
+  final int step;
+  final List<String> extraSteps;
+
+  int get totalSteps => 5 + extraSteps.length;
+  bool get isFinal => step == totalSteps - 1;
+}
+
 @DriftDatabase(
   tables: [
     Activities,
@@ -56,6 +76,7 @@ class SpendingEntries extends Table {
     DailyChoices,
     AppearancePreferences,
     SpendingEntries,
+    ActionPhasePlans,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -79,7 +100,7 @@ class LocalDatabase extends _$LocalDatabase {
       );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -104,6 +125,9 @@ class LocalDatabase extends _$LocalDatabase {
       }
       if (from < 5) {
         await migrator.createTable(spendingEntries);
+      }
+      if (from < 6) {
+        await migrator.createTable(actionPhasePlans);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -238,12 +262,37 @@ class LocalDatabase extends _$LocalDatabase {
     });
   }
 
+  Future<ActionProgress> readActionProgress(String key) async {
+    final row = await (select(
+      actionPhasePlans,
+    )..where((plan) => plan.actionKey.equals(key))).getSingleOrNull();
+    if (row == null) return const ActionProgress();
+    return ActionProgress(
+      step: row.currentStep,
+      extraSteps: List<String>.from(jsonDecode(row.extraStepsJson) as List),
+    );
+  }
+
+  Future<void> saveActionProgress(String key, ActionProgress progress) async {
+    if (progress.step < 0 || progress.step >= progress.totalSteps) {
+      throw RangeError.range(progress.step, 0, progress.totalSteps - 1, 'step');
+    }
+    await into(actionPhasePlans).insertOnConflictUpdate(
+      ActionPhasePlansCompanion.insert(
+        actionKey: key,
+        currentStep: progress.step,
+        extraStepsJson: jsonEncode(progress.extraSteps),
+      ),
+    );
+  }
+
   Future<void> eraseLocalData() async {
     await transaction(() async {
       await delete(reflections).go();
       await delete(activities).go();
       await delete(dailyChoices).go();
       await delete(spendingEntries).go();
+      await delete(actionPhasePlans).go();
       await delete(appearancePreferences).go();
     });
   }

@@ -28,6 +28,10 @@ void main() {
       await database.saveActivity(description: 'Ask for help', effort: 2);
       final options = await database.readActivities();
       await database.saveDarkMode(true);
+      await database.saveActionProgress(
+        'preset:rest',
+        const ActionProgress(step: 2, extraSteps: ['Himmennä valoja']),
+      );
       expect(await suggest(0), isNull);
       expect(await suggest(null), 'Take a quiet break');
 
@@ -43,6 +47,10 @@ void main() {
 
       database = LocalDatabase(NativeDatabase(file));
       expect(await database.watchDarkMode().first, isTrue);
+      final progress = await database.readActionProgress('preset:rest');
+      expect(progress.step, 2);
+      expect(progress.extraSteps, ['Himmennä valoja']);
+      expect((await database.readActionProgress('preset:water')).step, 0);
       expect((await database.readDay(day))?.capacity, 50);
       expect((await database.readDay(day))?.quiet, isTrue);
       expect(await database.readDay('2026-12-25'), isNull);
@@ -68,6 +76,9 @@ void main() {
       await database.close();
       database = LocalDatabase(NativeDatabase(file));
       expect(await database.watchDarkMode().first, isFalse);
+      final erasedProgress = await database.readActionProgress('preset:rest');
+      expect(erasedProgress.step, 0);
+      expect(erasedProgress.extraSteps, isEmpty);
       expect(await database.readActivities(), isEmpty);
       expect(await database.readReflections(), isEmpty);
       expect(await database.readDay(day), isNull);

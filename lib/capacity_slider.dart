@@ -85,7 +85,7 @@ class _CapacitySliderState extends State<CapacitySlider> {
     final onChanged = widget.onChanged;
     return Column(
       children: [
-        _CapacityHeart(capacity: capacity),
+        CapacityHeart(capacity: capacity),
         const SizedBox(height: 8),
         Text(strings.today, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
@@ -142,16 +142,16 @@ class _CapacitySliderState extends State<CapacitySlider> {
   }
 }
 
-class _CapacityHeart extends StatefulWidget {
-  const _CapacityHeart({required this.capacity});
+class CapacityHeart extends StatefulWidget {
+  const CapacityHeart({super.key, required this.capacity});
 
   final int? capacity;
 
   @override
-  State<_CapacityHeart> createState() => _CapacityHeartState();
+  State<CapacityHeart> createState() => _CapacityHeartState();
 }
 
-class _CapacityHeartState extends State<_CapacityHeart>
+class _CapacityHeartState extends State<CapacityHeart>
     with SingleTickerProviderStateMixin {
   late final _pulse = AnimationController(
     vsync: this,
@@ -181,7 +181,7 @@ class _CapacityHeartState extends State<_CapacityHeart>
   }
 
   @override
-  void didUpdateWidget(_CapacityHeart oldWidget) {
+  void didUpdateWidget(CapacityHeart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if ((oldWidget.capacity == null) != (widget.capacity == null)) {
       _syncPulse();
