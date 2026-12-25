@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'capacity_points.dart';
 import 'capacity_slider.dart';
 import 'l10n/app_localizations.dart';
 import 'local_database.dart';
@@ -39,28 +40,41 @@ class _NewLifeAppState extends State<NewLifeApp> {
         ),
   );
 
-  late final _darkMode = widget.database.watchDarkMode();
+  late final _appearance = widget.database.watchAppearance();
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<bool>(
-    stream: _darkMode,
+  Widget build(BuildContext context) => StreamBuilder<AppearancePreference?>(
+    stream: _appearance,
     builder: (context, appearance) => MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context).wellbeingTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: _lightTheme,
       darkTheme: _darkTheme,
-      themeMode: appearance.data == true ? ThemeMode.dark : ThemeMode.light,
-      home: _Today(database: widget.database, darkMode: appearance.data),
+      themeMode: appearance.data?.darkMode == true
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      home: _Today(
+        database: widget.database,
+        darkMode: appearance.connectionState == ConnectionState.waiting
+            ? null
+            : appearance.data?.darkMode ?? false,
+        showCapacityPoints: appearance.data?.showCapacityPoints ?? false,
+      ),
     ),
   );
 }
 
 class _Today extends StatefulWidget {
-  const _Today({required this.database, required this.darkMode});
+  const _Today({
+    required this.database,
+    required this.darkMode,
+    required this.showCapacityPoints,
+  });
 
   final LocalDatabase database;
   final bool? darkMode;
+  final bool showCapacityPoints;
 
   @override
   State<_Today> createState() => _TodayState();
@@ -83,12 +97,16 @@ class _TodayState extends State<_Today> {
   bool _quiet = false;
   bool _showActions = false;
   bool _showPhaseSpending = false;
-  ({String description, Activity? activity, String planKey})? _task;
+  ({String description, String planKey})? _task;
   late Future<ActionProgress> _progress;
-  int? _taskPoints;
-  int _spent = 0;
+  int? _taskTarget;
+  int _taskStart = 0;
+  int _creditedRecovery = 0;
 
-  int get _remaining => ((_available ?? 0) - _spent).clamp(0, 100);
+  int _remaining = 0;
+  int? get _currentHeartValue =>
+      _available != null || _remaining > 0 ? _remaining : null;
+
   bool _busy = false;
   List<Activity> _activities = [];
   List<Reflection> _history = [];
@@ -109,20 +127,20 @@ class _TodayState extends State<_Today> {
     final day = _todayKey();
     final daily = await _database.readDay(day);
     final spent = await _database.readSpentPoints(day);
+    final remaining = await _database.readCapacityBalance(day);
+    final produced = await _database.readProducedPoints(day);
     final activities = await _database.readActivities();
     final history = await _database.readReflections();
     if (!mounted) return;
     _day = day;
     _available = daily?.capacity;
-    _spent = spent;
-    if (_task != null) {
-      final points = _taskPoints;
-      if (_remaining == 0) {
-        _taskPoints = 0;
-      } else if (points != null) {
-        _taskPoints = points.clamp(0, _remaining);
-      }
-    }
+    _remaining = remaining;
+    // Show the recovery reflected in the current balance, including for
+    // older records whose reported gains exceeded the capacity ceiling.
+    _creditedRecovery = math.min(
+      produced,
+      math.max(0, remaining + spent - (daily?.capacity ?? 0)),
+    );
     _quiet = daily?.quiet ?? false;
     _activities = activities;
     _history = history;
@@ -371,84 +389,6 @@ class _TodayState extends State<_Today> {
     );
   }
 
-  Future<void> _reflect(Activity activity) async {
-    int? benefit;
-    int? effort;
-    int? starting;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          actionsAlignment: MainAxisAlignment.center,
-          icon: const Icon(Icons.feedback_outlined),
-          title: Text(_strings.reflectionTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_strings.reflectionHint, textAlign: TextAlign.center),
-                _choice(
-                  _strings.didItHelp,
-                  {
-                    -1: (
-                      label: _strings.benefitWorse,
-                      icon: Icons.sentiment_very_dissatisfied_outlined,
-                    ),
-                    0: (
-                      label: _strings.benefitUnchanged,
-                      icon: Icons.sentiment_neutral_outlined,
-                    ),
-                    1: (
-                      label: _strings.benefitHelped,
-                      icon: Icons.sentiment_satisfied_alt_outlined,
-                    ),
-                  },
-                  benefit,
-                  (value) => update(() => benefit = value),
-                ),
-                _choice(
-                  _strings.actualEffort,
-                  _effort,
-                  effort,
-                  (value) => update(() => effort = value),
-                ),
-                _choice(
-                  _strings.startingDifficulty,
-                  _effort,
-                  starting,
-                  (value) => update(() => starting = value),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-              tooltip: _strings.cancel,
-            ),
-            IconButton.filled(
-              onPressed: () => Navigator.pop(context, true),
-              icon: const Icon(Icons.check),
-              tooltip: _strings.done,
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirmed != true) return;
-    await _change(
-      () => _database.recordReflection(
-        activityId: activity.id,
-        benefit: benefit,
-        effort: effort,
-        startingDifficulty: starting,
-        day: _day,
-        capacity: _available,
-      ),
-    );
-  }
-
   Future<void> _erase() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -550,6 +490,7 @@ class _TodayState extends State<_Today> {
     CapacitySlider(
       key: ValueKey(_day),
       capacity: _available,
+      showPoints: widget.showCapacityPoints,
       onChanged: _busy
           ? null
           : (value) => _change(
@@ -580,19 +521,21 @@ class _TodayState extends State<_Today> {
       for (final activity in _activities) activity.description: activity,
     };
     return _page([
-      CapacityHeart(capacity: _available),
+      CapacityHeart(capacity: _currentHeartValue),
       const SizedBox(height: 8),
-      _SectionCard(
-        children: [
-          if (_available case final capacity?)
-            CapacityBudgetIndicator(capacity: capacity, spent: _spent)
-          else ...[
-            _budgetStatus(),
-            Text(_strings.capacityBudgetUnset),
+      if (widget.showCapacityPoints) ...[
+        _SectionCard(
+          children: [
+            if (_currentHeartValue case final balance?)
+              CapacityBudgetIndicator(
+                produced: _creditedRecovery,
+                remaining: balance,
+              ),
+            if (_available == null) Text(_strings.capacityBudgetUnset),
           ],
-        ],
-      ),
-      const SizedBox(height: 12),
+        ),
+        const SizedBox(height: 12),
+      ],
       _SectionCard(
         children: [
           Align(
@@ -756,19 +699,13 @@ class _TodayState extends State<_Today> {
     ]);
   }
 
-  Widget _budgetStatus() => Text(
-    _available == null
-        ? _strings.pointsSpent(_spent)
-        : _strings.pointsStatus(_spent, _remaining),
-  );
-
   void _openTask(String description, Activity? activity) => setState(() {
     final planKey =
         _selfCareOptions[description]?.key ?? 'activity:${activity!.id}';
-    _task = (description: description, activity: activity, planKey: planKey);
+    _task = (description: description, planKey: planKey);
     _progress = _database.readActionProgress(planKey);
     _showPhaseSpending = false;
-    _taskPoints = _remaining == 0 ? 0 : null;
+    _taskTarget = null;
   });
 
   List<({String title, String? hint, IconData icon})> _steps(
@@ -810,7 +747,7 @@ class _TodayState extends State<_Today> {
       if (mounted && _task == task) {
         setState(() {
           _progress = Future.value(progress);
-          _taskPoints = _remaining == 0 ? 0 : null;
+          _taskTarget = null;
         });
       }
     });
@@ -895,12 +832,11 @@ class _TodayState extends State<_Today> {
     ActionProgress progress,
   ) {
     final stage = _steps(description, progress)[progress.step];
-    final points = _taskPoints;
+    final target = _taskTarget;
     final colors = Theme.of(context).colorScheme;
-    final canLog =
-        !_busy && _available != null && points != null && points <= _remaining;
+    final canLog = !_busy && _available != null && target != null;
     return _page([
-      CapacityHeart(capacity: _available),
+      CapacityHeart(capacity: _currentHeartValue),
       const SizedBox(height: 8),
       Row(
         mainAxisSize: MainAxisSize.min,
@@ -922,11 +858,7 @@ class _TodayState extends State<_Today> {
       if (_showPhaseSpending)
         _SectionCard(
           children: [
-            Icon(Icons.battery_charging_full_outlined, color: colors.primary),
-            const SizedBox(height: 4),
             Text(stage.title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            _budgetStatus(),
             const SizedBox(height: 8),
             if (_available == null)
               Text(_strings.setCapacityForTask)
@@ -937,25 +869,21 @@ class _TodayState extends State<_Today> {
                     : _strings.stageEffortQuestion,
               ),
               const SizedBox(height: 8),
-              Text(
-                points == null
-                    ? _strings.capacityUnset
-                    : _strings.taskPointCount(points),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
               CapacityPointSlider(
-                value: points ?? 0,
-                maximum: _remaining,
+                value: target,
+                maximum: maxCapacityPoints,
+                baseline: _taskStart,
+                absoluteScale: true,
                 label: _strings.taskPointsLabel,
-                isCost: true,
+                showPoints: widget.showCapacityPoints,
                 onChanged: _busy
                     ? null
-                    : (value) => setState(() => _taskPoints = value),
+                    : (value) => setState(() => _taskTarget = value),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: canLog
-                    ? () => _completeStep(progress, stage.title, points: points)
+                    ? () => _completeStep(progress, stage.title, target: target)
                     : null,
                 icon: const Icon(Icons.save_outlined),
                 label: Text(
@@ -1027,7 +955,8 @@ class _TodayState extends State<_Today> {
                   onPressed: _busy
                       ? null
                       : () => setState(() {
-                          _taskPoints = _remaining == 0 ? 0 : null;
+                          _taskStart = _remaining;
+                          _taskTarget = null;
                           _showPhaseSpending = true;
                         }),
                   icon: const Icon(Icons.check),
@@ -1048,16 +977,19 @@ class _TodayState extends State<_Today> {
   Future<void> _completeStep(
     ActionProgress progress,
     String phaseTitle, {
-    int? points,
+    int? target,
   }) async {
     final task = _task;
     if (task == null) return;
-    if (points != null && _day != _todayKey()) {
-      setState(() => _loaded = _load());
+    final day = _todayKey();
+    if (target != null && _day != day) {
+      setState(() {
+        _showPhaseSpending = false;
+        _loaded = _load();
+      });
       return;
     }
 
-    final day = _day;
     final next = progress.isFinal
         ? null
         : ActionProgress(
@@ -1067,21 +999,20 @@ class _TodayState extends State<_Today> {
     final entry = progress.isFinal
         ? task.description
         : _strings.stageSpendingEntry(task.description, phaseTitle);
-    var completed = false;
     await _change(() async {
       await _database.transaction(() async {
-        if (points != null) {
-          await _database.spendPoints(
+        if (target != null) {
+          await _database.recordStepCapacity(
             day: day,
             description: entry,
-            points: points,
+            startingCapacity: _taskStart,
+            targetCapacity: target,
           );
         }
         if (next != null) {
           await _database.saveActionProgress(task.planKey, next);
         }
       });
-      completed = true;
       if (mounted && _task == task) {
         setState(() {
           _showPhaseSpending = false;
@@ -1093,18 +1024,6 @@ class _TodayState extends State<_Today> {
         });
       }
     });
-
-    final activity = task.activity;
-    if (completed &&
-        points != null &&
-        progress.isFinal &&
-        mounted &&
-        _showActions &&
-        _task == null &&
-        activity != null &&
-        _day == day) {
-      await _reflect(activity);
-    }
   }
 
   void _back() => setState(() {
@@ -1183,18 +1102,28 @@ class _TodayState extends State<_Today> {
                     () => _database.saveDarkMode(widget.darkMode != true),
                   ),
           ),
-          if (!_showActions)
+          if (_task == null)
             PopupMenuButton<Future<void> Function()>(
               enabled: !_busy,
               onSelected: (action) => unawaited(action()),
               itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: _erase,
-                  child: _MenuLabel(
-                    label: _strings.eraseLocalData,
-                    icon: Icons.delete_outline,
+                CheckedPopupMenuItem(
+                  checked: widget.showCapacityPoints,
+                  value: () => _change(
+                    () => _database.saveCapacityVisibility(
+                      !widget.showCapacityPoints,
+                    ),
                   ),
+                  child: Text(_strings.showCapacityPoints),
                 ),
+                if (!_showActions)
+                  PopupMenuItem(
+                    value: _erase,
+                    child: _MenuLabel(
+                      label: _strings.eraseLocalData,
+                      icon: Icons.delete_outline,
+                    ),
+                  ),
               ],
             ),
         ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'capacity_points.dart';
 import 'l10n/app_localizations.dart';
 
 const _capacityColors = [
@@ -29,9 +30,15 @@ Color _capacityColor(int value) {
 }
 
 class CapacitySlider extends StatefulWidget {
-  const CapacitySlider({super.key, required this.capacity, this.onChanged});
+  const CapacitySlider({
+    super.key,
+    required this.capacity,
+    this.onChanged,
+    this.showPoints = false,
+  });
 
   final int? capacity;
+  final bool showPoints;
   final ValueChanged<int?>? onChanged;
 
   @override
@@ -98,35 +105,21 @@ class _CapacitySliderState extends State<CapacitySlider> {
             padding: const EdgeInsets.all(12),
             child: Column(
               children: [
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 12,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.battery_charging_full_outlined,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(child: Text(strings.capacityOptional)),
-                      ],
-                    ),
-                    Text(
-                      capacity == null
-                          ? strings.capacityUnset
-                          : strings.capacityValue(capacity, 100),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                    const Icon(Icons.battery_charging_full_outlined, size: 18),
+                    const SizedBox(width: 4),
+                    Flexible(child: Text(strings.capacityOptional)),
                   ],
                 ),
                 CapacityPointSlider(
                   value: capacity ?? 25,
                   maximum: 100,
                   label: strings.dailyCapacity,
+                  showHeart: false,
+                  baseline: widget.capacity,
+                  showPoints: widget.showPoints,
                   onChanged: onChanged == null
                       ? null
                       : (value) => setState(() => _draft = value),
@@ -165,9 +158,10 @@ class _CapacitySliderState extends State<CapacitySlider> {
 }
 
 class CapacityHeart extends StatefulWidget {
-  const CapacityHeart({super.key, required this.capacity});
+  const CapacityHeart({super.key, required this.capacity, this.size = 72});
 
   final int? capacity;
+  final double size;
 
   @override
   State<CapacityHeart> createState() => _CapacityHeartState();
@@ -180,10 +174,10 @@ class _CapacityHeartState extends State<CapacityHeart>
     duration: const Duration(milliseconds: 1200),
   );
   late final _scale = TweenSequence<double>([
-    TweenSequenceItem(tween: _beatScale(1.0, 1.11), weight: 10),
-    TweenSequenceItem(tween: _beatScale(1.11, 1.0), weight: 10),
-    TweenSequenceItem(tween: _beatScale(1.0, 1.06), weight: 15),
-    TweenSequenceItem(tween: _beatScale(1.06, 1.0), weight: 12),
+    TweenSequenceItem(tween: _beatScale(1.0, 1.06), weight: 10),
+    TweenSequenceItem(tween: _beatScale(1.06, 1.0), weight: 10),
+    TweenSequenceItem(tween: _beatScale(1.0, 1.03), weight: 15),
+    TweenSequenceItem(tween: _beatScale(1.03, 1.0), weight: 12),
     TweenSequenceItem(tween: ConstantTween(1.0), weight: 53),
   ]).animate(_pulse);
 
@@ -233,7 +227,7 @@ class _CapacityHeartState extends State<CapacityHeart>
     final heartColor = value == null ? outline : _capacityColor(value);
     final icon = Icon(
       value == null ? Icons.favorite_border : Icons.favorite,
-      size: 72,
+      size: widget.size,
       color: heartColor,
     );
     final heart = value == null
@@ -245,8 +239,8 @@ class _CapacityHeartState extends State<CapacityHeart>
             ],
           );
     return Container(
-      width: 96,
-      height: 96,
+      width: widget.size + 24,
+      height: widget.size + 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -325,27 +319,56 @@ class CapacityPointSlider extends StatelessWidget {
     required this.maximum,
     required this.label,
     required this.onChanged,
-    this.isCost = false,
+    this.baseline,
+    this.showHeart = true,
+    this.showPoints = false,
+    this.absoluteScale = false,
   });
 
-  final int value;
+  final int? value;
   final int maximum;
   final String label;
   final ValueChanged<int>? onChanged;
-  final bool isCost;
+  final int? baseline;
+  final bool showHeart;
+  final bool showPoints;
+  final bool absoluteScale;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final material = MaterialLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final change = maximum == 0 ? null : onChanged;
+    final start = baseline;
+    final selected = value ?? start ?? 0;
+    final delta = selected - (start ?? 0);
+    final material = MaterialLocalizations.of(context);
+    final signed = delta == 0
+        ? '0'
+        : '${delta < 0 ? '−' : '+'}${material.formatDecimal(delta.abs())}';
+    final heartCapacity = absoluteScale
+        ? selected
+        : start == null
+        ? value
+        : delta < 0
+        ? (50 * selected / start).round()
+        : delta > 0
+        ? 50 + (50 * delta / (maximum - start)).round()
+        : 50;
     return Column(
       children: [
+        if (showHeart) CapacityHeart(capacity: heartCapacity, size: 48),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 6,
-            trackShape: _CapacityTrack(isCost: isCost),
+            trackShape: _CapacityTrack(
+              baseline: start,
+              maximum: maximum,
+              relativeColors: showHeart,
+              markerColor: colors.onSurface,
+              absoluteScale: absoluteScale,
+              direction: Directionality.of(context),
+            ),
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
             thumbColor: colors.onSurface,
             disabledThumbColor: colors.onSurfaceVariant,
@@ -358,12 +381,12 @@ class CapacityPointSlider extends StatelessWidget {
           child: Semantics(
             label: label,
             child: Slider(
-              value: value.toDouble(),
+              value: selected.toDouble(),
               max: maximum.toDouble(),
               divisions: maximum == 0 ? null : maximum,
-              semanticFormatterCallback: (value) => isCost || maximum != 100
-                  ? strings.taskPointCount(value.round())
-                  : strings.capacitySpokenValue(value.round()),
+              semanticFormatterCallback: (value) => start == null
+                  ? strings.capacitySpokenValue(value.round())
+                  : strings.capacityChangeSpoken(value.round(), start),
               onChanged: change == null
                   ? null
                   : (value) => change(value.round()),
@@ -373,16 +396,50 @@ class CapacityPointSlider extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        if (absoluteScale && showPoints)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(material.formatDecimal(0)),
+                Text(material.formatDecimal(maxCapacityPoints)),
+              ],
+            ),
+          ),
+        if (start != null || showPoints)
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
             children: [
-              Text(material.formatDecimal(0)),
-              Text(material.formatDecimal(maximum)),
+              if (start != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(width: 2, height: 13, color: colors.onSurface),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        showPoints
+                            ? strings.capacityStartValue(start)
+                            : strings.capacityStartMarker,
+                      ),
+                    ),
+                  ],
+                ),
+              if (showPoints)
+                Text(
+                  absoluteScale
+                      ? strings.capacitySelectedValue(selected)
+                      : start == null
+                      ? material.formatDecimal(selected)
+                      : signed,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
             ],
           ),
-        ),
       ],
     );
   }
@@ -391,12 +448,12 @@ class CapacityPointSlider extends StatelessWidget {
 class CapacityBudgetIndicator extends StatefulWidget {
   const CapacityBudgetIndicator({
     super.key,
-    required this.capacity,
-    required this.spent,
+    required this.remaining,
+    this.produced = 0,
   });
 
-  final int capacity;
-  final int spent;
+  final int remaining;
+  final int produced;
 
   @override
   State<CapacityBudgetIndicator> createState() =>
@@ -437,17 +494,18 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
 
   @override
   Widget build(BuildContext context) {
-    final capacity = widget.capacity;
-    final spent = widget.spent;
+    final remaining = widget.remaining;
+    final produced = widget.produced;
+    const maximum = maxCapacityPoints;
     final strings = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     const markSize = 14.0;
-    final capMark = Icon(Icons.circle, size: markSize, color: colors.onSurface);
-    final spentMark = Icon(
-      Icons.diamond,
+    const producedMark = Icon(Icons.add_circle_outline, size: markSize);
+    final balanceMark = Icon(
+      Icons.circle,
       size: markSize,
-      color: colors.tertiary,
+      color: colors.onSurface,
     );
     return Column(
       children: [
@@ -456,13 +514,14 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
           spacing: 16,
           runSpacing: 4,
           children: [
-            _legendEntry(capMark, strings.capacityCap(capacity)),
-            _legendEntry(spentMark, strings.capacitySpent(spent)),
+            _legendEntry(balanceMark, strings.remainingPoints(remaining)),
+            if (produced > 0)
+              _legendEntry(producedMark, strings.capacityProduced(produced)),
           ],
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 36,
+          height: 22,
           child: Stack(
             children: [
               const PositionedDirectional(
@@ -478,12 +537,11 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
                 ),
               ),
               Align(
-                alignment: AlignmentDirectional(capacity / 50 - 1, -1),
-                child: _sweepingMark(capMark, const Interval(0, .78)),
-              ),
-              Align(
-                alignment: AlignmentDirectional(spent / 50 - 1, 1),
-                child: _sweepingMark(spentMark, const Interval(.22, 1)),
+                alignment: AlignmentDirectional(
+                  2 * remaining / maximum - 1,
+                  -1,
+                ),
+                child: _sweepingMark(balanceMark),
               ),
             ],
           ),
@@ -494,32 +552,19 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(material.formatDecimal(0)),
-              Text(material.formatDecimal(100)),
+              Text(material.formatDecimal(maximum)),
             ],
           ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.battery_4_bar_outlined, size: 18),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                strings.remainingPoints((capacity - spent).clamp(0, 100)),
-              ),
-            ),
-          ],
         ),
       ],
     );
   }
 
-  Widget _sweepingMark(Icon marker, Interval phase) => AnimatedBuilder(
+  Widget _sweepingMark(Icon marker) => AnimatedBuilder(
     animation: _sweep,
     child: marker,
     builder: (context, child) {
-      final progress = phase.transform(_sweep.value);
+      final progress = _sweep.value;
       if (progress == 0 || progress == 1) return child!;
       final center = -3 + 6 * progress;
       return ShaderMask(
@@ -550,9 +595,44 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
 }
 
 class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
-  const _CapacityTrack({required this.isCost});
+  const _CapacityTrack({
+    required this.baseline,
+    required this.maximum,
+    required this.relativeColors,
+    required this.markerColor,
+    required this.absoluteScale,
+    required this.direction,
+  });
 
-  final bool isCost;
+  final int? baseline;
+  final int maximum;
+  final bool relativeColors;
+  final Color markerColor;
+  final bool absoluteScale;
+  final TextDirection direction;
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    final full = super.getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    if (!absoluteScale) return full;
+    final width = full.width * maximum / maxCapacityPoints;
+    final left = direction == TextDirection.ltr
+        ? full.left
+        : full.right - width;
+    return Rect.fromLTWH(left, full.top, width, full.height);
+  }
 
   @override
   void paint(
@@ -567,23 +647,84 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
     bool isDiscrete = false,
     required TextDirection textDirection,
   }) {
-    final rect = getPreferredRect(
+    final full = super.getPreferredRect(
       parentBox: parentBox,
       offset: offset,
       sliderTheme: sliderTheme,
       isEnabled: isEnabled,
       isDiscrete: isDiscrete,
     );
-    const costGradient = LinearGradient(
-      begin: AlignmentDirectional.centerEnd,
-      end: AlignmentDirectional.centerStart,
-      colors: _capacityColors,
+    final active = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
     );
-    final gradient = isCost ? costGradient : _capacityGradient;
-    context.canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)),
-      Paint()
-        ..shader = gradient.createShader(rect, textDirection: textDirection),
+    final start = baseline;
+    final fraction = maximum == 0 ? 0.0 : (start ?? 0) / maximum;
+    final gradient = absoluteScale || start == null || !relativeColors
+        ? _capacityGradient
+        : _relativeGradient(fraction);
+    final shader = gradient.createShader(
+      absoluteScale ? full : active,
+      textDirection: textDirection,
+    );
+    final radius = Radius.circular(full.height / 2);
+    if (absoluteScale) {
+      context.canvas.drawRRect(
+        RRect.fromRectAndRadius(full, radius),
+        Paint()
+          ..shader = shader
+          ..color = const Color(0x55ffffff),
+      );
+    }
+    if (active.width > 0) {
+      context.canvas.drawRRect(
+        RRect.fromRectAndRadius(active, radius),
+        Paint()..shader = shader,
+      );
+    }
+    if (start != null) {
+      final visualFraction = textDirection == TextDirection.ltr
+          ? fraction
+          : 1 - fraction;
+      final x = active.left + active.width * visualFraction;
+      context.canvas.drawLine(
+        Offset(x, full.top - 10),
+        Offset(x, full.bottom + 10),
+        Paint()
+          ..color = markerColor
+          ..strokeWidth = 2,
+      );
+    }
+  }
+
+  LinearGradient _relativeGradient(double fraction) {
+    final neutral = _capacityColor(50);
+    final lower = _capacityColors.take(3);
+    final upper = _capacityColors.skip(3);
+    final (colors, stops) = switch (fraction) {
+      0 => ([neutral, ...upper], [0.0, .2, .6, 1.0]),
+      1 => ([...lower, neutral], [0.0, .4, .8, 1.0]),
+      _ => (
+        [...lower, neutral, ...upper],
+        [
+          0.0,
+          .4 * fraction,
+          .8 * fraction,
+          fraction,
+          fraction + .2 * (1 - fraction),
+          fraction + .6 * (1 - fraction),
+          1.0,
+        ],
+      ),
+    };
+    return LinearGradient(
+      begin: AlignmentDirectional.centerStart,
+      end: AlignmentDirectional.centerEnd,
+      colors: colors,
+      stops: stops,
     );
   }
 }

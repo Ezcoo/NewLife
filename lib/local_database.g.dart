@@ -770,6 +770,17 @@ class $DailyChoicesTable extends DailyChoices
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _balanceMeta = const VerificationMeta(
+    'balance',
+  );
+  @override
+  late final GeneratedColumn<int> balance = GeneratedColumn<int>(
+    'balance',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _quietMeta = const VerificationMeta('quiet');
   @override
   late final GeneratedColumn<bool> quiet = GeneratedColumn<bool>(
@@ -784,7 +795,7 @@ class $DailyChoicesTable extends DailyChoices
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [day, capacity, quiet];
+  List<GeneratedColumn> get $columns => [day, capacity, balance, quiet];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -811,6 +822,12 @@ class $DailyChoicesTable extends DailyChoices
         capacity.isAcceptableOrUnknown(data['capacity']!, _capacityMeta),
       );
     }
+    if (data.containsKey('balance')) {
+      context.handle(
+        _balanceMeta,
+        balance.isAcceptableOrUnknown(data['balance']!, _balanceMeta),
+      );
+    }
     if (data.containsKey('quiet')) {
       context.handle(
         _quietMeta,
@@ -834,6 +851,10 @@ class $DailyChoicesTable extends DailyChoices
         DriftSqlType.int,
         data['${effectivePrefix}capacity'],
       ),
+      balance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}balance'],
+      ),
       quiet: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}quiet'],
@@ -850,14 +871,23 @@ class $DailyChoicesTable extends DailyChoices
 class DailyChoice extends DataClass implements Insertable<DailyChoice> {
   final String day;
   final int? capacity;
+  final int? balance;
   final bool quiet;
-  const DailyChoice({required this.day, this.capacity, required this.quiet});
+  const DailyChoice({
+    required this.day,
+    this.capacity,
+    this.balance,
+    required this.quiet,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['day'] = Variable<String>(day);
     if (!nullToAbsent || capacity != null) {
       map['capacity'] = Variable<int>(capacity);
+    }
+    if (!nullToAbsent || balance != null) {
+      map['balance'] = Variable<int>(balance);
     }
     map['quiet'] = Variable<bool>(quiet);
     return map;
@@ -869,6 +899,9 @@ class DailyChoice extends DataClass implements Insertable<DailyChoice> {
       capacity: capacity == null && nullToAbsent
           ? const Value.absent()
           : Value(capacity),
+      balance: balance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(balance),
       quiet: Value(quiet),
     );
   }
@@ -881,6 +914,7 @@ class DailyChoice extends DataClass implements Insertable<DailyChoice> {
     return DailyChoice(
       day: serializer.fromJson<String>(json['day']),
       capacity: serializer.fromJson<int?>(json['capacity']),
+      balance: serializer.fromJson<int?>(json['balance']),
       quiet: serializer.fromJson<bool>(json['quiet']),
     );
   }
@@ -890,6 +924,7 @@ class DailyChoice extends DataClass implements Insertable<DailyChoice> {
     return <String, dynamic>{
       'day': serializer.toJson<String>(day),
       'capacity': serializer.toJson<int?>(capacity),
+      'balance': serializer.toJson<int?>(balance),
       'quiet': serializer.toJson<bool>(quiet),
     };
   }
@@ -897,16 +932,19 @@ class DailyChoice extends DataClass implements Insertable<DailyChoice> {
   DailyChoice copyWith({
     String? day,
     Value<int?> capacity = const Value.absent(),
+    Value<int?> balance = const Value.absent(),
     bool? quiet,
   }) => DailyChoice(
     day: day ?? this.day,
     capacity: capacity.present ? capacity.value : this.capacity,
+    balance: balance.present ? balance.value : this.balance,
     quiet: quiet ?? this.quiet,
   );
   DailyChoice copyWithCompanion(DailyChoicesCompanion data) {
     return DailyChoice(
       day: data.day.present ? data.day.value : this.day,
       capacity: data.capacity.present ? data.capacity.value : this.capacity,
+      balance: data.balance.present ? data.balance.value : this.balance,
       quiet: data.quiet.present ? data.quiet.value : this.quiet,
     );
   }
@@ -916,48 +954,55 @@ class DailyChoice extends DataClass implements Insertable<DailyChoice> {
     return (StringBuffer('DailyChoice(')
           ..write('day: $day, ')
           ..write('capacity: $capacity, ')
+          ..write('balance: $balance, ')
           ..write('quiet: $quiet')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(day, capacity, quiet);
+  int get hashCode => Object.hash(day, capacity, balance, quiet);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is DailyChoice &&
           other.day == this.day &&
           other.capacity == this.capacity &&
+          other.balance == this.balance &&
           other.quiet == this.quiet);
 }
 
 class DailyChoicesCompanion extends UpdateCompanion<DailyChoice> {
   final Value<String> day;
   final Value<int?> capacity;
+  final Value<int?> balance;
   final Value<bool> quiet;
   final Value<int> rowid;
   const DailyChoicesCompanion({
     this.day = const Value.absent(),
     this.capacity = const Value.absent(),
+    this.balance = const Value.absent(),
     this.quiet = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DailyChoicesCompanion.insert({
     required String day,
     this.capacity = const Value.absent(),
+    this.balance = const Value.absent(),
     this.quiet = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : day = Value(day);
   static Insertable<DailyChoice> custom({
     Expression<String>? day,
     Expression<int>? capacity,
+    Expression<int>? balance,
     Expression<bool>? quiet,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (day != null) 'day': day,
       if (capacity != null) 'capacity': capacity,
+      if (balance != null) 'balance': balance,
       if (quiet != null) 'quiet': quiet,
       if (rowid != null) 'rowid': rowid,
     });
@@ -966,12 +1011,14 @@ class DailyChoicesCompanion extends UpdateCompanion<DailyChoice> {
   DailyChoicesCompanion copyWith({
     Value<String>? day,
     Value<int?>? capacity,
+    Value<int?>? balance,
     Value<bool>? quiet,
     Value<int>? rowid,
   }) {
     return DailyChoicesCompanion(
       day: day ?? this.day,
       capacity: capacity ?? this.capacity,
+      balance: balance ?? this.balance,
       quiet: quiet ?? this.quiet,
       rowid: rowid ?? this.rowid,
     );
@@ -985,6 +1032,9 @@ class DailyChoicesCompanion extends UpdateCompanion<DailyChoice> {
     }
     if (capacity.present) {
       map['capacity'] = Variable<int>(capacity.value);
+    }
+    if (balance.present) {
+      map['balance'] = Variable<int>(balance.value);
     }
     if (quiet.present) {
       map['quiet'] = Variable<bool>(quiet.value);
@@ -1000,6 +1050,7 @@ class DailyChoicesCompanion extends UpdateCompanion<DailyChoice> {
     return (StringBuffer('DailyChoicesCompanion(')
           ..write('day: $day, ')
           ..write('capacity: $capacity, ')
+          ..write('balance: $balance, ')
           ..write('quiet: $quiet, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1037,8 +1088,22 @@ class $AppearancePreferencesTable extends AppearancePreferences
       'CHECK ("dark_mode" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _showCapacityPointsMeta =
+      const VerificationMeta('showCapacityPoints');
   @override
-  List<GeneratedColumn> get $columns => [id, darkMode];
+  late final GeneratedColumn<bool> showCapacityPoints = GeneratedColumn<bool>(
+    'show_capacity_points',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_capacity_points" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, darkMode, showCapacityPoints];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1062,6 +1127,15 @@ class $AppearancePreferencesTable extends AppearancePreferences
     } else if (isInserting) {
       context.missing(_darkModeMeta);
     }
+    if (data.containsKey('show_capacity_points')) {
+      context.handle(
+        _showCapacityPointsMeta,
+        showCapacityPoints.isAcceptableOrUnknown(
+          data['show_capacity_points']!,
+          _showCapacityPointsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1079,6 +1153,10 @@ class $AppearancePreferencesTable extends AppearancePreferences
         DriftSqlType.bool,
         data['${effectivePrefix}dark_mode'],
       )!,
+      showCapacityPoints: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_capacity_points'],
+      )!,
     );
   }
 
@@ -1092,12 +1170,18 @@ class AppearancePreference extends DataClass
     implements Insertable<AppearancePreference> {
   final int id;
   final bool darkMode;
-  const AppearancePreference({required this.id, required this.darkMode});
+  final bool showCapacityPoints;
+  const AppearancePreference({
+    required this.id,
+    required this.darkMode,
+    required this.showCapacityPoints,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['dark_mode'] = Variable<bool>(darkMode);
+    map['show_capacity_points'] = Variable<bool>(showCapacityPoints);
     return map;
   }
 
@@ -1105,6 +1189,7 @@ class AppearancePreference extends DataClass
     return AppearancePreferencesCompanion(
       id: Value(id),
       darkMode: Value(darkMode),
+      showCapacityPoints: Value(showCapacityPoints),
     );
   }
 
@@ -1116,6 +1201,7 @@ class AppearancePreference extends DataClass
     return AppearancePreference(
       id: serializer.fromJson<int>(json['id']),
       darkMode: serializer.fromJson<bool>(json['darkMode']),
+      showCapacityPoints: serializer.fromJson<bool>(json['showCapacityPoints']),
     );
   }
   @override
@@ -1124,18 +1210,26 @@ class AppearancePreference extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'darkMode': serializer.toJson<bool>(darkMode),
+      'showCapacityPoints': serializer.toJson<bool>(showCapacityPoints),
     };
   }
 
-  AppearancePreference copyWith({int? id, bool? darkMode}) =>
-      AppearancePreference(
-        id: id ?? this.id,
-        darkMode: darkMode ?? this.darkMode,
-      );
+  AppearancePreference copyWith({
+    int? id,
+    bool? darkMode,
+    bool? showCapacityPoints,
+  }) => AppearancePreference(
+    id: id ?? this.id,
+    darkMode: darkMode ?? this.darkMode,
+    showCapacityPoints: showCapacityPoints ?? this.showCapacityPoints,
+  );
   AppearancePreference copyWithCompanion(AppearancePreferencesCompanion data) {
     return AppearancePreference(
       id: data.id.present ? data.id.value : this.id,
       darkMode: data.darkMode.present ? data.darkMode.value : this.darkMode,
+      showCapacityPoints: data.showCapacityPoints.present
+          ? data.showCapacityPoints.value
+          : this.showCapacityPoints,
     );
   }
 
@@ -1143,50 +1237,60 @@ class AppearancePreference extends DataClass
   String toString() {
     return (StringBuffer('AppearancePreference(')
           ..write('id: $id, ')
-          ..write('darkMode: $darkMode')
+          ..write('darkMode: $darkMode, ')
+          ..write('showCapacityPoints: $showCapacityPoints')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, darkMode);
+  int get hashCode => Object.hash(id, darkMode, showCapacityPoints);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppearancePreference &&
           other.id == this.id &&
-          other.darkMode == this.darkMode);
+          other.darkMode == this.darkMode &&
+          other.showCapacityPoints == this.showCapacityPoints);
 }
 
 class AppearancePreferencesCompanion
     extends UpdateCompanion<AppearancePreference> {
   final Value<int> id;
   final Value<bool> darkMode;
+  final Value<bool> showCapacityPoints;
   const AppearancePreferencesCompanion({
     this.id = const Value.absent(),
     this.darkMode = const Value.absent(),
+    this.showCapacityPoints = const Value.absent(),
   });
   AppearancePreferencesCompanion.insert({
     this.id = const Value.absent(),
     required bool darkMode,
+    this.showCapacityPoints = const Value.absent(),
   }) : darkMode = Value(darkMode);
   static Insertable<AppearancePreference> custom({
     Expression<int>? id,
     Expression<bool>? darkMode,
+    Expression<bool>? showCapacityPoints,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (darkMode != null) 'dark_mode': darkMode,
+      if (showCapacityPoints != null)
+        'show_capacity_points': showCapacityPoints,
     });
   }
 
   AppearancePreferencesCompanion copyWith({
     Value<int>? id,
     Value<bool>? darkMode,
+    Value<bool>? showCapacityPoints,
   }) {
     return AppearancePreferencesCompanion(
       id: id ?? this.id,
       darkMode: darkMode ?? this.darkMode,
+      showCapacityPoints: showCapacityPoints ?? this.showCapacityPoints,
     );
   }
 
@@ -1199,6 +1303,9 @@ class AppearancePreferencesCompanion
     if (darkMode.present) {
       map['dark_mode'] = Variable<bool>(darkMode.value);
     }
+    if (showCapacityPoints.present) {
+      map['show_capacity_points'] = Variable<bool>(showCapacityPoints.value);
+    }
     return map;
   }
 
@@ -1206,7 +1313,8 @@ class AppearancePreferencesCompanion
   String toString() {
     return (StringBuffer('AppearancePreferencesCompanion(')
           ..write('id: $id, ')
-          ..write('darkMode: $darkMode')
+          ..write('darkMode: $darkMode, ')
+          ..write('showCapacityPoints: $showCapacityPoints')
           ..write(')'))
         .toString();
   }
@@ -1796,6 +1904,483 @@ class ActionPhasePlansCompanion extends UpdateCompanion<ActionPhasePlan> {
   }
 }
 
+class $ActionFollowUpsTable extends ActionFollowUps
+    with TableInfo<$ActionFollowUpsTable, ActionFollowUp> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActionFollowUpsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiresAtMillisMeta = const VerificationMeta(
+    'expiresAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> expiresAtMillis = GeneratedColumn<int>(
+    'expires_at_millis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pointsMeta = const VerificationMeta('points');
+  @override
+  late final GeneratedColumn<int> points = GeneratedColumn<int>(
+    'points',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ratingPercentMeta = const VerificationMeta(
+    'ratingPercent',
+  );
+  @override
+  late final GeneratedColumn<int> ratingPercent = GeneratedColumn<int>(
+    'rating_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reviewedCapacityMeta = const VerificationMeta(
+    'reviewedCapacity',
+  );
+  @override
+  late final GeneratedColumn<int> reviewedCapacity = GeneratedColumn<int>(
+    'reviewed_capacity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    day,
+    description,
+    expiresAtMillis,
+    points,
+    ratingPercent,
+    reviewedCapacity,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'action_follow_ups';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActionFollowUp> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('expires_at_millis')) {
+      context.handle(
+        _expiresAtMillisMeta,
+        expiresAtMillis.isAcceptableOrUnknown(
+          data['expires_at_millis']!,
+          _expiresAtMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expiresAtMillisMeta);
+    }
+    if (data.containsKey('points')) {
+      context.handle(
+        _pointsMeta,
+        points.isAcceptableOrUnknown(data['points']!, _pointsMeta),
+      );
+    }
+    if (data.containsKey('rating_percent')) {
+      context.handle(
+        _ratingPercentMeta,
+        ratingPercent.isAcceptableOrUnknown(
+          data['rating_percent']!,
+          _ratingPercentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reviewed_capacity')) {
+      context.handle(
+        _reviewedCapacityMeta,
+        reviewedCapacity.isAcceptableOrUnknown(
+          data['reviewed_capacity']!,
+          _reviewedCapacityMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ActionFollowUp map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActionFollowUp(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      expiresAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_at_millis'],
+      )!,
+      points: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}points'],
+      ),
+      ratingPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rating_percent'],
+      ),
+      reviewedCapacity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reviewed_capacity'],
+      ),
+    );
+  }
+
+  @override
+  $ActionFollowUpsTable createAlias(String alias) {
+    return $ActionFollowUpsTable(attachedDatabase, alias);
+  }
+}
+
+class ActionFollowUp extends DataClass implements Insertable<ActionFollowUp> {
+  final int id;
+  final String day;
+  final String description;
+  final int expiresAtMillis;
+  final int? points;
+  final int? ratingPercent;
+  final int? reviewedCapacity;
+  const ActionFollowUp({
+    required this.id,
+    required this.day,
+    required this.description,
+    required this.expiresAtMillis,
+    this.points,
+    this.ratingPercent,
+    this.reviewedCapacity,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['day'] = Variable<String>(day);
+    map['description'] = Variable<String>(description);
+    map['expires_at_millis'] = Variable<int>(expiresAtMillis);
+    if (!nullToAbsent || points != null) {
+      map['points'] = Variable<int>(points);
+    }
+    if (!nullToAbsent || ratingPercent != null) {
+      map['rating_percent'] = Variable<int>(ratingPercent);
+    }
+    if (!nullToAbsent || reviewedCapacity != null) {
+      map['reviewed_capacity'] = Variable<int>(reviewedCapacity);
+    }
+    return map;
+  }
+
+  ActionFollowUpsCompanion toCompanion(bool nullToAbsent) {
+    return ActionFollowUpsCompanion(
+      id: Value(id),
+      day: Value(day),
+      description: Value(description),
+      expiresAtMillis: Value(expiresAtMillis),
+      points: points == null && nullToAbsent
+          ? const Value.absent()
+          : Value(points),
+      ratingPercent: ratingPercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ratingPercent),
+      reviewedCapacity: reviewedCapacity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reviewedCapacity),
+    );
+  }
+
+  factory ActionFollowUp.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActionFollowUp(
+      id: serializer.fromJson<int>(json['id']),
+      day: serializer.fromJson<String>(json['day']),
+      description: serializer.fromJson<String>(json['description']),
+      expiresAtMillis: serializer.fromJson<int>(json['expiresAtMillis']),
+      points: serializer.fromJson<int?>(json['points']),
+      ratingPercent: serializer.fromJson<int?>(json['ratingPercent']),
+      reviewedCapacity: serializer.fromJson<int?>(json['reviewedCapacity']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'day': serializer.toJson<String>(day),
+      'description': serializer.toJson<String>(description),
+      'expiresAtMillis': serializer.toJson<int>(expiresAtMillis),
+      'points': serializer.toJson<int?>(points),
+      'ratingPercent': serializer.toJson<int?>(ratingPercent),
+      'reviewedCapacity': serializer.toJson<int?>(reviewedCapacity),
+    };
+  }
+
+  ActionFollowUp copyWith({
+    int? id,
+    String? day,
+    String? description,
+    int? expiresAtMillis,
+    Value<int?> points = const Value.absent(),
+    Value<int?> ratingPercent = const Value.absent(),
+    Value<int?> reviewedCapacity = const Value.absent(),
+  }) => ActionFollowUp(
+    id: id ?? this.id,
+    day: day ?? this.day,
+    description: description ?? this.description,
+    expiresAtMillis: expiresAtMillis ?? this.expiresAtMillis,
+    points: points.present ? points.value : this.points,
+    ratingPercent: ratingPercent.present
+        ? ratingPercent.value
+        : this.ratingPercent,
+    reviewedCapacity: reviewedCapacity.present
+        ? reviewedCapacity.value
+        : this.reviewedCapacity,
+  );
+  ActionFollowUp copyWithCompanion(ActionFollowUpsCompanion data) {
+    return ActionFollowUp(
+      id: data.id.present ? data.id.value : this.id,
+      day: data.day.present ? data.day.value : this.day,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      expiresAtMillis: data.expiresAtMillis.present
+          ? data.expiresAtMillis.value
+          : this.expiresAtMillis,
+      points: data.points.present ? data.points.value : this.points,
+      ratingPercent: data.ratingPercent.present
+          ? data.ratingPercent.value
+          : this.ratingPercent,
+      reviewedCapacity: data.reviewedCapacity.present
+          ? data.reviewedCapacity.value
+          : this.reviewedCapacity,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionFollowUp(')
+          ..write('id: $id, ')
+          ..write('day: $day, ')
+          ..write('description: $description, ')
+          ..write('expiresAtMillis: $expiresAtMillis, ')
+          ..write('points: $points, ')
+          ..write('ratingPercent: $ratingPercent, ')
+          ..write('reviewedCapacity: $reviewedCapacity')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    day,
+    description,
+    expiresAtMillis,
+    points,
+    ratingPercent,
+    reviewedCapacity,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActionFollowUp &&
+          other.id == this.id &&
+          other.day == this.day &&
+          other.description == this.description &&
+          other.expiresAtMillis == this.expiresAtMillis &&
+          other.points == this.points &&
+          other.ratingPercent == this.ratingPercent &&
+          other.reviewedCapacity == this.reviewedCapacity);
+}
+
+class ActionFollowUpsCompanion extends UpdateCompanion<ActionFollowUp> {
+  final Value<int> id;
+  final Value<String> day;
+  final Value<String> description;
+  final Value<int> expiresAtMillis;
+  final Value<int?> points;
+  final Value<int?> ratingPercent;
+  final Value<int?> reviewedCapacity;
+  const ActionFollowUpsCompanion({
+    this.id = const Value.absent(),
+    this.day = const Value.absent(),
+    this.description = const Value.absent(),
+    this.expiresAtMillis = const Value.absent(),
+    this.points = const Value.absent(),
+    this.ratingPercent = const Value.absent(),
+    this.reviewedCapacity = const Value.absent(),
+  });
+  ActionFollowUpsCompanion.insert({
+    this.id = const Value.absent(),
+    required String day,
+    required String description,
+    required int expiresAtMillis,
+    this.points = const Value.absent(),
+    this.ratingPercent = const Value.absent(),
+    this.reviewedCapacity = const Value.absent(),
+  }) : day = Value(day),
+       description = Value(description),
+       expiresAtMillis = Value(expiresAtMillis);
+  static Insertable<ActionFollowUp> custom({
+    Expression<int>? id,
+    Expression<String>? day,
+    Expression<String>? description,
+    Expression<int>? expiresAtMillis,
+    Expression<int>? points,
+    Expression<int>? ratingPercent,
+    Expression<int>? reviewedCapacity,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (day != null) 'day': day,
+      if (description != null) 'description': description,
+      if (expiresAtMillis != null) 'expires_at_millis': expiresAtMillis,
+      if (points != null) 'points': points,
+      if (ratingPercent != null) 'rating_percent': ratingPercent,
+      if (reviewedCapacity != null) 'reviewed_capacity': reviewedCapacity,
+    });
+  }
+
+  ActionFollowUpsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? day,
+    Value<String>? description,
+    Value<int>? expiresAtMillis,
+    Value<int?>? points,
+    Value<int?>? ratingPercent,
+    Value<int?>? reviewedCapacity,
+  }) {
+    return ActionFollowUpsCompanion(
+      id: id ?? this.id,
+      day: day ?? this.day,
+      description: description ?? this.description,
+      expiresAtMillis: expiresAtMillis ?? this.expiresAtMillis,
+      points: points ?? this.points,
+      ratingPercent: ratingPercent ?? this.ratingPercent,
+      reviewedCapacity: reviewedCapacity ?? this.reviewedCapacity,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (expiresAtMillis.present) {
+      map['expires_at_millis'] = Variable<int>(expiresAtMillis.value);
+    }
+    if (points.present) {
+      map['points'] = Variable<int>(points.value);
+    }
+    if (ratingPercent.present) {
+      map['rating_percent'] = Variable<int>(ratingPercent.value);
+    }
+    if (reviewedCapacity.present) {
+      map['reviewed_capacity'] = Variable<int>(reviewedCapacity.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionFollowUpsCompanion(')
+          ..write('id: $id, ')
+          ..write('day: $day, ')
+          ..write('description: $description, ')
+          ..write('expiresAtMillis: $expiresAtMillis, ')
+          ..write('points: $points, ')
+          ..write('ratingPercent: $ratingPercent, ')
+          ..write('reviewedCapacity: $reviewedCapacity')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -1810,6 +2395,9 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $ActionPhasePlansTable actionPhasePlans = $ActionPhasePlansTable(
     this,
   );
+  late final $ActionFollowUpsTable actionFollowUps = $ActionFollowUpsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1821,6 +2409,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     appearancePreferences,
     spendingEntries,
     actionPhasePlans,
+    actionFollowUps,
   ];
 }
 
@@ -2439,6 +3028,7 @@ typedef $$DailyChoicesTableCreateCompanionBuilder =
     DailyChoicesCompanion Function({
       required String day,
       Value<int?> capacity,
+      Value<int?> balance,
       Value<bool> quiet,
       Value<int> rowid,
     });
@@ -2446,6 +3036,7 @@ typedef $$DailyChoicesTableUpdateCompanionBuilder =
     DailyChoicesCompanion Function({
       Value<String> day,
       Value<int?> capacity,
+      Value<int?> balance,
       Value<bool> quiet,
       Value<int> rowid,
     });
@@ -2466,6 +3057,11 @@ class $$DailyChoicesTableFilterComposer
 
   ColumnFilters<int> get capacity => $composableBuilder(
     column: $table.capacity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get balance => $composableBuilder(
+    column: $table.balance,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2494,6 +3090,11 @@ class $$DailyChoicesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get balance => $composableBuilder(
+    column: $table.balance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get quiet => $composableBuilder(
     column: $table.quiet,
     builder: (column) => ColumnOrderings(column),
@@ -2514,6 +3115,9 @@ class $$DailyChoicesTableAnnotationComposer
 
   GeneratedColumn<int> get capacity =>
       $composableBuilder(column: $table.capacity, builder: (column) => column);
+
+  GeneratedColumn<int> get balance =>
+      $composableBuilder(column: $table.balance, builder: (column) => column);
 
   GeneratedColumn<bool> get quiet =>
       $composableBuilder(column: $table.quiet, builder: (column) => column);
@@ -2552,11 +3156,13 @@ class $$DailyChoicesTableTableManager
               ({
                 Value<String> day = const Value.absent(),
                 Value<int?> capacity = const Value.absent(),
+                Value<int?> balance = const Value.absent(),
                 Value<bool> quiet = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyChoicesCompanion(
                 day: day,
                 capacity: capacity,
+                balance: balance,
                 quiet: quiet,
                 rowid: rowid,
               ),
@@ -2564,11 +3170,13 @@ class $$DailyChoicesTableTableManager
               ({
                 required String day,
                 Value<int?> capacity = const Value.absent(),
+                Value<int?> balance = const Value.absent(),
                 Value<bool> quiet = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyChoicesCompanion.insert(
                 day: day,
                 capacity: capacity,
+                balance: balance,
                 quiet: quiet,
                 rowid: rowid,
               ),
@@ -2610,11 +3218,13 @@ typedef $$AppearancePreferencesTableCreateCompanionBuilder =
     AppearancePreferencesCompanion Function({
       Value<int> id,
       required bool darkMode,
+      Value<bool> showCapacityPoints,
     });
 typedef $$AppearancePreferencesTableUpdateCompanionBuilder =
     AppearancePreferencesCompanion Function({
       Value<int> id,
       Value<bool> darkMode,
+      Value<bool> showCapacityPoints,
     });
 
 class $$AppearancePreferencesTableFilterComposer
@@ -2633,6 +3243,11 @@ class $$AppearancePreferencesTableFilterComposer
 
   ColumnFilters<bool> get darkMode => $composableBuilder(
     column: $table.darkMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showCapacityPoints => $composableBuilder(
+    column: $table.showCapacityPoints,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2655,6 +3270,11 @@ class $$AppearancePreferencesTableOrderingComposer
     column: $table.darkMode,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get showCapacityPoints => $composableBuilder(
+    column: $table.showCapacityPoints,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppearancePreferencesTableAnnotationComposer
@@ -2671,6 +3291,11 @@ class $$AppearancePreferencesTableAnnotationComposer
 
   GeneratedColumn<bool> get darkMode =>
       $composableBuilder(column: $table.darkMode, builder: (column) => column);
+
+  GeneratedColumn<bool> get showCapacityPoints => $composableBuilder(
+    column: $table.showCapacityPoints,
+    builder: (column) => column,
+  );
 }
 
 class $$AppearancePreferencesTableTableManager
@@ -2717,17 +3342,25 @@ class $$AppearancePreferencesTableTableManager
                 $db: db,
                 $table: table,
               ),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<bool> darkMode = const Value.absent(),
-          }) => AppearancePreferencesCompanion(id: id, darkMode: darkMode),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<bool> darkMode = const Value.absent(),
+                Value<bool> showCapacityPoints = const Value.absent(),
+              }) => AppearancePreferencesCompanion(
+                id: id,
+                darkMode: darkMode,
+                showCapacityPoints: showCapacityPoints,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required bool darkMode,
+                Value<bool> showCapacityPoints = const Value.absent(),
               }) => AppearancePreferencesCompanion.insert(
                 id: id,
                 darkMode: darkMode,
+                showCapacityPoints: showCapacityPoints,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3147,6 +3780,261 @@ typedef $$ActionPhasePlansTableProcessedTableManager =
       ActionPhasePlan,
       PrefetchHooks Function()
     >;
+typedef $$ActionFollowUpsTableCreateCompanionBuilder =
+    ActionFollowUpsCompanion Function({
+      Value<int> id,
+      required String day,
+      required String description,
+      required int expiresAtMillis,
+      Value<int?> points,
+      Value<int?> ratingPercent,
+      Value<int?> reviewedCapacity,
+    });
+typedef $$ActionFollowUpsTableUpdateCompanionBuilder =
+    ActionFollowUpsCompanion Function({
+      Value<int> id,
+      Value<String> day,
+      Value<String> description,
+      Value<int> expiresAtMillis,
+      Value<int?> points,
+      Value<int?> ratingPercent,
+      Value<int?> reviewedCapacity,
+    });
+
+class $$ActionFollowUpsTableFilterComposer
+    extends Composer<_$LocalDatabase, $ActionFollowUpsTable> {
+  $$ActionFollowUpsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ratingPercent => $composableBuilder(
+    column: $table.ratingPercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reviewedCapacity => $composableBuilder(
+    column: $table.reviewedCapacity,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActionFollowUpsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ActionFollowUpsTable> {
+  $$ActionFollowUpsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ratingPercent => $composableBuilder(
+    column: $table.ratingPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reviewedCapacity => $composableBuilder(
+    column: $table.reviewedCapacity,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActionFollowUpsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ActionFollowUpsTable> {
+  $$ActionFollowUpsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get expiresAtMillis => $composableBuilder(
+    column: $table.expiresAtMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get points =>
+      $composableBuilder(column: $table.points, builder: (column) => column);
+
+  GeneratedColumn<int> get ratingPercent => $composableBuilder(
+    column: $table.ratingPercent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reviewedCapacity => $composableBuilder(
+    column: $table.reviewedCapacity,
+    builder: (column) => column,
+  );
+}
+
+class $$ActionFollowUpsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ActionFollowUpsTable,
+          ActionFollowUp,
+          $$ActionFollowUpsTableFilterComposer,
+          $$ActionFollowUpsTableOrderingComposer,
+          $$ActionFollowUpsTableAnnotationComposer,
+          $$ActionFollowUpsTableCreateCompanionBuilder,
+          $$ActionFollowUpsTableUpdateCompanionBuilder,
+          (
+            ActionFollowUp,
+            BaseReferences<
+              _$LocalDatabase,
+              $ActionFollowUpsTable,
+              ActionFollowUp
+            >,
+          ),
+          ActionFollowUp,
+          PrefetchHooks Function()
+        > {
+  $$ActionFollowUpsTableTableManager(
+    _$LocalDatabase db,
+    $ActionFollowUpsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActionFollowUpsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActionFollowUpsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActionFollowUpsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<int> expiresAtMillis = const Value.absent(),
+                Value<int?> points = const Value.absent(),
+                Value<int?> ratingPercent = const Value.absent(),
+                Value<int?> reviewedCapacity = const Value.absent(),
+              }) => ActionFollowUpsCompanion(
+                id: id,
+                day: day,
+                description: description,
+                expiresAtMillis: expiresAtMillis,
+                points: points,
+                ratingPercent: ratingPercent,
+                reviewedCapacity: reviewedCapacity,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String day,
+                required String description,
+                required int expiresAtMillis,
+                Value<int?> points = const Value.absent(),
+                Value<int?> ratingPercent = const Value.absent(),
+                Value<int?> reviewedCapacity = const Value.absent(),
+              }) => ActionFollowUpsCompanion.insert(
+                id: id,
+                day: day,
+                description: description,
+                expiresAtMillis: expiresAtMillis,
+                points: points,
+                ratingPercent: ratingPercent,
+                reviewedCapacity: reviewedCapacity,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActionFollowUpsTable, ActionFollowUp>(table),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $ActionFollowUpsTable,
+                    ActionFollowUp
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActionFollowUpsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ActionFollowUpsTable,
+      ActionFollowUp,
+      $$ActionFollowUpsTableFilterComposer,
+      $$ActionFollowUpsTableOrderingComposer,
+      $$ActionFollowUpsTableAnnotationComposer,
+      $$ActionFollowUpsTableCreateCompanionBuilder,
+      $$ActionFollowUpsTableUpdateCompanionBuilder,
+      (
+        ActionFollowUp,
+        BaseReferences<_$LocalDatabase, $ActionFollowUpsTable, ActionFollowUp>,
+      ),
+      ActionFollowUp,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -3163,4 +4051,6 @@ class $LocalDatabaseManager {
       $$SpendingEntriesTableTableManager(_db, _db.spendingEntries);
   $$ActionPhasePlansTableTableManager get actionPhasePlans =>
       $$ActionPhasePlansTableTableManager(_db, _db.actionPhasePlans);
+  $$ActionFollowUpsTableTableManager get actionFollowUps =>
+      $$ActionFollowUpsTableTableManager(_db, _db.actionFollowUps);
 }

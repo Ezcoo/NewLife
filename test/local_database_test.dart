@@ -28,6 +28,7 @@ void main() {
       await database.saveActivity(description: 'Ask for help', effort: 2);
       final options = await database.readActivities();
       await database.saveDarkMode(true);
+      await database.saveCapacityVisibility(false);
       await database.saveActionProgress(
         'preset:rest',
         const ActionProgress(step: 2, extraSteps: ['Himmennä valoja']),
@@ -47,6 +48,10 @@ void main() {
 
       database = LocalDatabase(NativeDatabase(file));
       expect(await database.watchDarkMode().first, isTrue);
+      expect(
+        (await database.watchAppearance().first)?.showCapacityPoints,
+        isFalse,
+      );
       final progress = await database.readActionProgress('preset:rest');
       expect(progress.step, 2);
       expect(progress.extraSteps, ['Himmennä valoja']);
@@ -143,17 +148,20 @@ void main() {
     final database = LocalDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     const day = '2026-12-24';
-    Future<void> spend(int points) => database.spendPoints(
+    Future<void> spend(int start, int target) => database.recordStepCapacity(
       day: day,
       description: 'Juo lasillinen vettä',
-      points: points,
+      startingCapacity: start,
+      targetCapacity: target,
     );
 
-    await expectLater(spend(1), throwsStateError);
+    await expectLater(spend(1, 0), throwsStateError);
     await database.saveDay(day, capacity: 20, quiet: false);
-    await spend(13);
-    await expectLater(spend(8), throwsStateError);
-    await spend(7);
+    await spend(20, 7);
+    expect(await database.readCapacityBalance(day), 7);
+    await expectLater(spend(7, 101), throwsRangeError);
+    await spend(7, 0);
+    expect(await database.readCapacityBalance(day), 0);
     expect(await database.readSpentPoints(day), 20);
     expect(await database.readSpentPoints('2026-12-25'), 0);
 
@@ -162,4 +170,104 @@ void main() {
     await database.eraseLocalData();
     expect(await database.readSpentPoints(day), 0);
   });
+  test('step ratings can spend or restore capacity without changing the saved check-in', () async {
+    final database = LocalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    const day = '2026-12-24';
+    await database.saveDay(day, capacity: 80, quiet: false);
+    await database.recordStepCapacity(
+      day: day,
+      description: 'First step',
+      startingCapacity: 80,
+      targetCapacity: 60,
+    );
+    expect(await database.readCapacityBalance(day), 60);
+    await database.recordStepCapacity(
+      day: day,
+      description: 'Second step',
+      startingCapacity: 60,
+      targetCapacity: 90,
+    );
+    expect(await database.readCapacityBalance(day), 90);
+    expect(await database.readProducedPoints(day), 30);
+    expect(await database.readSpentPoints(day), 20);
+    expect(await database.readCapacityBalance('2026-12-25'), 0);
+    expect((await database.readDay(day))?.capacity, 80);
+  });
+  test(
+    'upgrades an appearance setting with points hidden by default',
+    () async {
+      final database = LocalDatabase(
+        NativeDatabase.memory(
+          setup: (sqlite) {
+            sqlite.execute('''
+        CREATE TABLE appearance_preferences (
+          id INTEGER PRIMARY KEY,
+          dark_mode INTEGER NOT NULL
+        );
+        INSERT INTO appearance_preferences VALUES (1, 1);
+        CREATE TABLE action_follow_ups (
+          id INTEGER PRIMARY KEY,
+          day TEXT NOT NULL,
+          description TEXT NOT NULL,
+          expires_at_millis INTEGER NOT NULL,
+          points INTEGER,
+          rating_percent INTEGER
+        );
+        PRAGMA user_version = 9;
+      ''');
+          },
+        ),
+      );
+      addTearDown(database.close);
+      final original = await database.watchAppearance().first;
+      expect(original?.darkMode, isTrue);
+      expect(original?.showCapacityPoints, isFalse);
+
+      await database.saveCapacityVisibility(true);
+      await database.saveDarkMode(false);
+      final updated = await database.watchAppearance().first;
+      expect(updated?.darkMode, isFalse);
+      expect(updated?.showCapacityPoints, isTrue);
+    },
+  );
+  test(
+    'preserves the prior saved visibility choice when changing the default',
+    () async {
+      final database = LocalDatabase(
+        NativeDatabase.memory(
+          setup: (sqlite) {
+            sqlite.execute('''
+        CREATE TABLE appearance_preferences (
+          id INTEGER PRIMARY KEY,
+          dark_mode INTEGER NOT NULL,
+          show_capacity_points INTEGER NOT NULL DEFAULT 1
+        );
+        INSERT INTO appearance_preferences VALUES (1, 1, 1);
+        CREATE TABLE action_follow_ups (
+          id INTEGER PRIMARY KEY,
+          day TEXT NOT NULL,
+          description TEXT NOT NULL,
+          expires_at_millis INTEGER NOT NULL,
+          points INTEGER,
+          rating_percent INTEGER
+        );
+        PRAGMA user_version = 10;
+      ''');
+          },
+        ),
+      );
+      addTearDown(database.close);
+      expect(
+        (await database.watchAppearance().first)?.showCapacityPoints,
+        isTrue,
+      );
+      await (database.delete(database.appearancePreferences)).go();
+      await database.saveDarkMode(false);
+      expect(
+        (await database.watchAppearance().first)?.showCapacityPoints,
+        isFalse,
+      );
+    },
+  );
 }

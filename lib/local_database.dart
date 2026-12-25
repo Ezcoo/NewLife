@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
+
+import 'capacity_points.dart';
 
 part 'local_database.g.dart';
 
@@ -29,6 +32,7 @@ class Reflections extends Table {
 class DailyChoices extends Table {
   TextColumn get day => text()();
   IntColumn get capacity => integer().nullable()();
+  IntColumn get balance => integer().nullable()();
   BoolColumn get quiet => boolean().withDefault(const Constant(false))();
 
   @override
@@ -38,6 +42,8 @@ class DailyChoices extends Table {
 class AppearancePreferences extends Table {
   IntColumn get id => integer().customConstraint('NOT NULL CHECK (id = 1)')();
   BoolColumn get darkMode => boolean()();
+  BoolColumn get showCapacityPoints =>
+      boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -59,6 +65,16 @@ class ActionPhasePlans extends Table {
   Set<Column> get primaryKey => {actionKey};
 }
 
+class ActionFollowUps extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get day => text()();
+  TextColumn get description => text()();
+  IntColumn get expiresAtMillis => integer()();
+  IntColumn get points => integer().nullable()();
+  IntColumn get ratingPercent => integer().nullable()();
+  IntColumn get reviewedCapacity => integer().nullable()();
+}
+
 class ActionProgress {
   const ActionProgress({this.step = 0, this.extraSteps = const []});
 
@@ -77,6 +93,7 @@ class ActionProgress {
     AppearancePreferences,
     SpendingEntries,
     ActionPhasePlans,
+    ActionFollowUps,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -100,7 +117,7 @@ class LocalDatabase extends _$LocalDatabase {
       );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -129,6 +146,33 @@ class LocalDatabase extends _$LocalDatabase {
       if (from < 6) {
         await migrator.createTable(actionPhasePlans);
       }
+      if (from < 7) {
+        await migrator.createTable(actionFollowUps);
+      }
+      if (from >= 2 && from < 8) {
+        await migrator.addColumn(dailyChoices, dailyChoices.balance);
+      }
+      if (from >= 7 && from < 9) {
+        await migrator.addColumn(
+          actionFollowUps,
+          actionFollowUps.ratingPercent,
+        );
+      }
+      if (from >= 4 && from < 10) {
+        await migrator.addColumn(
+          appearancePreferences,
+          appearancePreferences.showCapacityPoints,
+        );
+      }
+      if (from == 10) {
+        await migrator.alterTable(TableMigration(appearancePreferences));
+      }
+      if (from >= 7 && from < 12) {
+        await migrator.addColumn(
+          actionFollowUps,
+          actionFollowUps.reviewedCapacity,
+        );
+      }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
@@ -142,13 +186,28 @@ class LocalDatabase extends _$LocalDatabase {
     required int? capacity,
     required bool quiet,
   }) async {
-    await into(dailyChoices).insertOnConflictUpdate(
-      DailyChoicesCompanion.insert(
-        day: day,
-        capacity: Value(capacity),
-        quiet: Value(quiet),
-      ),
-    );
+    if (capacity != null) {
+      RangeError.checkValueInInterval(
+        capacity,
+        0,
+        maxCapacityPoints,
+        'capacity',
+      );
+    }
+    await transaction(() async {
+      final current = await readDay(day);
+      final balance = current?.capacity != capacity
+          ? Value(await _balanceFromHistory(day, capacity))
+          : const Value<int?>.absent();
+      await into(dailyChoices).insertOnConflictUpdate(
+        DailyChoicesCompanion.insert(
+          day: day,
+          capacity: Value(capacity),
+          balance: balance,
+          quiet: Value(quiet),
+        ),
+      );
+    });
   }
 
   Future<void> saveActivity({
@@ -215,10 +274,28 @@ class LocalDatabase extends _$LocalDatabase {
     reflections,
   )..orderBy([(row) => OrderingTerm.desc(row.id)])).get();
 
+  Stream<AppearancePreference?> watchAppearance() =>
+      select(appearancePreferences).watchSingleOrNull();
+
   Stream<bool> watchDarkMode() =>
-      select(appearancePreferences)
-          .watchSingleOrNull()
-          .map((preference) => preference?.darkMode ?? false);
+      watchAppearance().map((preference) => preference?.darkMode ?? false);
+
+  Future<void> saveCapacityVisibility(bool show) async {
+    await transaction(() async {
+      final changed = await update(
+        appearancePreferences,
+      ).write(AppearancePreferencesCompanion(showCapacityPoints: Value(show)));
+      if (changed == 0) {
+        await into(appearancePreferences).insert(
+          AppearancePreferencesCompanion.insert(
+            id: const Value(1),
+            darkMode: false,
+            showCapacityPoints: Value(show),
+          ),
+        );
+      }
+    });
+  }
 
   Future<void> saveDarkMode(bool darkMode) async {
     await into(appearancePreferences).insertOnConflictUpdate(
@@ -229,29 +306,68 @@ class LocalDatabase extends _$LocalDatabase {
     );
   }
 
-  Future<int> readSpentPoints(String day) async {
+  Future<int> readSpentPoints(String day) async => math.min(
+    maxCapacityPoints,
+    await _readStepTotal(day, costs: true) -
+        await _readFollowUpTotal(day, positive: false),
+  );
+
+  Future<int> _readStepTotal(String day, {bool? costs}) async {
     final total = spendingEntries.points.sum();
     final query = selectOnly(spendingEntries)
       ..addColumns([total])
       ..where(spendingEntries.day.equals(day));
+    if (costs != null) {
+      query.where(
+        costs
+            ? spendingEntries.points.isBiggerThanValue(0)
+            : spendingEntries.points.isSmallerThanValue(0),
+      );
+    }
     return (await query.getSingle()).read(total) ?? 0;
   }
 
-  Future<void> spendPoints({
+  Future<int> _balanceFromHistory(String day, int? capacity) async {
+    final used = await _readStepTotal(day);
+    final earned = await _readFollowUpTotal(day);
+    return ((capacity ?? 0) + earned - used).clamp(0, maxCapacityPoints);
+  }
+
+  Future<int> readCapacityBalance(String day) async {
+    final daily = await readDay(day);
+    return daily?.balance ?? await _balanceFromHistory(day, daily?.capacity);
+  }
+
+  Future<void> _saveCapacityBalance(String day, int balance) async {
+    await into(dailyChoices).insertOnConflictUpdate(
+      DailyChoicesCompanion.insert(day: day, balance: Value(balance)),
+    );
+  }
+
+  Future<void> recordStepCapacity({
     required String day,
     required String description,
-    required int points,
+    required int startingCapacity,
+    required int targetCapacity,
   }) async {
+    RangeError.checkValueInInterval(
+      targetCapacity,
+      0,
+      maxCapacityPoints,
+      'targetCapacity',
+    );
     await transaction(() async {
-      final capacity = (await readDay(day))?.capacity;
-      final spent = await readSpentPoints(day);
-      if (capacity == null ||
-          points < 0 ||
-          points > (capacity - spent).clamp(0, 100)) {
+      if ((await readDay(day))?.capacity == null) {
+        throw StateError('A capacity check-in is required before spending.');
+      }
+      final balance = await readCapacityBalance(day);
+      if (balance != startingCapacity) {
         throw StateError(
-          'The task cost is outside the available daily budget.',
+          'The daily capacity changed while recording the task.',
         );
       }
+      // Positive entries spend capacity; negative entries restore it.
+      final points = balance - targetCapacity;
       await into(spendingEntries).insert(
         SpendingEntriesCompanion.insert(
           day: day,
@@ -259,7 +375,29 @@ class LocalDatabase extends _$LocalDatabase {
           points: points,
         ),
       );
+      await _saveCapacityBalance(day, targetCapacity);
     });
+  }
+
+  Future<int> readProducedPoints(String day) async => math.min(
+    maxCapacityPoints,
+    await _readFollowUpTotal(day, positive: true) -
+        await _readStepTotal(day, costs: false),
+  );
+
+  Future<int> _readFollowUpTotal(String day, {bool? positive}) async {
+    final total = actionFollowUps.points.sum();
+    final query = selectOnly(actionFollowUps)
+      ..addColumns([total])
+      ..where(actionFollowUps.day.equals(day));
+    if (positive != null) {
+      query.where(
+        positive
+            ? actionFollowUps.points.isBiggerThanValue(0)
+            : actionFollowUps.points.isSmallerThanValue(0),
+      );
+    }
+    return (await query.getSingle()).read(total) ?? 0;
   }
 
   Future<ActionProgress> readActionProgress(String key) async {
@@ -293,6 +431,7 @@ class LocalDatabase extends _$LocalDatabase {
       await delete(dailyChoices).go();
       await delete(spendingEntries).go();
       await delete(actionPhasePlans).go();
+      await delete(actionFollowUps).go();
       await delete(appearancePreferences).go();
     });
   }

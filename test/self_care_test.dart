@@ -10,6 +10,7 @@ void main() {
     tester,
   ) async {
     final database = LocalDatabase(NativeDatabase.memory());
+    await tester.runAsync(() => database.saveCapacityVisibility(true));
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
 
@@ -75,6 +76,7 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
       final database = LocalDatabase(NativeDatabase.memory());
+      await tester.runAsync(() => database.saveCapacityVisibility(true));
       await tester.pumpWidget(NewLifeApp(database: database));
       await tester.pumpAndSettle();
       final title = find.text('Parannetaan vointiasi');
@@ -96,33 +98,40 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
       await tester.pumpAndSettle();
-      final heart = find.byType(CapacityHeart);
-      void expectCheckInHeart() {
-        expect(tester.widget<CapacityHeart>(heart).capacity, 100);
+      final heart = find.byWidgetPredicate(
+        (widget) => widget is CapacityHeart && widget.size == 72,
+      );
+      final measurement = find.descendant(
+        of: find.byType(CapacityPointSlider),
+        matching: find.byType(CapacityHeart),
+      );
+      void expectBalanceHeart([int remaining = 100]) {
+        expect(tester.widget<CapacityHeart>(heart).capacity, remaining);
         final icon = tester.widget<Icon>(
           find.descendant(of: heart, matching: find.byIcon(Icons.favorite)),
         );
-        expect(icon.color, const Color(0xff3d9b61));
+        expect(
+          icon.color,
+          remaining == 100
+              ? const Color(0xff3d9b61)
+              : isNot(const Color(0xff3d9b61)),
+        );
       }
 
-      expectCheckInHeart();
+      expectBalanceHeart();
       final budget = find.byType(CapacityBudgetIndicator);
       final initialBudget = tester.widget<CapacityBudgetIndicator>(budget);
-      expect(initialBudget.capacity, 100);
-      expect(initialBudget.spent, 0);
+      expect(initialBudget.remaining, 100);
       final endpointY = tester.getCenter(find.text('100')).dy;
       expect(
-        tester.getCenter(find.text('Päivän pistekatto: 100')).dy,
+        tester.getCenter(find.text('Jaksamista nyt: 100')).dy,
         lessThan(endpointY),
       );
-      expect(
-        tester.getCenter(find.text('Käytetty: 0')).dy,
-        lessThan(endpointY),
-      );
-      expect(
-        tester.getCenter(find.text('Jäljellä: 100')).dy,
-        greaterThan(endpointY),
-      );
+      expect(find.textContaining('Käytetty'), findsNothing);
+      final marker = find
+          .descendant(of: budget, matching: find.byIcon(Icons.circle))
+          .last;
+      final initialMarkerX = tester.getCenter(marker).dx;
       expect(find.byType(Slider), findsNothing);
       final dropdown = find.byType(DropdownButton<String>);
       final entries = tester.widget<DropdownButton<String>>(dropdown).items!;
@@ -171,7 +180,7 @@ void main() {
       }
 
       await select('Käy suihkussa');
-      expectCheckInHeart();
+      expectBalanceHeart();
       final costSlider = find.byType(Slider);
       expect(costSlider, findsNothing);
       expect(find.text('Vaihe 1 / 5'), findsOneWidget);
@@ -179,9 +188,13 @@ void main() {
       expect(find.text('Vaihe 1 / 5'), findsNothing);
       await tester.ensureVisible(costSlider);
       final costBounds = tester.getRect(costSlider);
-      await tester.tapAt(costBounds.centerRight - const Offset(2, 0));
+      await tester.tapAt(costBounds.centerLeft + const Offset(2, 0));
       await tester.pumpAndSettle();
-      expect(find.text('100 pistettä'), findsOneWidget);
+      expect(find.text('100 pistettä'), findsNothing);
+      expect(find.text('100'), findsOneWidget);
+      expect(find.text('Valittu: 0'), findsOneWidget);
+      expect(tester.widget<CapacityHeart>(measurement).capacity, 0);
+      expectBalanceHeart();
       final heading = find
           .ancestor(of: find.text('Käy suihkussa'), matching: find.byType(Row))
           .first;
@@ -196,7 +209,7 @@ void main() {
       await back();
       expect(find.text('Vaihe 1 / 5'), findsOneWidget);
       await back();
-      expect(find.text('Jäljellä: 100'), findsOneWidget);
+      expect(find.text('Jaksamista nyt: 100'), findsOneWidget);
 
       await select('Juo lasillinen vettä');
       expect(
@@ -210,37 +223,39 @@ void main() {
         findsOneWidget,
       );
       expect(tester.widget<FilledButton>(log).onPressed, isNull);
-      tester.widget<Slider>(costSlider).onChanged!(7);
+      tester.widget<Slider>(costSlider).onChanged!(93);
       await tester.pumpAndSettle();
-      expect(find.text('7 pistettä'), findsOneWidget);
+      expect(find.text('7 pistettä'), findsNothing);
+      expect(tester.widget<CapacityHeart>(measurement).capacity, 93);
       await tester.ensureVisible(log);
       await tester.tap(log);
       await tester.pumpAndSettle();
       expect(find.text('Vaihe 2 / 5'), findsOneWidget);
       expect(costSlider, findsNothing);
       await back();
-      expect(find.text('Jäljellä: 93'), findsOneWidget);
-      expect(find.text('Käytetty: 7'), findsOneWidget);
+      expect(find.text('Jaksamista nyt: 93'), findsOneWidget);
+      expect(find.text('Jaksamista nyt: 93'), findsOneWidget);
       final updatedBudget = tester.widget<CapacityBudgetIndicator>(budget);
-      expect(updatedBudget.capacity, 100);
-      expect(updatedBudget.spent, 7);
-      expectCheckInHeart();
+      expect(updatedBudget.remaining, 93);
+      expect(tester.getCenter(marker).dx, lessThan(initialMarkerX));
+      expectBalanceHeart(93);
 
       await select('Harjaa hampaat');
       expect(
         find.text('Kuvittele, että otat hammasharjan käteen.'),
         findsOneWidget,
       );
-      expectCheckInHeart();
+      expectBalanceHeart(93);
       await openSpending();
       final remainingSlider = tester.widget<Slider>(costSlider);
-      expect(remainingSlider.max, 93);
-      expect(remainingSlider.divisions, 93);
+      expect(remainingSlider.max, 100);
+      expect(remainingSlider.divisions, 100);
       await tester.ensureVisible(costSlider);
       final remainingBounds = tester.getRect(costSlider);
-      await tester.tapAt(remainingBounds.centerRight - const Offset(2, 0));
+      await tester.tapAt(remainingBounds.centerLeft + const Offset(2, 0));
       await tester.pumpAndSettle();
-      expect(find.text('93 pistettä'), findsOneWidget);
+      expect(find.text('93 pistettä'), findsNothing);
+      expect(tester.widget<CapacityHeart>(measurement).capacity, 0);
       await back();
       await back();
       await back();
@@ -259,7 +274,7 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
       await tester.pumpAndSettle();
-      expect(find.text('Käytetty: 7'), findsOneWidget);
+      expect(find.text('Jaksamista nyt: 93'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },
@@ -267,9 +282,12 @@ void main() {
   testWidgets('lets the user add a phase, advance, and step back', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      NewLifeApp(database: LocalDatabase(NativeDatabase.memory())),
-    );
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final database = LocalDatabase(NativeDatabase.memory());
+    await tester.runAsync(() => database.saveCapacityVisibility(true));
+    await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
     await tester.pumpAndSettle();
@@ -333,14 +351,97 @@ void main() {
     expect(find.text('Vaihe 5 / 6'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Käytetty tänään: 0 pistettä'), findsOneWidget);
+    expect(find.textContaining('Käytetty'), findsNothing);
     await openShower();
     expect(find.text('Vaihe 5 / 6'), findsOneWidget);
     expect(find.text('Käy kylpyhuoneessa hetken'), findsOneWidget);
     await advance();
     await tapLabel('Olen valmis');
     await tapLabel('Palaa ilman pistekirjausta');
-    expect(find.text('Käytetty tänään: 0 pistettä'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Odottavat arviot'), findsNothing);
+    expect(find.byType(DropdownButton<String>), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+  testWidgets('the final step can restore capacity without another question', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final database = LocalDatabase(NativeDatabase.memory());
+    await tester.runAsync(() => database.saveCapacityVisibility(true));
+    await tester.runAsync(() async {
+      final now = DateTime.now();
+      final day = now.toIso8601String().split('T').first;
+      await database.saveDay(day, capacity: 82, quiet: false);
+      await database.customStatement(
+        'INSERT INTO action_follow_ups (day, description, expires_at_millis, points) VALUES (?, ?, ?, ?)',
+        [day, 'Aiempi teko', now.millisecondsSinceEpoch, 100],
+      );
+      await database.customStatement(
+        'INSERT INTO action_follow_ups (day, description, expires_at_millis) VALUES (?, ?, ?)',
+        [
+          day,
+          'Arvioitava teko',
+          now.add(const Duration(hours: 12)).millisecondsSinceEpoch,
+        ],
+      );
+      await database.customStatement(
+        'UPDATE daily_choices SET balance = 100 WHERE day = ?',
+        [day],
+      );
+      await database.recordStepCapacity(
+        day: day,
+        description: 'Tämän päivän teko',
+        startingCapacity: 100,
+        targetCapacity: 44,
+      );
+      await database.saveActionProgress(
+        'preset:water',
+        const ActionProgress(step: 4),
+      );
+    });
+
+    await tester.pumpWidget(NewLifeApp(database: database));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Päivän lähtöarvio'), findsNothing);
+    expect(find.textContaining('Käytetty'), findsNothing);
+    expect(
+      tester.widget<CapacityHeart>(find.byType(CapacityHeart)).capacity,
+      44,
+    );
+    expect(find.text('Jaksamista nyt: 44'), findsOneWidget);
+    expect(find.text('Palautunut saldoon: 18'), findsOneWidget);
+
+    expect(find.text('Arvioitava teko'), findsNothing);
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Juo lasillinen vettä').hitTestable().last);
+    await tester.pumpAndSettle();
+    expect(find.text('Vaihe 5 / 5'), findsOneWidget);
+    await tester.tap(find.text('Olen valmis'));
+    await tester.pumpAndSettle();
+    final slider = find.byType(Slider);
+    expect(tester.widget<Slider>(slider).max, 100);
+    tester.widget<Slider>(slider).onChanged!(72);
+    await tester.pumpAndSettle();
+    final finish = find.widgetWithText(FilledButton, 'Merkitse tehdyksi');
+    await tester.ensureVisible(finish);
+    await tester.tap(finish);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(DropdownButton<String>), findsOneWidget);
+    expect(find.text('Jaksamista nyt: 72'), findsOneWidget);
+    expect(
+      tester.widget<CapacityHeart>(find.byType(CapacityHeart)).capacity,
+      72,
+    );
+    expect(find.text('Palautunut saldoon: 46'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });

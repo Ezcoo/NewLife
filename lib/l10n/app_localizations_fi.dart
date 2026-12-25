@@ -35,25 +35,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get saveOption => 'Tallenna vaihtoehto';
 
   @override
-  String get reflectionTitle => 'Miten meni?';
-
-  @override
-  String get reflectionHint =>
-      'Voit vastata haluamiisi kohtiin tai jättää kaikki tyhjiksi.';
-
-  @override
-  String get didItHelp => 'Auttoiko se?';
-
-  @override
-  String get actualEffort => 'Kuinka kuormittavaa se oli?';
-
-  @override
-  String get startingDifficulty => 'Kuinka vaikeaa oli aloittaa?';
-
-  @override
-  String get done => 'Valmis';
-
-  @override
   String get eraseTitle => 'Poistetaanko paikalliset tiedot?';
 
   @override
@@ -149,29 +130,8 @@ class AppLocalizationsFi extends AppLocalizations {
   String get effortLot => 'Paljon';
 
   @override
-  String get benefitWorse => 'Olo huononi';
-
-  @override
-  String get benefitUnchanged => 'Ei muutosta';
-
-  @override
-  String get benefitHelped => 'Auttoi';
-
-  @override
   String pauseOptionBody(String activity) {
     return 'NewLife tallentaa tiedon olon huononemisesta ja siirtää vaihtoehdon ”$activity” tauolle. Voit ottaa sen uudelleen käyttöön omista vaihtoehdoistasi.';
-  }
-
-  @override
-  String capacityValue(int value, int maximum) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String valueString = valueNumberFormat.format(value);
-    final intl.NumberFormat maximumNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String maximumString = maximumNumberFormat.format(maximum);
-
-    return '$valueString / $maximumString';
   }
 
   @override
@@ -180,7 +140,7 @@ class AppLocalizationsFi extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String valueString = valueNumberFormat.format(value);
 
-    return '$valueString sadasta';
+    return '$valueString prosenttia';
   }
 
   @override
@@ -555,54 +515,18 @@ class AppLocalizationsFi extends AppLocalizations {
   String get selectSelfCare => 'Valitse hyvinvointiteko';
 
   @override
-  String pointsSpent(int spent) {
-    final intl.NumberFormat spentNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String spentString = spentNumberFormat.format(spent);
-
-    return 'Käytetty tänään: $spentString pistettä';
-  }
-
-  @override
-  String pointsStatus(int spent, int remaining) {
-    final intl.NumberFormat spentNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String spentString = spentNumberFormat.format(spent);
-    final intl.NumberFormat remainingNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String remainingString = remainingNumberFormat.format(remaining);
-
-    return 'Käytetty tänään: $spentString pistettä · Jäljellä: $remainingString';
-  }
-
-  @override
   String get setCapacityForTask =>
       'Tallenna päivän jaksamisarvio aloitusnäkymässä, jotta voit kirjata tehtävän pisteet.';
 
   @override
   String get taskEffortQuestion =>
-      'Kuinka monta päivän jaksamispistettä tämä tehtävä vie sinulta?';
+      'Kuinka paljon jaksamista sinulla on tehtävän jälkeen?';
 
   @override
   String get taskPointsLabel => 'Tehtävän jaksamispisteet';
 
   @override
   String get logTask => 'Merkitse tehdyksi';
-
-  @override
-  String taskPointCount(int points) {
-    final intl.NumberFormat pointsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String pointsString = pointsNumberFormat.format(points);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      points,
-      locale: localeName,
-      other: '$pointsString pistettä',
-      one: '1 piste',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get capacityBudgetUnset =>
@@ -614,25 +538,7 @@ class AppLocalizationsFi extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String pointsString = pointsNumberFormat.format(points);
 
-    return 'Jäljellä: $pointsString';
-  }
-
-  @override
-  String capacityCap(int points) {
-    final intl.NumberFormat pointsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String pointsString = pointsNumberFormat.format(points);
-
-    return 'Päivän pistekatto: $pointsString';
-  }
-
-  @override
-  String capacitySpent(int points) {
-    final intl.NumberFormat pointsNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String pointsString = pointsNumberFormat.format(points);
-
-    return 'Käytetty: $pointsString';
+    return 'Jaksamista nyt: $pointsString';
   }
 
   @override
@@ -680,7 +586,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get stageEffortQuestion =>
-      'Kuinka monta jaksamispistettä tähän vaiheeseen kului?';
+      'Kuinka paljon jaksamista sinulla on vaiheen jälkeen?';
 
   @override
   String get stageLog => 'Tallenna ja jatka';
@@ -708,5 +614,50 @@ class AppLocalizationsFi extends AppLocalizations {
       'other': 'Kokeile tekoa ”$action” omaan tahtiisi. Voit pysähtyä kesken.',
     });
     return '$_temp0';
+  }
+
+  @override
+  String capacityProduced(int points) {
+    final intl.NumberFormat pointsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String pointsString = pointsNumberFormat.format(points);
+
+    return 'Palautunut saldoon: $pointsString';
+  }
+
+  @override
+  String get showCapacityPoints => 'Näytä jaksamispisteet';
+
+  @override
+  String get capacityStartMarker => 'Lähtökohta';
+
+  @override
+  String capacityStartValue(int value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String valueString = valueNumberFormat.format(value);
+
+    return 'Lähtökohta: $valueString';
+  }
+
+  @override
+  String capacityChangeSpoken(int value, int start) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String valueString = valueNumberFormat.format(value);
+    final intl.NumberFormat startNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String startString = startNumberFormat.format(start);
+
+    return '$valueString prosenttia, lähtökohta $startString prosenttia';
+  }
+
+  @override
+  String capacitySelectedValue(int value) {
+    final intl.NumberFormat valueNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String valueString = valueNumberFormat.format(value);
+
+    return 'Valittu: $valueString';
   }
 }

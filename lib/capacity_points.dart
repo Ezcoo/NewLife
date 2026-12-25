@@ -1,0 +1,1 @@
+const maxCapacityPoints = 100;

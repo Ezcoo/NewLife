@@ -31,13 +31,14 @@ void main() {
     final context = tester.element(slider);
     expect(Localizations.localeOf(context).languageCode, 'fi');
     expect(MaterialLocalizations.of(context).closeButtonTooltip, 'Sulje');
-    expect(find.text('Ei arvioitu'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
 
     final bounds = tester.getRect(slider);
     await tester.tapAt(bounds.centerLeft + const Offset(2, 0));
     await tester.pumpAndSettle();
     expect(capacity, isNull);
-    expect(find.text('0 / 100'), findsOneWidget);
+    expect(find.text('0'), findsNothing);
+    expect(find.text('0 / 100'), findsNothing);
     final heart = find.byIcon(Icons.favorite);
     expect(tester.widget<Icon>(heart).color, const Color(0xff360909));
     final pulse = find.ancestor(
@@ -55,7 +56,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(capacity, 0);
-    expect(find.text('100 / 100'), findsOneWidget);
+    expect(find.text('100'), findsNothing);
+    expect(find.text('100 / 100'), findsNothing);
+    expect(
+      tester.widget<Slider>(slider).semanticFormatterCallback!(100),
+      '100 prosenttia, lähtökohta 0 prosenttia',
+    );
     expect(tester.widget<Icon>(heart).color, const Color(0xff3d9b61));
     await tester.tap(find.byTooltip('Tallenna arvio'));
     await tester.pumpAndSettle();
@@ -91,7 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(capacity, isNull);
-    expect(find.text('Ei arvioitu'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
   });
   testWidgets('shows two unequal heartbeats followed by a rest', (
     tester,
@@ -119,11 +125,11 @@ void main() {
     expect(scale(), closeTo(1, .001));
     await tester.pump(const Duration(milliseconds: 120));
     final firstBeat = scale();
-    expect(firstBeat, closeTo(1.11, .001));
+    expect(firstBeat, closeTo(1.06, .001));
     await tester.pump(const Duration(milliseconds: 120));
     expect(scale(), closeTo(1, .001));
     await tester.pump(const Duration(milliseconds: 180));
-    expect(scale(), closeTo(1.06, .001));
+    expect(scale(), closeTo(1.03, .001));
     expect(scale(), lessThan(firstBeat));
     await tester.pump(const Duration(milliseconds: 180));
     expect(scale(), closeTo(1, .001));
@@ -178,34 +184,137 @@ void main() {
     expect(morph, findsNothing);
     expect(face, findsOneWidget);
   });
-  testWidgets('budget markers sweep occasionally and respect reduced motion', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: CapacityBudgetIndicator(capacity: 80, spent: 40)),
-      ),
-    );
-    final sweep = find.byType(ShaderMask);
-    await tester.pump(const Duration(seconds: 6));
-    expect(sweep, findsNothing);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(milliseconds: 420));
-    expect(sweep, findsNWidgets(2));
-    await tester.pump(const Duration(milliseconds: 420));
-    expect(sweep, findsNothing);
+  testWidgets(
+    'the budget marker sweeps occasionally and respects reduced motion',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: CapacityBudgetIndicator(remaining: 40)),
+        ),
+      );
+      final sweep = find.byType(ShaderMask);
+      await tester.pump(const Duration(seconds: 6));
+      expect(sweep, findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 420));
+      expect(sweep, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 420));
+      expect(sweep, findsNothing);
 
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 7));
-    await tester.pump(const Duration(milliseconds: 420));
-    expect(sweep, findsNothing);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pump(const Duration(milliseconds: 420));
+      expect(sweep, findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  testWidgets(
+    'marks 80 as neutral and displays a signed change only when enabled',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      Future<void> mount({required bool showPoints, int? value}) =>
+          tester.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: CapacityPointSlider(
+                  baseline: 80,
+                  value: value,
+                  maximum: 100,
+                  label: 'Jaksaminen',
+                  showPoints: showPoints,
+                  onChanged: _ignoreCapacity,
+                ),
+              ),
+            ),
+          );
+      await mount(showPoints: false);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Slider>(find.byType(Slider)).value, 80);
+      expect(
+        tester.widget<CapacityHeart>(find.byType(CapacityHeart)).capacity,
+        50,
+      );
+      expect(find.text('Lähtökohta'), findsOneWidget);
+      expect(find.text('Lähtökohta: 80'), findsNothing);
+
+      await mount(showPoints: false, value: 60);
+      expect(find.text('−20'), findsNothing);
+      expect(
+        tester.widget<CapacityHeart>(find.byType(CapacityHeart)).capacity,
+        lessThan(50),
+      );
+      await mount(showPoints: true, value: 60);
+      expect(find.text('Lähtökohta: 80'), findsOneWidget);
+      expect(find.text('−20'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'stage slider uses the 0–100 track with its starting-point limit',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      int? selected;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, update) => CapacityPointSlider(
+                value: selected,
+                maximum: 80,
+                baseline: 80,
+                label: 'Jaksaminen',
+                showPoints: true,
+                absoluteScale: true,
+                onChanged: (value) => update(() => selected = value),
+              ),
+            ),
+          ),
+        ),
+      );
+      final slider = find.byType(Slider);
+      expect(find.text('Lähtökohta: 80'), findsOneWidget);
+      expect(find.text('Valittu: 80'), findsOneWidget);
+      final heart = find.byType(CapacityHeart);
+      expect(tester.widget<CapacityHeart>(heart).capacity, 80);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.favorite)).color,
+        const Color(0xffecc83b),
+      );
+      expect(find.text('100'), findsOneWidget);
+
+      await tester.tapAt(tester.getCenter(slider));
+      await tester.pumpAndSettle();
+      expect(selected, 50);
+      expect(find.text('Valittu: 50'), findsOneWidget);
+      expect(tester.widget<CapacityHeart>(heart).capacity, 50);
+      expect(find.text('−30'), findsNothing);
+
+      await tester.tapAt(
+        tester.getRect(slider).centerRight - const Offset(2, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(selected, 80);
+    },
+  );
 }
 
 void _ignoreCapacity(int? value) {}

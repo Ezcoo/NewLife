@@ -139,42 +139,6 @@ abstract class AppLocalizations {
   /// **'Tallenna vaihtoehto'**
   String get saveOption;
 
-  /// No description provided for @reflectionTitle.
-  ///
-  /// In fi, this message translates to:
-  /// **'Miten meni?'**
-  String get reflectionTitle;
-
-  /// No description provided for @reflectionHint.
-  ///
-  /// In fi, this message translates to:
-  /// **'Voit vastata haluamiisi kohtiin tai jättää kaikki tyhjiksi.'**
-  String get reflectionHint;
-
-  /// No description provided for @didItHelp.
-  ///
-  /// In fi, this message translates to:
-  /// **'Auttoiko se?'**
-  String get didItHelp;
-
-  /// No description provided for @actualEffort.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kuinka kuormittavaa se oli?'**
-  String get actualEffort;
-
-  /// No description provided for @startingDifficulty.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kuinka vaikeaa oli aloittaa?'**
-  String get startingDifficulty;
-
-  /// No description provided for @done.
-  ///
-  /// In fi, this message translates to:
-  /// **'Valmis'**
-  String get done;
-
   /// No description provided for @eraseTitle.
   ///
   /// In fi, this message translates to:
@@ -361,40 +325,16 @@ abstract class AppLocalizations {
   /// **'Paljon'**
   String get effortLot;
 
-  /// No description provided for @benefitWorse.
-  ///
-  /// In fi, this message translates to:
-  /// **'Olo huononi'**
-  String get benefitWorse;
-
-  /// No description provided for @benefitUnchanged.
-  ///
-  /// In fi, this message translates to:
-  /// **'Ei muutosta'**
-  String get benefitUnchanged;
-
-  /// No description provided for @benefitHelped.
-  ///
-  /// In fi, this message translates to:
-  /// **'Auttoi'**
-  String get benefitHelped;
-
   /// No description provided for @pauseOptionBody.
   ///
   /// In fi, this message translates to:
   /// **'NewLife tallentaa tiedon olon huononemisesta ja siirtää vaihtoehdon ”{activity}” tauolle. Voit ottaa sen uudelleen käyttöön omista vaihtoehdoistasi.'**
   String pauseOptionBody(String activity);
 
-  /// No description provided for @capacityValue.
-  ///
-  /// In fi, this message translates to:
-  /// **'{value} / {maximum}'**
-  String capacityValue(int value, int maximum);
-
   /// No description provided for @capacitySpokenValue.
   ///
   /// In fi, this message translates to:
-  /// **'{value} sadasta'**
+  /// **'{value} prosenttia'**
   String capacitySpokenValue(int value);
 
   /// No description provided for @useLightMode.
@@ -721,18 +661,6 @@ abstract class AppLocalizations {
   /// **'Valitse hyvinvointiteko'**
   String get selectSelfCare;
 
-  /// No description provided for @pointsSpent.
-  ///
-  /// In fi, this message translates to:
-  /// **'Käytetty tänään: {spent} pistettä'**
-  String pointsSpent(int spent);
-
-  /// No description provided for @pointsStatus.
-  ///
-  /// In fi, this message translates to:
-  /// **'Käytetty tänään: {spent} pistettä · Jäljellä: {remaining}'**
-  String pointsStatus(int spent, int remaining);
-
   /// No description provided for @setCapacityForTask.
   ///
   /// In fi, this message translates to:
@@ -742,7 +670,7 @@ abstract class AppLocalizations {
   /// No description provided for @taskEffortQuestion.
   ///
   /// In fi, this message translates to:
-  /// **'Kuinka monta päivän jaksamispistettä tämä tehtävä vie sinulta?'**
+  /// **'Kuinka paljon jaksamista sinulla on tehtävän jälkeen?'**
   String get taskEffortQuestion;
 
   /// No description provided for @taskPointsLabel.
@@ -757,12 +685,6 @@ abstract class AppLocalizations {
   /// **'Merkitse tehdyksi'**
   String get logTask;
 
-  /// No description provided for @taskPointCount.
-  ///
-  /// In fi, this message translates to:
-  /// **'{points, plural, one{1 piste} other{{points} pistettä}}'**
-  String taskPointCount(int points);
-
   /// No description provided for @capacityBudgetUnset.
   ///
   /// In fi, this message translates to:
@@ -772,20 +694,8 @@ abstract class AppLocalizations {
   /// No description provided for @remainingPoints.
   ///
   /// In fi, this message translates to:
-  /// **'Jäljellä: {points}'**
+  /// **'Jaksamista nyt: {points}'**
   String remainingPoints(int points);
-
-  /// No description provided for @capacityCap.
-  ///
-  /// In fi, this message translates to:
-  /// **'Päivän pistekatto: {points}'**
-  String capacityCap(int points);
-
-  /// No description provided for @capacitySpent.
-  ///
-  /// In fi, this message translates to:
-  /// **'Käytetty: {points}'**
-  String capacitySpent(int points);
 
   /// No description provided for @stageNumber.
   ///
@@ -856,7 +766,7 @@ abstract class AppLocalizations {
   /// No description provided for @stageEffortQuestion.
   ///
   /// In fi, this message translates to:
-  /// **'Kuinka monta jaksamispistettä tähän vaiheeseen kului?'**
+  /// **'Kuinka paljon jaksamista sinulla on vaiheen jälkeen?'**
   String get stageEffortQuestion;
 
   /// No description provided for @stageLog.
@@ -888,6 +798,42 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'{phase, select, start{Kuvittele, että käännät katseesi siihen suuntaan, jossa aloittaisit teon ”{action}”.} imagine{Kuvittele, että aloitat teon ”{action}”, teet sen hetken kerrallaan ja pysähdyt lopuksi.} tiny{Käännä katseesi aloituspaikkaa kohti. Jos tarvitset jotakin, joka on jo lähellä, kosketa sitä.} bigger{Laita tarvittava tavara käden ulottuville tai siirry hieman lähemmäs aloituspaikkaa.} other{Kokeile tekoa ”{action}” omaan tahtiisi. Voit pysähtyä kesken.}}'**
   String customActionSteps(String phase, String action);
+
+  /// No description provided for @capacityProduced.
+  ///
+  /// In fi, this message translates to:
+  /// **'Palautunut saldoon: {points}'**
+  String capacityProduced(int points);
+
+  /// No description provided for @showCapacityPoints.
+  ///
+  /// In fi, this message translates to:
+  /// **'Näytä jaksamispisteet'**
+  String get showCapacityPoints;
+
+  /// No description provided for @capacityStartMarker.
+  ///
+  /// In fi, this message translates to:
+  /// **'Lähtökohta'**
+  String get capacityStartMarker;
+
+  /// No description provided for @capacityStartValue.
+  ///
+  /// In fi, this message translates to:
+  /// **'Lähtökohta: {value}'**
+  String capacityStartValue(int value);
+
+  /// No description provided for @capacityChangeSpoken.
+  ///
+  /// In fi, this message translates to:
+  /// **'{value} prosenttia, lähtökohta {start} prosenttia'**
+  String capacityChangeSpoken(int value, int start);
+
+  /// No description provided for @capacitySelectedValue.
+  ///
+  /// In fi, this message translates to:
+  /// **'Valittu: {value}'**
+  String capacitySelectedValue(int value);
 }
 
 class _AppLocalizationsDelegate

@@ -8,12 +8,6 @@
   "expectedEffort": "Arvioitu kuormitus",
   "cancel": "Peruuta",
   "saveOption": "Tallenna vaihtoehto",
-  "reflectionTitle": "Miten meni?",
-  "reflectionHint": "Voit vastata haluamiisi kohtiin tai jättää kaikki tyhjiksi.",
-  "didItHelp": "Auttoiko se?",
-  "actualEffort": "Kuinka kuormittavaa se oli?",
-  "startingDifficulty": "Kuinka vaikeaa oli aloittaa?",
-  "done": "Valmis",
   "eraseTitle": "Poistetaanko paikalliset tiedot?",
   "eraseWarning": "Vaihtoehdot, jaksamisarviot, vaiheiden eteneminen, pistekirjaukset ja palautteet poistetaan pysyvästi. Ulkoasu palautetaan oletukseen.",
   "erase": "Poista",
@@ -45,9 +39,6 @@
   "effortLittle": "Vähän",
   "effortSome": "Jonkin verran",
   "effortLot": "Paljon",
-  "benefitWorse": "Olo huononi",
-  "benefitUnchanged": "Ei muutosta",
-  "benefitHelped": "Auttoi",
   "pauseOptionBody": "NewLife tallentaa tiedon olon huononemisesta ja siirtää vaihtoehdon ”{activity}” tauolle. Voit ottaa sen uudelleen käyttöön omista vaihtoehdoistasi.",
   "@pauseOptionBody": {
     "placeholders": {
@@ -56,20 +47,7 @@
       }
     }
   },
-  "capacityValue": "{value} / {maximum}",
-  "@capacityValue": {
-    "placeholders": {
-      "value": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "maximum": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "capacitySpokenValue": "{value} sadasta",
+  "capacitySpokenValue": "{value} prosenttia",
   "@capacitySpokenValue": {
     "placeholders": {
       "value": {
@@ -308,62 +286,13 @@
   "openActions": "Mitä voisin tehdä?",
   "wellbeingTitle": "Parannetaan vointiasi",
   "selectSelfCare": "Valitse hyvinvointiteko",
-  "pointsSpent": "Käytetty tänään: {spent} pistettä",
-  "pointsStatus": "Käytetty tänään: {spent} pistettä · Jäljellä: {remaining}",
   "setCapacityForTask": "Tallenna päivän jaksamisarvio aloitusnäkymässä, jotta voit kirjata tehtävän pisteet.",
-  "taskEffortQuestion": "Kuinka monta päivän jaksamispistettä tämä tehtävä vie sinulta?",
+  "taskEffortQuestion": "Kuinka paljon jaksamista sinulla on tehtävän jälkeen?",
   "taskPointsLabel": "Tehtävän jaksamispisteet",
   "logTask": "Merkitse tehdyksi",
-  "@pointsSpent": {
-    "placeholders": {
-      "spent": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "@pointsStatus": {
-    "placeholders": {
-      "spent": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "remaining": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "taskPointCount": "{points, plural, one{1 piste} other{{points} pistettä}}",
-  "@taskPointCount": {
-    "placeholders": {
-      "points": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "capacityBudgetUnset": "Päivän jaksamisarviota ei ole tallennettu.",
-  "remainingPoints": "Jäljellä: {points}",
+  "remainingPoints": "Jaksamista nyt: {points}",
   "@remainingPoints": {
-    "placeholders": {
-      "points": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "capacityCap": "Päivän pistekatto: {points}",
-  "@capacityCap": {
-    "placeholders": {
-      "points": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "capacitySpent": "Käytetty: {points}",
-  "@capacitySpent": {
     "placeholders": {
       "points": {
         "type": "int",
@@ -394,7 +323,7 @@
   "stageAdd": "Lisää välivaihe",
   "stageDescription": "Oma pieni askel",
   "stageSave": "Tallenna välivaihe",
-  "stageEffortQuestion": "Kuinka monta jaksamispistettä tähän vaiheeseen kului?",
+  "stageEffortQuestion": "Kuinka paljon jaksamista sinulla on vaiheen jälkeen?",
   "stageLog": "Tallenna ja jatka",
   "stageSpendingEntry": "{action} · {phase}",
   "@stageSpendingEntry": {
@@ -418,6 +347,48 @@
       },
       "action": {
         "type": "String"
+      }
+    }
+  },
+  "capacityProduced": "Palautunut saldoon: {points}",
+  "@capacityProduced": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "showCapacityPoints": "Näytä jaksamispisteet",
+  "capacityStartMarker": "Lähtökohta",
+  "capacityStartValue": "Lähtökohta: {value}",
+  "@capacityStartValue": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "capacityChangeSpoken": "{value} prosenttia, lähtökohta {start} prosenttia",
+  "@capacityChangeSpoken": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "start": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "capacitySelectedValue": "Valittu: {value}",
+  "@capacitySelectedValue": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   }
