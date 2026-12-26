@@ -37,7 +37,7 @@ void main() {
     }
   });
 
-  testWidgets('saves capacity explicitly and confirms before clearing it', (
+  testWidgets('requires confirmation and locks the saved starting capacity', (
     tester,
   ) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -65,6 +65,8 @@ void main() {
     expect(Localizations.localeOf(context).languageCode, 'fi');
     expect(MaterialLocalizations.of(context).closeButtonTooltip, 'Sulje');
     expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    final save = find.widgetWithText(FilledButton, 'Tallenna');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
 
     final bounds = tester.getRect(slider);
     await tester.tapAt(bounds.centerLeft + const Offset(2, 0));
@@ -82,59 +84,31 @@ void main() {
       matching: find.byType(ScaleTransition),
     );
     expect(pulse, findsNothing);
-    await tester.tap(find.byTooltip('Tallenna arvio'));
+    await tester.tap(save);
     await tester.pumpAndSettle();
-    expect(capacity, 0);
+    expect(capacity, isNull);
+    expect(find.text('Tallennetaanko päivän lähtöarvio?'), findsOneWidget);
+    await tester.tap(find.text('Peruuta'));
+    await tester.pumpAndSettle();
+    expect(capacity, isNull);
 
-    await tester.dragFrom(
-      bounds.centerLeft + const Offset(24, 0),
-      Offset(bounds.width - 26, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(capacity, 0);
-    expect(find.text('100'), findsNothing);
-    expect(find.text('100 / 100'), findsNothing);
-    expect(find.text('Hyvin paljon'), findsOneWidget);
-    expect(
-      tester.widget<Slider>(slider).semanticFormatterCallback!(100),
-      '100 prosenttia, lähtökohta 0 prosenttia',
-    );
-    expect(tester.widget<Icon>(heart).color, const Color(0xff3d9b61));
-    await tester.tap(find.byTooltip('Tallenna arvio'));
-    await tester.pumpAndSettle();
-    expect(capacity, 100);
-    Rect buttonRect(String tooltip) => tester.getRect(
-      find.byWidgetPredicate(
-        (widget) => widget is IconButton && widget.tooltip == tooltip,
-      ),
-    );
-    final clear = buttonRect('Tyhjennä arvio');
-    final save = buttonRect('Tallenna arvio');
-    expect(clear.right, lessThan(save.left));
-    expect((clear.left + save.right) / 2, closeTo(bounds.center.dx, .01));
-    expect(clear.center.dy, save.center.dy);
-    expect(find.text('Tallenna arvio'), findsNothing);
-    expect(find.text('Tyhjennä arvio'), findsNothing);
-
-    await tester.tap(find.byTooltip('Tyhjennä arvio'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tyhjennetäänkö päivän arvio?'), findsOneWidget);
-    expect(capacity, 100);
-    await tester.tap(find.byTooltip('Peruuta'));
-    await tester.pumpAndSettle();
-    expect(capacity, 100);
-
-    await tester.tap(find.byTooltip('Tyhjennä arvio'));
+    await tester.tap(save);
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.byTooltip('Tyhjennä arvio'),
+        matching: find.text('Tallenna'),
       ),
     );
     await tester.pumpAndSettle();
-    expect(capacity, isNull);
-    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    expect(capacity, 0);
+    expect(save, findsNothing);
+    expect(tester.widget<Slider>(slider).onChanged, isNull);
+    expect(find.text('Lähtökohta'), findsOneWidget);
+    expect(find.text('Jaksaminen nyt'), findsOneWidget);
+    await tester.tapAt(bounds.centerRight - const Offset(2, 0));
+    await tester.pumpAndSettle();
+    expect(capacity, 0);
   });
   testWidgets('shows two unequal heartbeats followed by a rest', (
     tester,
@@ -186,10 +160,13 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: CapacitySlider(capacity: 0, onChanged: _ignoreCapacity),
+          body: CapacitySlider(capacity: null, onChanged: _ignoreCapacity),
         ),
       ),
     );
+    final slider = tester.getRect(find.byType(Slider));
+    await tester.tapAt(slider.centerLeft + const Offset(2, 0));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     final heart = find.byIcon(Icons.favorite);
     final heartStack = find
@@ -205,7 +182,6 @@ void main() {
     );
     expect(tester.widget<TweenAnimationBuilder<double>>(morph).tween.end, 0);
 
-    final slider = tester.getRect(find.byType(Slider));
     await tester.tapAt(slider.centerRight - const Offset(2, 0));
     await tester.pump();
     expect(tester.widget<TweenAnimationBuilder<double>>(morph).tween.end, 1);

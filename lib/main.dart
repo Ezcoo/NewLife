@@ -25,20 +25,46 @@ class NewLifeApp extends StatefulWidget {
 
 class _NewLifeAppState extends State<NewLifeApp> {
   static const _seed = Color(0xff486b56);
-  static final _lightTheme = ThemeData(colorSchemeSeed: _seed);
-  static final _darkTheme = ThemeData(
-    colorScheme:
-        ColorScheme.fromSeed(
-          seedColor: _seed,
-          brightness: Brightness.dark,
-        ).copyWith(
-          surface: const Color(0xff222222),
-          surfaceContainerLow: const Color(0xff292929),
-          surfaceContainer: const Color(0xff303030),
-          surfaceContainerHigh: const Color(0xff383838),
-          surfaceContainerHighest: const Color(0xff404040),
-        ),
+  static final _lightTheme = _withButtonStyles(
+    ThemeData(colorSchemeSeed: _seed),
   );
+  static final _darkTheme = _withButtonStyles(
+    ThemeData(
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: _seed,
+            brightness: Brightness.dark,
+          ).copyWith(
+            surface: const Color(0xff222222),
+            surfaceContainerLow: const Color(0xff292929),
+            surfaceContainer: const Color(0xff303030),
+            surfaceContainerHigh: const Color(0xff383838),
+            surfaceContainerHighest: const Color(0xff404040),
+          ),
+    ),
+  );
+
+  static ThemeData _withButtonStyles(ThemeData theme) {
+    const buttonStyle = ButtonStyle(
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+      ),
+      minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      ),
+    );
+    return theme.copyWith(
+      filledButtonTheme: const FilledButtonThemeData(style: buttonStyle),
+      outlinedButtonTheme: const OutlinedButtonThemeData(style: buttonStyle),
+      textButtonTheme: const TextButtonThemeData(style: buttonStyle),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(shape: buttonStyle.shape),
+      ),
+    );
+  }
 
   late final _appearance = widget.database.watchAppearance();
 
@@ -98,6 +124,7 @@ class _TodayState extends State<_Today> {
   int? _taskTarget;
   int _taskStart = 0;
   int _creditedRecovery = 0;
+  var _actionCapacity = (spent: 0, restored: 0, hasRecordedAction: false);
 
   int _remaining = 0;
   int? get _currentHeartValue =>
@@ -122,15 +149,23 @@ class _TodayState extends State<_Today> {
   Future<void> _load() async {
     final day = _todayKey();
     final daily = await _database.readDay(day);
-    final spent = await _database.readSpentPoints(day);
+    final actionCapacity = await _database.readActionCapacityTotals(day);
     final remaining = await _database.readCapacityBalance(day);
-    final produced = await _database.readProducedPoints(day);
     final activities = await _database.readActivities();
     final history = await _database.readReflections();
     if (!mounted) return;
+    if (_day != day) {
+      _showActions = false;
+      _actionGroup = null;
+      _task = null;
+      _showPhaseSpending = false;
+    }
     _day = day;
     _available = daily?.capacity;
     _remaining = remaining;
+    _actionCapacity = actionCapacity;
+    final spent = math.min(maxCapacityPoints, actionCapacity.spent);
+    final produced = math.min(maxCapacityPoints, actionCapacity.restored);
     // Show the recovery reflected in the current balance, including for
     // older records whose reported gains exceeded the capacity ceiling.
     _creditedRecovery = math.min(
@@ -359,20 +394,124 @@ class _TodayState extends State<_Today> {
     ),
   );
 
+  Future<void> _adjustCurrentCapacity() async {
+    final day = _day;
+    final start = _remaining;
+    var selected = start;
+    final confirmed = await showDialog<int>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          scrollable: true,
+          actionsAlignment: MainAxisAlignment.center,
+          icon: const Icon(Icons.monitor_heart_outlined),
+          title: Text(
+            _strings.adjustCurrentCapacity,
+            textAlign: TextAlign.center,
+          ),
+          content: SizedBox(
+            width: 360,
+            child: CapacityPointSlider(
+              value: selected,
+              maximum: maxCapacityPoints,
+              baseline: start,
+              absoluteScale: true,
+              label: _strings.currentCapacityMarker,
+              showPoints: widget.showCapacityPoints,
+              onChanged: (value) => update(() => selected = value),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(_strings.cancel),
+            ),
+            FilledButton(
+              onPressed: selected == start
+                  ? null
+                  : () => Navigator.pop(context, selected),
+              child: Text(_strings.confirmCurrentCapacity),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || confirmed == null) return;
+    if (day != _todayKey()) {
+      setState(() => _loaded = _load());
+      return;
+    }
+    await _change(() => _database.updateCurrentCapacity(day, confirmed));
+  }
+
+  Widget _dailyActionSummary() {
+    final (:spent, :restored, :hasRecordedAction) = _actionCapacity;
+    final start = _available ?? _remaining;
+    final recoveryComment = switch (_remaining.compareTo(start)) {
+      > 0 => _strings.dailyCapacityAboveStart,
+      < 0 => _strings.dailyCapacityBelowStart,
+      _ when restored > 0 => _strings.dailyActionsRestored,
+      _ when hasRecordedAction || spent > 0 => _strings.dailyActionsOwnPace,
+      _ => _strings.dailyActionsQuiet,
+    };
+    const substantial = maxCapacityPoints ~/ 4;
+    final activityComment = spent >= substantial && restored >= substantial
+        ? _strings.dailyActionsActive
+        : _strings.dailyActionsSmallSteps;
+    return _SectionCard(
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            _strings.dailySummaryTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(recoveryComment, textAlign: TextAlign.center),
+        if (hasRecordedAction || spent > 0 || restored > 0) ...[
+          const SizedBox(height: 6),
+          Text(activityComment, textAlign: TextAlign.center),
+        ],
+      ],
+    );
+  }
+
   Widget _checkIn() => _page([
     CapacitySlider(
       key: ValueKey(_day),
       capacity: _available,
+      currentCapacity: _currentHeartValue,
+      onAdjust: _busy ? null : _adjustCurrentCapacity,
       showPoints: widget.showCapacityPoints,
       onChanged: _busy
           ? null
-          : (value) => _change(
-              () => _database.saveDay(_day, capacity: value, quiet: _quiet),
-            ),
+          : (value) {
+              if (_day != _todayKey()) {
+                setState(() => _loaded = _load());
+              } else if (_available == null && value != null) {
+                _change(
+                  () => _database.saveDay(_day, capacity: value, quiet: _quiet),
+                );
+              }
+            },
     ),
+    if (_available != null) ...[
+      const SizedBox(height: 16),
+      _dailyActionSummary(),
+    ],
     const SizedBox(height: 16),
     FilledButton.icon(
-      onPressed: () => setState(() => _showActions = true),
+      onPressed: _available == null || _busy
+          ? null
+          : () => setState(() {
+              if (_day == _todayKey()) {
+                _showActions = true;
+              } else {
+                _loaded = _load();
+              }
+            }),
       icon: const Icon(Icons.playlist_play_outlined),
       label: Text(_strings.openActions),
     ),
@@ -867,7 +1006,7 @@ class _TodayState extends State<_Today> {
     final task = _task;
     if (task == null) return;
     final day = _todayKey();
-    if (target != null && _day != day) {
+    if (_day != day) {
       setState(() {
         _showPhaseSpending = false;
         _skipToCompletion = false;
@@ -894,6 +1033,8 @@ class _TodayState extends State<_Today> {
             startingCapacity: _taskStart,
             targetCapacity: target,
           );
+        } else if (completesTask) {
+          await _database.recordActionWithoutCapacity(day, task.description);
         }
         await _database.saveActionProgress(task.planKey, updatedProgress);
       });

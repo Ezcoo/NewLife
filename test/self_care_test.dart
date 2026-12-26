@@ -9,9 +9,13 @@ void main() {
   testWidgets('shows only built-in categories and can return from a category', (
     tester,
   ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final database = LocalDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
       await database.saveActivity(description: 'Kuuntele musiikkia', effort: 1);
+      await database.saveDay(_today(), capacity: 25, quiet: false);
     });
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
@@ -68,11 +72,27 @@ void main() {
         closeTo(centerX, .01),
       );
 
+      final openActions = find.widgetWithText(
+        FilledButton,
+        'Mitä voisin tehdä?',
+      );
+      expect(tester.widget<FilledButton>(openActions).onPressed, isNull);
       final slider = tester.getRect(find.byType(Slider));
       await tester.tapAt(slider.centerRight - const Offset(2, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Tallenna arvio'));
+      final save = find.widgetWithText(FilledButton, 'Tallenna');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
       await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(openActions).onPressed, isNull);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Tallenna'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(openActions).onPressed, isNotNull);
 
       await tester.ensureVisible(
         find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'),
@@ -105,7 +125,7 @@ void main() {
       expect(initialBudget.remaining, 100);
       final endpointY = tester.getCenter(find.text('100')).dy;
       expect(
-        tester.getCenter(find.text('Jaksamista nyt: 100')).dy,
+        tester.getCenter(find.text('Jaksaminen nyt: 100')).dy,
         lessThan(endpointY),
       );
       expect(find.textContaining('Käytetty'), findsNothing);
@@ -185,7 +205,7 @@ void main() {
       await back();
       expect(find.text('Vaihe 1 / 5'), findsOneWidget);
       await back();
-      expect(find.text('Jaksamista nyt: 100'), findsOneWidget);
+      expect(find.text('Jaksaminen nyt: 100'), findsOneWidget);
 
       await select('Juo lasillinen vettä');
       expect(
@@ -209,8 +229,8 @@ void main() {
       expect(find.text('Vaihe 2 / 5'), findsOneWidget);
       expect(costSlider, findsNothing);
       await back();
-      expect(find.text('Jaksamista nyt: 93'), findsOneWidget);
-      expect(find.text('Jaksamista nyt: 93'), findsOneWidget);
+      expect(find.text('Jaksaminen nyt: 93'), findsOneWidget);
+      expect(find.text('Jaksaminen nyt: 93'), findsOneWidget);
       final updatedBudget = tester.widget<CapacityBudgetIndicator>(budget);
       expect(updatedBudget.remaining, 93);
       expect(tester.getCenter(marker).dx, lessThan(initialMarkerX));
@@ -237,6 +257,23 @@ void main() {
       await back();
       expect(find.byType(DropdownButton<String>), findsOneWidget);
       await back();
+      expectBalanceHeart(93);
+      expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+      expect(
+        tester
+            .widget<CapacityPointSlider>(find.byType(CapacityPointSlider))
+            .currentMarker,
+        93,
+      );
+      expect(find.text('Lähtökohta: 100'), findsOneWidget);
+      expect(
+        find.text('Saat levätä ja ottaa loppupäivän rauhassa.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Pienikin teko itsesi hyväksi on arvokas.'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Käytetty tänään'), findsNothing);
       expect(find.text('Poista paikalliset tiedot'), findsNothing);
       final menuTooltip = MaterialLocalizations.of(
@@ -255,7 +292,7 @@ void main() {
       );
       await tester.tap(find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'));
       await tester.pumpAndSettle();
-      expect(find.text('Jaksamista nyt: 93'), findsOneWidget);
+      expect(find.text('Jaksaminen nyt: 93'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     },
@@ -268,6 +305,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final database = LocalDatabase(NativeDatabase.memory());
     await tester.runAsync(() => database.saveCapacityVisibility(true));
+    await tester.runAsync(
+      () => database.saveDay(_today(), capacity: 25, quiet: false),
+    );
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
     await tester.ensureVisible(
@@ -366,6 +406,15 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Odottavat arviot'), findsNothing);
     expect(find.text('Takaisin ryhmiin'), findsOneWidget);
+    for (var level = 0; level < 2; level++) {
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Päiväsi'), findsOneWidget);
+    expect(
+      find.text('Pienikin teko itsesi hyväksi on arvokas.'),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
@@ -424,7 +473,7 @@ void main() {
         tester.widget<CapacityHeart>(find.byType(CapacityHeart)).capacity,
         44,
       );
-      expect(find.text('Jaksamista nyt: 44'), findsOneWidget);
+      expect(find.text('Jaksaminen nyt: 44'), findsOneWidget);
       expect(find.text('Palautunut saldoon: 18'), findsOneWidget);
 
       expect(find.text('Arvioitava teko'), findsNothing);
@@ -447,12 +496,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Takaisin ryhmiin'), findsOneWidget);
-      expect(find.text('Jaksamista nyt: 72'), findsOneWidget);
+      expect(find.text('Jaksaminen nyt: 72'), findsOneWidget);
       expect(
         tester.widget<CapacityHeart>(find.byType(CapacityHeart)).capacity,
         72,
       );
       expect(find.text('Palautunut saldoon: 46'), findsOneWidget);
+
+      for (var level = 0; level < 2; level++) {
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        tester.widget<CapacityHeart>(find.byType(CapacityHeart)).capacity,
+        72,
+      );
+      expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+      expect(
+        tester
+            .widget<CapacityPointSlider>(find.byType(CapacityPointSlider))
+            .currentMarker,
+        72,
+      );
+      expect(find.text('Lähtökohta: 82'), findsOneWidget);
+      expect(
+        find.text(
+          'Hienosti tehty! Löysit tänään tilaa sekä tekemiselle että palautumiselle.',
+        ),
+        findsOneWidget,
+      );
+      final open = find.widgetWithText(FilledButton, 'Mitä voisin tehdä?');
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
 
       await _selectAction(tester, 'Ruoka ja juoma', 'Juo lasillinen vettä');
       expect(find.text('Vaihe 3 / 5'), findsOneWidget);
@@ -488,3 +564,5 @@ Future<void> _selectAction(
   await tester.tap(item);
   await tester.pumpAndSettle();
 }
+
+String _today() => DateTime.now().toIso8601String().split('T').first;

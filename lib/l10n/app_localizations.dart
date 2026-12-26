@@ -175,6 +175,54 @@ abstract class AppLocalizations {
   /// **'Paljon voimavaroja'**
   String get capacityRangeHigh;
 
+  /// No description provided for @dailySummaryTitle.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päiväsi'**
+  String get dailySummaryTitle;
+
+  /// No description provided for @dailyCapacityAboveStart.
+  ///
+  /// In fi, this message translates to:
+  /// **'On hyvä huomata, kun olo kohenee. Saat silti edetä rauhassa.'**
+  String get dailyCapacityAboveStart;
+
+  /// No description provided for @dailyActionsQuiet.
+  ///
+  /// In fi, this message translates to:
+  /// **'Voit aloittaa pienestä, jos siltä tuntuu.'**
+  String get dailyActionsQuiet;
+
+  /// No description provided for @dailyActionsRestored.
+  ///
+  /// In fi, this message translates to:
+  /// **'On hyvä huomata hetket, jotka auttoivat sinua palautumaan.'**
+  String get dailyActionsRestored;
+
+  /// No description provided for @dailyActionsOwnPace.
+  ///
+  /// In fi, this message translates to:
+  /// **'Voit kuunnella oloasi ja edetä omaan tahtiisi.'**
+  String get dailyActionsOwnPace;
+
+  /// No description provided for @dailyCapacityBelowStart.
+  ///
+  /// In fi, this message translates to:
+  /// **'Saat levätä ja ottaa loppupäivän rauhassa.'**
+  String get dailyCapacityBelowStart;
+
+  /// No description provided for @dailyActionsActive.
+  ///
+  /// In fi, this message translates to:
+  /// **'Hienosti tehty! Löysit tänään tilaa sekä tekemiselle että palautumiselle.'**
+  String get dailyActionsActive;
+
+  /// No description provided for @dailyActionsSmallSteps.
+  ///
+  /// In fi, this message translates to:
+  /// **'Pienikin teko itsesi hyväksi on arvokas.'**
+  String get dailyActionsSmallSteps;
+
   /// No description provided for @dailyPrompt.
   ///
   /// In fi, this message translates to:
@@ -367,12 +415,6 @@ abstract class AppLocalizations {
   /// **'Päivän jaksaminen'**
   String get dailyCapacity;
 
-  /// No description provided for @clearCapacity.
-  ///
-  /// In fi, this message translates to:
-  /// **'Tyhjennä arvio'**
-  String get clearCapacity;
-
   /// No description provided for @effortLittle.
   ///
   /// In fi, this message translates to:
@@ -418,20 +460,38 @@ abstract class AppLocalizations {
   /// No description provided for @saveCapacity.
   ///
   /// In fi, this message translates to:
-  /// **'Tallenna arvio'**
+  /// **'Tallenna'**
   String get saveCapacity;
 
-  /// No description provided for @clearCapacityTitle.
+  /// No description provided for @confirmDailyCapacityTitle.
   ///
   /// In fi, this message translates to:
-  /// **'Tyhjennetäänkö päivän arvio?'**
-  String get clearCapacityTitle;
+  /// **'Tallennetaanko päivän lähtöarvio?'**
+  String get confirmDailyCapacityTitle;
 
-  /// No description provided for @clearCapacityMessage.
+  /// No description provided for @confirmDailyCapacityMessage.
   ///
   /// In fi, this message translates to:
-  /// **'Tämän päivän tallennettu jaksamisarvio poistetaan.'**
-  String get clearCapacityMessage;
+  /// **'Arvion voi tallentaa kerran päivässä. Voit sen jälkeen valita hyvinvointiteon.'**
+  String get confirmDailyCapacityMessage;
+
+  /// No description provided for @adjustCurrentCapacity.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vointini on muuttunut'**
+  String get adjustCurrentCapacity;
+
+  /// No description provided for @confirmCurrentCapacity.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vahvista muutos'**
+  String get confirmCurrentCapacity;
+
+  /// No description provided for @currentCapacityMarker.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksaminen nyt'**
+  String get currentCapacityMarker;
 
   /// No description provided for @selfCareOptions.
   ///
@@ -754,7 +814,7 @@ abstract class AppLocalizations {
   /// No description provided for @remainingPoints.
   ///
   /// In fi, this message translates to:
-  /// **'Jaksamista nyt: {points}'**
+  /// **'Jaksaminen nyt: {points}'**
   String remainingPoints(int points);
 
   /// No description provided for @stageNumber.

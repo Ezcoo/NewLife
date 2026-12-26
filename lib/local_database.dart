@@ -315,11 +315,39 @@ class LocalDatabase extends _$LocalDatabase {
     );
   }
 
-  Future<int> readSpentPoints(String day) async => math.min(
-    maxCapacityPoints,
-    await _readStepTotal(day, costs: true) -
-        await _readFollowUpTotal(day, positive: false),
-  );
+  Future<int> readSpentPoints(String day) async =>
+      math.min(maxCapacityPoints, await _readSpentTotal(day));
+
+  Future<int> _readSpentTotal(String day) async =>
+      await _readStepTotal(day, costs: true) -
+      await _readFollowUpTotal(day, positive: false);
+
+  Future<({int spent, int restored, bool hasRecordedAction})>
+  readActionCapacityTotals(String day) async {
+    final recorded =
+        await (select(spendingEntries)
+              ..where((row) => row.day.equals(day))
+              ..limit(1))
+            .getSingleOrNull();
+    return (
+      spent: await _readSpentTotal(day),
+      restored: await _readRestoredTotal(day),
+      hasRecordedAction: recorded != null,
+    );
+  }
+
+  Future<void> recordActionWithoutCapacity(
+    String day,
+    String description,
+  ) async {
+    await into(spendingEntries).insert(
+      SpendingEntriesCompanion.insert(
+        day: day,
+        description: description,
+        points: 0,
+      ),
+    );
+  }
 
   Future<int> _readStepTotal(String day, {bool? costs}) async {
     final total = spendingEntries.points.sum();
@@ -351,6 +379,16 @@ class LocalDatabase extends _$LocalDatabase {
     await into(dailyChoices).insertOnConflictUpdate(
       DailyChoicesCompanion.insert(day: day, balance: Value(balance)),
     );
+  }
+
+  Future<void> updateCurrentCapacity(String day, int capacity) async {
+    RangeError.checkValueInInterval(capacity, 0, maxCapacityPoints, 'capacity');
+    await transaction(() async {
+      if ((await readDay(day))?.capacity == null) {
+        throw StateError('A capacity check-in is required before adjustment.');
+      }
+      await _saveCapacityBalance(day, capacity);
+    });
   }
 
   Future<void> recordStepCapacity({
@@ -388,11 +426,12 @@ class LocalDatabase extends _$LocalDatabase {
     });
   }
 
-  Future<int> readProducedPoints(String day) async => math.min(
-    maxCapacityPoints,
-    await _readFollowUpTotal(day, positive: true) -
-        await _readStepTotal(day, costs: false),
-  );
+  Future<int> readProducedPoints(String day) async =>
+      math.min(maxCapacityPoints, await _readRestoredTotal(day));
+
+  Future<int> _readRestoredTotal(String day) async =>
+      await _readFollowUpTotal(day, positive: true) -
+      await _readStepTotal(day, costs: false);
 
   Future<int> _readFollowUpTotal(String day, {bool? positive}) async {
     final total = actionFollowUps.points.sum();

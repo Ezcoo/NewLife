@@ -54,6 +54,36 @@ class AppLocalizationsFi extends AppLocalizations {
   String get capacityRangeHigh => 'Paljon voimavaroja';
 
   @override
+  String get dailySummaryTitle => 'Päiväsi';
+
+  @override
+  String get dailyCapacityAboveStart =>
+      'On hyvä huomata, kun olo kohenee. Saat silti edetä rauhassa.';
+
+  @override
+  String get dailyActionsQuiet => 'Voit aloittaa pienestä, jos siltä tuntuu.';
+
+  @override
+  String get dailyActionsRestored =>
+      'On hyvä huomata hetket, jotka auttoivat sinua palautumaan.';
+
+  @override
+  String get dailyActionsOwnPace =>
+      'Voit kuunnella oloasi ja edetä omaan tahtiisi.';
+
+  @override
+  String get dailyCapacityBelowStart =>
+      'Saat levätä ja ottaa loppupäivän rauhassa.';
+
+  @override
+  String get dailyActionsActive =>
+      'Hienosti tehty! Löysit tänään tilaa sekä tekemiselle että palautumiselle.';
+
+  @override
+  String get dailyActionsSmallSteps =>
+      'Pienikin teko itsesi hyväksi on arvokas.';
+
+  @override
   String get dailyPrompt => 'Kuinka paljon sinulla on voimavaroja tänään?';
 
   @override
@@ -151,9 +181,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get dailyCapacity => 'Päivän jaksaminen';
 
   @override
-  String get clearCapacity => 'Tyhjennä arvio';
-
-  @override
   String get effortLittle => 'Vähän';
 
   @override
@@ -183,14 +210,23 @@ class AppLocalizationsFi extends AppLocalizations {
   String get useDarkMode => 'Vaihda tummaan tilaan';
 
   @override
-  String get saveCapacity => 'Tallenna arvio';
+  String get saveCapacity => 'Tallenna';
 
   @override
-  String get clearCapacityTitle => 'Tyhjennetäänkö päivän arvio?';
+  String get confirmDailyCapacityTitle => 'Tallennetaanko päivän lähtöarvio?';
 
   @override
-  String get clearCapacityMessage =>
-      'Tämän päivän tallennettu jaksamisarvio poistetaan.';
+  String get confirmDailyCapacityMessage =>
+      'Arvion voi tallentaa kerran päivässä. Voit sen jälkeen valita hyvinvointiteon.';
+
+  @override
+  String get adjustCurrentCapacity => 'Vointini on muuttunut';
+
+  @override
+  String get confirmCurrentCapacity => 'Vahvista muutos';
+
+  @override
+  String get currentCapacityMarker => 'Jaksaminen nyt';
 
   @override
   String get selfCareOptions => 'Arjen hyvinvointiteot';
@@ -568,7 +604,7 @@ class AppLocalizationsFi extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String pointsString = pointsNumberFormat.format(points);
 
-    return 'Jaksamista nyt: $pointsString';
+    return 'Jaksaminen nyt: $pointsString';
   }
 
   @override

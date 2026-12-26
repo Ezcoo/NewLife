@@ -59,11 +59,15 @@ class CapacitySlider extends StatefulWidget {
   const CapacitySlider({
     super.key,
     required this.capacity,
+    this.currentCapacity,
+    this.onAdjust,
     this.onChanged,
     this.showPoints = false,
   });
 
   final int? capacity;
+  final int? currentCapacity;
+  final VoidCallback? onAdjust;
   final bool showPoints;
   final ValueChanged<int?>? onChanged;
 
@@ -82,40 +86,45 @@ class _CapacitySliderState extends State<CapacitySlider> {
     }
   }
 
-  Future<void> _confirmClear() async {
+  Future<void> _confirmSave(int capacity) async {
     final strings = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         actionsAlignment: MainAxisAlignment.center,
-        icon: const Icon(Icons.delete_outline),
-        title: Text(strings.clearCapacityTitle),
+        icon: const Icon(Icons.save_outlined),
+        title: Text(
+          strings.confirmDailyCapacityTitle,
+          textAlign: TextAlign.center,
+        ),
         content: Text(
-          strings.clearCapacityMessage,
+          strings.confirmDailyCapacityMessage,
           textAlign: TextAlign.center,
         ),
         actions: [
-          IconButton(
+          TextButton(
             onPressed: () => Navigator.pop(context, false),
-            icon: const Icon(Icons.close),
-            tooltip: strings.cancel,
+            child: Text(strings.cancel),
           ),
-          IconButton.filled(
+          FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            icon: const Icon(Icons.delete_outline),
-            tooltip: strings.clearCapacity,
+            child: Text(strings.saveCapacity),
           ),
         ],
       ),
     );
-    if (mounted && confirmed == true) widget.onChanged?.call(null);
+    if (mounted && confirmed == true && widget.capacity == null) {
+      widget.onChanged?.call(capacity);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final capacity = _draft ?? widget.capacity;
-    final onChanged = widget.onChanged;
+    final heartCapacity = _draft ?? widget.currentCapacity ?? widget.capacity;
+    final saved = widget.capacity;
+    final draft = _draft;
+    final canEdit = saved == null && widget.onChanged != null;
     return Column(
       children: [
         Text(
@@ -124,7 +133,7 @@ class _CapacitySliderState extends State<CapacitySlider> {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 20),
-        CapacityHeart(capacity: capacity),
+        CapacityHeart(capacity: heartCapacity),
         const SizedBox(height: 24),
         Card.outlined(
           margin: EdgeInsets.zero,
@@ -133,47 +142,41 @@ class _CapacitySliderState extends State<CapacitySlider> {
             padding: const EdgeInsets.all(12),
             child: Column(
               children: [
-                if (capacity != null)
+                if (heartCapacity != null)
                   Text(
-                    _capacityDescription(strings, capacity),
+                    _capacityDescription(strings, heartCapacity),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 CapacityPointSlider(
-                  value: capacity ?? 25,
+                  value: heartCapacity ?? 25,
                   maximum: 100,
                   label: strings.dailyCapacity,
                   showHeart: false,
-                  baseline: widget.capacity,
+                  baseline: saved,
+                  currentMarker: saved == null ? null : heartCapacity,
                   showPoints: widget.showPoints,
-                  onChanged: onChanged == null
-                      ? null
-                      : (value) => setState(() => _draft = value),
+                  onChanged: canEdit
+                      ? (value) => setState(() => _draft = value)
+                      : null,
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (widget.capacity != null) ...[
-                      IconButton(
-                        onPressed: onChanged == null ? null : _confirmClear,
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: strings.clearCapacity,
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    IconButton.filled(
-                      onPressed:
-                          onChanged == null ||
-                              _draft == null ||
-                              _draft == widget.capacity
-                          ? null
-                          : () => onChanged(_draft),
-                      icon: const Icon(Icons.save_outlined),
-                      tooltip: strings.saveCapacity,
-                    ),
-                  ],
-                ),
+                if (saved == null) ...[
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: canEdit && draft != null
+                        ? () => _confirmSave(draft)
+                        : null,
+                    icon: const Icon(Icons.save_outlined),
+                    label: Text(strings.saveCapacity),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: widget.onAdjust,
+                    icon: const Icon(Icons.monitor_heart_outlined),
+                    label: Text(strings.adjustCurrentCapacity),
+                  ),
+                ],
               ],
             ),
           ),
@@ -504,6 +507,7 @@ class CapacityPointSlider extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.baseline,
+    this.currentMarker,
     this.showHeart = true,
     this.showPoints = false,
     this.absoluteScale = false,
@@ -514,6 +518,7 @@ class CapacityPointSlider extends StatelessWidget {
   final String label;
   final ValueChanged<int>? onChanged;
   final int? baseline;
+  final int? currentMarker;
   final bool showHeart;
   final bool showPoints;
   final bool absoluteScale;
@@ -524,6 +529,7 @@ class CapacityPointSlider extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final change = maximum == 0 ? null : onChanged;
     final start = baseline;
+    final current = currentMarker;
     final selected = value ?? start ?? 0;
     final delta = selected - (start ?? 0);
     final material = MaterialLocalizations.of(context);
@@ -539,6 +545,86 @@ class CapacityPointSlider extends StatelessWidget {
         : delta > 0
         ? 50 + (50 * delta / (maximum - start)).round()
         : 50;
+    Widget sliderTrack(double? phase) => SliderTheme(
+      data: SliderTheme.of(context).copyWith(
+        trackHeight: 6,
+        trackShape: _CapacityTrack(
+          baseline: start,
+          currentMarker: current,
+          radarPhase: phase,
+          markerOutline: colors.surface,
+          maximum: maximum,
+          relativeColors: showHeart,
+          markerColor: colors.onSurface,
+          absoluteScale: absoluteScale,
+          direction: Directionality.of(context),
+        ),
+        thumbShape: current == null
+            ? const RoundSliderThumbShape(enabledThumbRadius: 9)
+            : SliderComponentShape.noThumb,
+        thumbColor: colors.onSurface,
+        disabledThumbColor: colors.onSurfaceVariant,
+        activeTickMarkColor: Colors.transparent,
+        inactiveTickMarkColor: Colors.transparent,
+        disabledActiveTickMarkColor: Colors.transparent,
+        disabledInactiveTickMarkColor: Colors.transparent,
+        showValueIndicator: ShowValueIndicator.never,
+      ),
+      child: Semantics(
+        label: label,
+        child: Slider(
+          value: selected.toDouble(),
+          max: maximum.toDouble(),
+          divisions: maximum == 0 ? null : maximum,
+          semanticFormatterCallback: (value) => start == null
+              ? strings.capacitySpokenValue(value.round())
+              : strings.capacityChangeSpoken(value.round(), start),
+          onChanged: change == null ? null : (value) => change(value.round()),
+          onChangeEnd: change == null ? null : (value) => change(value.round()),
+        ),
+      ),
+    );
+    final legend = <Widget>[
+      if (start != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 2, height: 13, color: colors.onSurface),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                showPoints
+                    ? strings.capacityStartValue(start)
+                    : strings.capacityStartMarker,
+              ),
+            ),
+          ],
+        ),
+      if (current != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.circle, size: 8),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                showPoints
+                    ? strings.remainingPoints(current)
+                    : strings.currentCapacityMarker,
+              ),
+            ),
+          ],
+        ),
+      if (showPoints && current == null)
+        Text(
+          absoluteScale
+              ? strings.capacitySelectedValue(selected)
+              : start == null
+              ? material.formatDecimal(selected)
+              : signed,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+    ];
     return Column(
       children: [
         if (showHeart) ...[
@@ -552,44 +638,10 @@ class CapacityPointSlider extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 6,
-            trackShape: _CapacityTrack(
-              baseline: start,
-              maximum: maximum,
-              relativeColors: showHeart,
-              markerColor: colors.onSurface,
-              absoluteScale: absoluteScale,
-              direction: Directionality.of(context),
-            ),
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
-            thumbColor: colors.onSurface,
-            disabledThumbColor: colors.onSurfaceVariant,
-            activeTickMarkColor: Colors.transparent,
-            inactiveTickMarkColor: Colors.transparent,
-            disabledActiveTickMarkColor: Colors.transparent,
-            disabledInactiveTickMarkColor: Colors.transparent,
-            showValueIndicator: ShowValueIndicator.never,
-          ),
-          child: Semantics(
-            label: label,
-            child: Slider(
-              value: selected.toDouble(),
-              max: maximum.toDouble(),
-              divisions: maximum == 0 ? null : maximum,
-              semanticFormatterCallback: (value) => start == null
-                  ? strings.capacitySpokenValue(value.round())
-                  : strings.capacityChangeSpoken(value.round(), start),
-              onChanged: change == null
-                  ? null
-                  : (value) => change(value.round()),
-              onChangeEnd: change == null
-                  ? null
-                  : (value) => change(value.round()),
-            ),
-          ),
-        ),
+        if (current != null && !MediaQuery.disableAnimationsOf(context))
+          _RadarPulse(builder: sliderTrack)
+        else
+          sliderTrack(null),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
           child: Row(
@@ -621,42 +673,48 @@ class CapacityPointSlider extends StatelessWidget {
             ],
           ),
         ),
-        if (start != null || showPoints)
+        if (current != null)
+          Column(spacing: 4, children: legend)
+        else if (legend.isNotEmpty)
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
             runSpacing: 4,
-            children: [
-              if (start != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(width: 2, height: 13, color: colors.onSurface),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        showPoints
-                            ? strings.capacityStartValue(start)
-                            : strings.capacityStartMarker,
-                      ),
-                    ),
-                  ],
-                ),
-              if (showPoints)
-                Text(
-                  absoluteScale
-                      ? strings.capacitySelectedValue(selected)
-                      : start == null
-                      ? material.formatDecimal(selected)
-                      : signed,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-            ],
+            children: legend,
           ),
       ],
     );
   }
+}
+
+class _RadarPulse extends StatefulWidget {
+  const _RadarPulse({required this.builder});
+
+  final Widget Function(double) builder;
+
+  @override
+  State<_RadarPulse> createState() => _RadarPulseState();
+}
+
+class _RadarPulseState extends State<_RadarPulse>
+    with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _pulse,
+    builder: (context, _) => widget.builder(_pulse.value),
+  );
 }
 
 class CapacityBudgetIndicator extends StatefulWidget {
@@ -811,6 +869,9 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
 class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
   const _CapacityTrack({
     required this.baseline,
+    required this.currentMarker,
+    required this.radarPhase,
+    required this.markerOutline,
     required this.maximum,
     required this.relativeColors,
     required this.markerColor,
@@ -819,6 +880,9 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
   });
 
   final int? baseline;
+  final int? currentMarker;
+  final double? radarPhase;
+  final Color markerOutline;
   final int maximum;
   final bool relativeColors;
   final Color markerColor;
@@ -899,11 +963,11 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
         Paint()..shader = shader,
       );
     }
+    double markerX(double fraction) => textDirection == TextDirection.ltr
+        ? active.left + active.width * fraction
+        : active.right - active.width * fraction;
     if (start != null) {
-      final visualFraction = textDirection == TextDirection.ltr
-          ? fraction
-          : 1 - fraction;
-      final x = active.left + active.width * visualFraction;
+      final x = markerX(fraction);
       context.canvas.drawLine(
         Offset(x, full.top - 10),
         Offset(x, full.bottom + 10),
@@ -911,6 +975,22 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
           ..color = markerColor
           ..strokeWidth = 2,
       );
+    }
+    if (currentMarker case final current? when maximum > 0) {
+      final center = Offset(markerX(current / maximum), full.center.dy);
+      if (radarPhase case final phase? when phase < .62) {
+        final progress = phase / .62;
+        context.canvas.drawCircle(
+          center,
+          6 + 10 * Curves.easeOut.transform(progress),
+          Paint()
+            ..color = markerColor.withValues(alpha: .5 * (1 - progress))
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+      }
+      context.canvas.drawCircle(center, 5.5, Paint()..color = markerOutline);
+      context.canvas.drawCircle(center, 4, Paint()..color = markerColor);
     }
   }
 
