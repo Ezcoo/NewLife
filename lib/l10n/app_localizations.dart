@@ -163,16 +163,22 @@ abstract class AppLocalizations {
   /// **'Jätä tyhjäksi'**
   String get leaveBlank;
 
-  /// No description provided for @today.
+  /// No description provided for @capacityRangeLow.
   ///
   /// In fi, this message translates to:
-  /// **'Tänään'**
-  String get today;
+  /// **'Vähän voimavaroja'**
+  String get capacityRangeLow;
+
+  /// No description provided for @capacityRangeHigh.
+  ///
+  /// In fi, this message translates to:
+  /// **'Paljon voimavaroja'**
+  String get capacityRangeHigh;
 
   /// No description provided for @dailyPrompt.
   ///
   /// In fi, this message translates to:
-  /// **'Kuinka paljon sinulla on tänään voimavaroja?'**
+  /// **'Kuinka paljon sinulla on voimavaroja tänään?'**
   String get dailyPrompt;
 
   /// No description provided for @suggestionsPaused.
@@ -205,23 +211,11 @@ abstract class AppLocalizations {
   /// **'Jätä väliin tänään'**
   String get leaveForToday;
 
-  /// No description provided for @addSomethingHint.
-  ///
-  /// In fi, this message translates to:
-  /// **'Lisää jotain, mitä voisit kokeilla.'**
-  String get addSomethingHint;
-
   /// No description provided for @noSuggestion.
   ///
   /// In fi, this message translates to:
   /// **'Tämänhetkiseen jaksamiseesi sopivaa ehdotusta ei ole.'**
   String get noSuggestion;
-
-  /// No description provided for @pauseToday.
-  ///
-  /// In fi, this message translates to:
-  /// **'Pidä tauko loppupäivä'**
-  String get pauseToday;
 
   /// No description provided for @feltWorseLater.
   ///
@@ -229,11 +223,41 @@ abstract class AppLocalizations {
   /// **'Oloni huononi viime kokeilun jälkeen'**
   String get feltWorseLater;
 
-  /// No description provided for @yourOptions.
+  /// No description provided for @actionGroupFood.
   ///
   /// In fi, this message translates to:
-  /// **'Omat vaihtoehdot'**
-  String get yourOptions;
+  /// **'Ruoka ja juoma'**
+  String get actionGroupFood;
+
+  /// No description provided for @actionGroupHygiene.
+  ///
+  /// In fi, this message translates to:
+  /// **'Hygienia ja pukeutuminen'**
+  String get actionGroupHygiene;
+
+  /// No description provided for @actionGroupRest.
+  ///
+  /// In fi, this message translates to:
+  /// **'Lepo ja uni'**
+  String get actionGroupRest;
+
+  /// No description provided for @actionGroupEnvironment.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ympäristö ja aistit'**
+  String get actionGroupEnvironment;
+
+  /// No description provided for @actionGroupSupport.
+  ///
+  /// In fi, this message translates to:
+  /// **'Terveys ja tuki'**
+  String get actionGroupSupport;
+
+  /// No description provided for @actionGroupBack.
+  ///
+  /// In fi, this message translates to:
+  /// **'Takaisin ryhmiin'**
+  String get actionGroupBack;
 
   /// No description provided for @paused.
   ///
@@ -283,11 +307,53 @@ abstract class AppLocalizations {
   /// **'Yritä avata tiedot uudelleen'**
   String get retryOpening;
 
-  /// No description provided for @capacityOptional.
+  /// No description provided for @capacityLevelDepleted.
   ///
   /// In fi, this message translates to:
-  /// **'Jaksaminen (valinnainen)'**
-  String get capacityOptional;
+  /// **'Aivan lopussa'**
+  String get capacityLevelDepleted;
+
+  /// No description provided for @capacityLevelVeryLow.
+  ///
+  /// In fi, this message translates to:
+  /// **'Hyvin vähän'**
+  String get capacityLevelVeryLow;
+
+  /// No description provided for @capacityLevelLow.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vähän'**
+  String get capacityLevelLow;
+
+  /// No description provided for @capacityLevelLimited.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jonkin verran'**
+  String get capacityLevelLimited;
+
+  /// No description provided for @capacityLevelModerate.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kohtalaisesti'**
+  String get capacityLevelModerate;
+
+  /// No description provided for @capacityLevelGood.
+  ///
+  /// In fi, this message translates to:
+  /// **'Melko paljon'**
+  String get capacityLevelGood;
+
+  /// No description provided for @capacityLevelHigh.
+  ///
+  /// In fi, this message translates to:
+  /// **'Paljon'**
+  String get capacityLevelHigh;
+
+  /// No description provided for @capacityLevelVeryHigh.
+  ///
+  /// In fi, this message translates to:
+  /// **'Hyvin paljon'**
+  String get capacityLevelVeryHigh;
 
   /// No description provided for @capacityUnset.
   ///
@@ -649,12 +715,6 @@ abstract class AppLocalizations {
   /// **'Mitä voisin tehdä?'**
   String get openActions;
 
-  /// No description provided for @wellbeingTitle.
-  ///
-  /// In fi, this message translates to:
-  /// **'Parannetaan vointiasi'**
-  String get wellbeingTitle;
-
   /// No description provided for @selectSelfCare.
   ///
   /// In fi, this message translates to:
@@ -702,36 +762,6 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Vaihe {step} / {total}'**
   String stageNumber(int step, int total);
-
-  /// No description provided for @stageStart.
-  ///
-  /// In fi, this message translates to:
-  /// **'Mieti aloittamista'**
-  String get stageStart;
-
-  /// No description provided for @stageImagine.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kuvittele koko teko'**
-  String get stageImagine;
-
-  /// No description provided for @stageTiny.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kokeile pientä valmistelua'**
-  String get stageTiny;
-
-  /// No description provided for @stageBigger.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kokeile hieman isompaa askelta'**
-  String get stageBigger;
-
-  /// No description provided for @stageFull.
-  ///
-  /// In fi, this message translates to:
-  /// **'Kokeile koko tekoa'**
-  String get stageFull;
 
   /// No description provided for @stagePrevious.
   ///
@@ -834,6 +864,24 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Valittu: {value}'**
   String capacitySelectedValue(int value);
+
+  /// No description provided for @alreadyCompletedTask.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tein jo koko tehtävän'**
+  String get alreadyCompletedTask;
+
+  /// No description provided for @restartStartedTask.
+  ///
+  /// In fi, this message translates to:
+  /// **'Aloita tehtävä uudestaan'**
+  String get restartStartedTask;
+
+  /// No description provided for @resumeStartedTask.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jatka aiemmin aloitettua tehtävää'**
+  String get resumeStartedTask;
 }
 
 class _AppLocalizationsDelegate

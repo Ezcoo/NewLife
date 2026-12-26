@@ -1660,11 +1660,26 @@ class $ActionPhasePlansTable extends ActionPhasePlans
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _inProgressMeta = const VerificationMeta(
+    'inProgress',
+  );
+  @override
+  late final GeneratedColumn<bool> inProgress = GeneratedColumn<bool>(
+    'in_progress',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("in_progress" IN (0, 1))',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     actionKey,
     currentStep,
     extraStepsJson,
+    inProgress,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1708,6 +1723,12 @@ class $ActionPhasePlansTable extends ActionPhasePlans
     } else if (isInserting) {
       context.missing(_extraStepsJsonMeta);
     }
+    if (data.containsKey('in_progress')) {
+      context.handle(
+        _inProgressMeta,
+        inProgress.isAcceptableOrUnknown(data['in_progress']!, _inProgressMeta),
+      );
+    }
     return context;
   }
 
@@ -1729,6 +1750,10 @@ class $ActionPhasePlansTable extends ActionPhasePlans
         DriftSqlType.string,
         data['${effectivePrefix}extra_steps_json'],
       )!,
+      inProgress: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}in_progress'],
+      ),
     );
   }
 
@@ -1742,10 +1767,12 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
   final String actionKey;
   final int currentStep;
   final String extraStepsJson;
+  final bool? inProgress;
   const ActionPhasePlan({
     required this.actionKey,
     required this.currentStep,
     required this.extraStepsJson,
+    this.inProgress,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1753,6 +1780,9 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
     map['action_key'] = Variable<String>(actionKey);
     map['current_step'] = Variable<int>(currentStep);
     map['extra_steps_json'] = Variable<String>(extraStepsJson);
+    if (!nullToAbsent || inProgress != null) {
+      map['in_progress'] = Variable<bool>(inProgress);
+    }
     return map;
   }
 
@@ -1761,6 +1791,9 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
       actionKey: Value(actionKey),
       currentStep: Value(currentStep),
       extraStepsJson: Value(extraStepsJson),
+      inProgress: inProgress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inProgress),
     );
   }
 
@@ -1773,6 +1806,7 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
       actionKey: serializer.fromJson<String>(json['actionKey']),
       currentStep: serializer.fromJson<int>(json['currentStep']),
       extraStepsJson: serializer.fromJson<String>(json['extraStepsJson']),
+      inProgress: serializer.fromJson<bool?>(json['inProgress']),
     );
   }
   @override
@@ -1782,6 +1816,7 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
       'actionKey': serializer.toJson<String>(actionKey),
       'currentStep': serializer.toJson<int>(currentStep),
       'extraStepsJson': serializer.toJson<String>(extraStepsJson),
+      'inProgress': serializer.toJson<bool?>(inProgress),
     };
   }
 
@@ -1789,10 +1824,12 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
     String? actionKey,
     int? currentStep,
     String? extraStepsJson,
+    Value<bool?> inProgress = const Value.absent(),
   }) => ActionPhasePlan(
     actionKey: actionKey ?? this.actionKey,
     currentStep: currentStep ?? this.currentStep,
     extraStepsJson: extraStepsJson ?? this.extraStepsJson,
+    inProgress: inProgress.present ? inProgress.value : this.inProgress,
   );
   ActionPhasePlan copyWithCompanion(ActionPhasePlansCompanion data) {
     return ActionPhasePlan(
@@ -1803,6 +1840,9 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
       extraStepsJson: data.extraStepsJson.present
           ? data.extraStepsJson.value
           : this.extraStepsJson,
+      inProgress: data.inProgress.present
+          ? data.inProgress.value
+          : this.inProgress,
     );
   }
 
@@ -1811,37 +1851,43 @@ class ActionPhasePlan extends DataClass implements Insertable<ActionPhasePlan> {
     return (StringBuffer('ActionPhasePlan(')
           ..write('actionKey: $actionKey, ')
           ..write('currentStep: $currentStep, ')
-          ..write('extraStepsJson: $extraStepsJson')
+          ..write('extraStepsJson: $extraStepsJson, ')
+          ..write('inProgress: $inProgress')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(actionKey, currentStep, extraStepsJson);
+  int get hashCode =>
+      Object.hash(actionKey, currentStep, extraStepsJson, inProgress);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ActionPhasePlan &&
           other.actionKey == this.actionKey &&
           other.currentStep == this.currentStep &&
-          other.extraStepsJson == this.extraStepsJson);
+          other.extraStepsJson == this.extraStepsJson &&
+          other.inProgress == this.inProgress);
 }
 
 class ActionPhasePlansCompanion extends UpdateCompanion<ActionPhasePlan> {
   final Value<String> actionKey;
   final Value<int> currentStep;
   final Value<String> extraStepsJson;
+  final Value<bool?> inProgress;
   final Value<int> rowid;
   const ActionPhasePlansCompanion({
     this.actionKey = const Value.absent(),
     this.currentStep = const Value.absent(),
     this.extraStepsJson = const Value.absent(),
+    this.inProgress = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ActionPhasePlansCompanion.insert({
     required String actionKey,
     required int currentStep,
     required String extraStepsJson,
+    this.inProgress = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : actionKey = Value(actionKey),
        currentStep = Value(currentStep),
@@ -1850,12 +1896,14 @@ class ActionPhasePlansCompanion extends UpdateCompanion<ActionPhasePlan> {
     Expression<String>? actionKey,
     Expression<int>? currentStep,
     Expression<String>? extraStepsJson,
+    Expression<bool>? inProgress,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (actionKey != null) 'action_key': actionKey,
       if (currentStep != null) 'current_step': currentStep,
       if (extraStepsJson != null) 'extra_steps_json': extraStepsJson,
+      if (inProgress != null) 'in_progress': inProgress,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1864,12 +1912,14 @@ class ActionPhasePlansCompanion extends UpdateCompanion<ActionPhasePlan> {
     Value<String>? actionKey,
     Value<int>? currentStep,
     Value<String>? extraStepsJson,
+    Value<bool?>? inProgress,
     Value<int>? rowid,
   }) {
     return ActionPhasePlansCompanion(
       actionKey: actionKey ?? this.actionKey,
       currentStep: currentStep ?? this.currentStep,
       extraStepsJson: extraStepsJson ?? this.extraStepsJson,
+      inProgress: inProgress ?? this.inProgress,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1886,6 +1936,9 @@ class ActionPhasePlansCompanion extends UpdateCompanion<ActionPhasePlan> {
     if (extraStepsJson.present) {
       map['extra_steps_json'] = Variable<String>(extraStepsJson.value);
     }
+    if (inProgress.present) {
+      map['in_progress'] = Variable<bool>(inProgress.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1898,6 +1951,7 @@ class ActionPhasePlansCompanion extends UpdateCompanion<ActionPhasePlan> {
           ..write('actionKey: $actionKey, ')
           ..write('currentStep: $currentStep, ')
           ..write('extraStepsJson: $extraStepsJson, ')
+          ..write('inProgress: $inProgress, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3600,6 +3654,7 @@ typedef $$ActionPhasePlansTableCreateCompanionBuilder =
       required String actionKey,
       required int currentStep,
       required String extraStepsJson,
+      Value<bool?> inProgress,
       Value<int> rowid,
     });
 typedef $$ActionPhasePlansTableUpdateCompanionBuilder =
@@ -3607,6 +3662,7 @@ typedef $$ActionPhasePlansTableUpdateCompanionBuilder =
       Value<String> actionKey,
       Value<int> currentStep,
       Value<String> extraStepsJson,
+      Value<bool?> inProgress,
       Value<int> rowid,
     });
 
@@ -3631,6 +3687,11 @@ class $$ActionPhasePlansTableFilterComposer
 
   ColumnFilters<String> get extraStepsJson => $composableBuilder(
     column: $table.extraStepsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inProgress => $composableBuilder(
+    column: $table.inProgress,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3658,6 +3719,11 @@ class $$ActionPhasePlansTableOrderingComposer
     column: $table.extraStepsJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get inProgress => $composableBuilder(
+    column: $table.inProgress,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ActionPhasePlansTableAnnotationComposer
@@ -3679,6 +3745,11 @@ class $$ActionPhasePlansTableAnnotationComposer
 
   GeneratedColumn<String> get extraStepsJson => $composableBuilder(
     column: $table.extraStepsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get inProgress => $composableBuilder(
+    column: $table.inProgress,
     builder: (column) => column,
   );
 }
@@ -3723,11 +3794,13 @@ class $$ActionPhasePlansTableTableManager
                 Value<String> actionKey = const Value.absent(),
                 Value<int> currentStep = const Value.absent(),
                 Value<String> extraStepsJson = const Value.absent(),
+                Value<bool?> inProgress = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActionPhasePlansCompanion(
                 actionKey: actionKey,
                 currentStep: currentStep,
                 extraStepsJson: extraStepsJson,
+                inProgress: inProgress,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3735,11 +3808,13 @@ class $$ActionPhasePlansTableTableManager
                 required String actionKey,
                 required int currentStep,
                 required String extraStepsJson,
+                Value<bool?> inProgress = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActionPhasePlansCompanion.insert(
                 actionKey: actionKey,
                 currentStep: currentStep,
                 extraStepsJson: extraStepsJson,
+                inProgress: inProgress,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

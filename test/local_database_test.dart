@@ -31,7 +31,11 @@ void main() {
       await database.saveCapacityVisibility(false);
       await database.saveActionProgress(
         'preset:rest',
-        const ActionProgress(step: 2, extraSteps: ['Himmennä valoja']),
+        const ActionProgress(
+          step: 2,
+          extraSteps: ['Himmennä valoja'],
+          inProgress: true,
+        ),
       );
       expect(await suggest(0), isNull);
       expect(await suggest(null), 'Take a quiet break');
@@ -54,6 +58,7 @@ void main() {
       );
       final progress = await database.readActionProgress('preset:rest');
       expect(progress.step, 2);
+      expect(progress.inProgress, isTrue);
       expect(progress.extraSteps, ['Himmennä valoja']);
       expect((await database.readActionProgress('preset:water')).step, 0);
       expect((await database.readDay(day))?.capacity, 50);
@@ -214,6 +219,11 @@ void main() {
           points INTEGER,
           rating_percent INTEGER
         );
+        CREATE TABLE action_phase_plans (
+          action_key TEXT PRIMARY KEY NOT NULL,
+          current_step INTEGER NOT NULL,
+          extra_steps_json TEXT NOT NULL
+        );
         PRAGMA user_version = 9;
       ''');
           },
@@ -251,6 +261,11 @@ void main() {
           expires_at_millis INTEGER NOT NULL,
           points INTEGER,
           rating_percent INTEGER
+        );
+        CREATE TABLE action_phase_plans (
+          action_key TEXT PRIMARY KEY NOT NULL,
+          current_step INTEGER NOT NULL,
+          extra_steps_json TEXT NOT NULL
         );
         PRAGMA user_version = 10;
       ''');

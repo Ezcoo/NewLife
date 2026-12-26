@@ -48,10 +48,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get leaveBlank => 'Jätä tyhjäksi';
 
   @override
-  String get today => 'Tänään';
+  String get capacityRangeLow => 'Vähän voimavaroja';
 
   @override
-  String get dailyPrompt => 'Kuinka paljon sinulla on tänään voimavaroja?';
+  String get capacityRangeHigh => 'Paljon voimavaroja';
+
+  @override
+  String get dailyPrompt => 'Kuinka paljon sinulla on voimavaroja tänään?';
 
   @override
   String get suggestionsPaused => 'Ehdotukset ovat tauolla loppupäivän.';
@@ -69,20 +72,29 @@ class AppLocalizationsFi extends AppLocalizations {
   String get leaveForToday => 'Jätä väliin tänään';
 
   @override
-  String get addSomethingHint => 'Lisää jotain, mitä voisit kokeilla.';
-
-  @override
   String get noSuggestion =>
       'Tämänhetkiseen jaksamiseesi sopivaa ehdotusta ei ole.';
-
-  @override
-  String get pauseToday => 'Pidä tauko loppupäivä';
 
   @override
   String get feltWorseLater => 'Oloni huononi viime kokeilun jälkeen';
 
   @override
-  String get yourOptions => 'Omat vaihtoehdot';
+  String get actionGroupFood => 'Ruoka ja juoma';
+
+  @override
+  String get actionGroupHygiene => 'Hygienia ja pukeutuminen';
+
+  @override
+  String get actionGroupRest => 'Lepo ja uni';
+
+  @override
+  String get actionGroupEnvironment => 'Ympäristö ja aistit';
+
+  @override
+  String get actionGroupSupport => 'Terveys ja tuki';
+
+  @override
+  String get actionGroupBack => 'Takaisin ryhmiin';
 
   @override
   String get paused => 'Tauolla';
@@ -109,7 +121,28 @@ class AppLocalizationsFi extends AppLocalizations {
   String get retryOpening => 'Yritä avata tiedot uudelleen';
 
   @override
-  String get capacityOptional => 'Jaksaminen (valinnainen)';
+  String get capacityLevelDepleted => 'Aivan lopussa';
+
+  @override
+  String get capacityLevelVeryLow => 'Hyvin vähän';
+
+  @override
+  String get capacityLevelLow => 'Vähän';
+
+  @override
+  String get capacityLevelLimited => 'Jonkin verran';
+
+  @override
+  String get capacityLevelModerate => 'Kohtalaisesti';
+
+  @override
+  String get capacityLevelGood => 'Melko paljon';
+
+  @override
+  String get capacityLevelHigh => 'Paljon';
+
+  @override
+  String get capacityLevelVeryHigh => 'Hyvin paljon';
 
   @override
   String get capacityUnset => 'Ei arvioitu';
@@ -509,9 +542,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get openActions => 'Mitä voisin tehdä?';
 
   @override
-  String get wellbeingTitle => 'Parannetaan vointiasi';
-
-  @override
   String get selectSelfCare => 'Valitse hyvinvointiteko';
 
   @override
@@ -553,21 +583,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
     return 'Vaihe $stepString / $totalString';
   }
-
-  @override
-  String get stageStart => 'Mieti aloittamista';
-
-  @override
-  String get stageImagine => 'Kuvittele koko teko';
-
-  @override
-  String get stageTiny => 'Kokeile pientä valmistelua';
-
-  @override
-  String get stageBigger => 'Kokeile hieman isompaa askelta';
-
-  @override
-  String get stageFull => 'Kokeile koko tekoa';
 
   @override
   String get stagePrevious => 'Palaa aiempaan vaiheeseen';
@@ -660,4 +675,13 @@ class AppLocalizationsFi extends AppLocalizations {
 
     return 'Valittu: $valueString';
   }
+
+  @override
+  String get alreadyCompletedTask => 'Tein jo koko tehtävän';
+
+  @override
+  String get restartStartedTask => 'Aloita tehtävä uudestaan';
+
+  @override
+  String get resumeStartedTask => 'Jatka aiemmin aloitettua tehtävää';
 }

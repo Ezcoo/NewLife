@@ -60,6 +60,7 @@ class ActionPhasePlans extends Table {
   TextColumn get actionKey => text()();
   IntColumn get currentStep => integer()();
   TextColumn get extraStepsJson => text()();
+  BoolColumn get inProgress => boolean().nullable()();
 
   @override
   Set<Column> get primaryKey => {actionKey};
@@ -76,10 +77,15 @@ class ActionFollowUps extends Table {
 }
 
 class ActionProgress {
-  const ActionProgress({this.step = 0, this.extraSteps = const []});
+  const ActionProgress({
+    this.step = 0,
+    this.extraSteps = const [],
+    this.inProgress = false,
+  });
 
   final int step;
   final List<String> extraSteps;
+  final bool inProgress;
 
   int get totalSteps => 5 + extraSteps.length;
   bool get isFinal => step == totalSteps - 1;
@@ -117,7 +123,7 @@ class LocalDatabase extends _$LocalDatabase {
       );
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -172,6 +178,9 @@ class LocalDatabase extends _$LocalDatabase {
           actionFollowUps,
           actionFollowUps.reviewedCapacity,
         );
+      }
+      if (from >= 6 && from < 13) {
+        await migrator.addColumn(actionPhasePlans, actionPhasePlans.inProgress);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -407,6 +416,7 @@ class LocalDatabase extends _$LocalDatabase {
     if (row == null) return const ActionProgress();
     return ActionProgress(
       step: row.currentStep,
+      inProgress: row.inProgress ?? row.currentStep > 0,
       extraSteps: List<String>.from(jsonDecode(row.extraStepsJson) as List),
     );
   }
@@ -420,6 +430,7 @@ class LocalDatabase extends _$LocalDatabase {
         actionKey: key,
         currentStep: progress.step,
         extraStepsJson: jsonEncode(progress.extraSteps),
+        inProgress: Value(progress.inProgress),
       ),
     );
   }

@@ -45,6 +45,7 @@ void main() {
     );
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Mitä voisin tehdä?'));
     await tester.tap(find.text('Mitä voisin tehdä?'));
     await tester.pumpAndSettle();
     expect(find.byType(CapacityBudgetIndicator), findsNothing);

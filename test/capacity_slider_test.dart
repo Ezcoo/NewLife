@@ -4,6 +4,39 @@ import 'package:new_life/capacity_slider.dart';
 import 'package:new_life/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('heart effects appear at both ends when motion is enabled', (
+    tester,
+  ) async {
+    Future<void> showHeart(int capacity, {bool reducedMotion = false}) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: reducedMotion),
+            child: Center(child: CapacityHeart(capacity: capacity)),
+          ),
+        ),
+      );
+    }
+
+    final effect = find.descendant(
+      of: find.byType(CapacityHeart),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.foregroundPainter != null,
+      ),
+    );
+    await showHeart(74);
+    expect(effect, findsNothing);
+    for (final capacity in [0, 24, 75, 100]) {
+      await showHeart(capacity);
+      await tester.pump(const Duration(milliseconds: 180));
+      expect(effect, findsOneWidget);
+    }
+    for (final capacity in [0, 24, 75, 100]) {
+      await showHeart(capacity, reducedMotion: true);
+      expect(effect, findsNothing);
+    }
+  });
+
   testWidgets('saves capacity explicitly and confirms before clearing it', (
     tester,
   ) async {
@@ -39,8 +72,11 @@ void main() {
     expect(capacity, isNull);
     expect(find.text('0'), findsNothing);
     expect(find.text('0 / 100'), findsNothing);
+    expect(find.text('Aivan lopussa'), findsOneWidget);
+    expect(find.text('Vähän voimavaroja'), findsOneWidget);
+    expect(find.text('Paljon voimavaroja'), findsOneWidget);
     final heart = find.byIcon(Icons.favorite);
-    expect(tester.widget<Icon>(heart).color, const Color(0xff360909));
+    expect(tester.widget<Icon>(heart).color, const Color(0xff641014));
     final pulse = find.ancestor(
       of: heart,
       matching: find.byType(ScaleTransition),
@@ -58,6 +94,7 @@ void main() {
     expect(capacity, 0);
     expect(find.text('100'), findsNothing);
     expect(find.text('100 / 100'), findsNothing);
+    expect(find.text('Hyvin paljon'), findsOneWidget);
     expect(
       tester.widget<Slider>(slider).semanticFormatterCallback!(100),
       '100 prosenttia, lähtökohta 0 prosenttia',
@@ -106,7 +143,7 @@ void main() {
       const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: CapacitySlider(capacity: 40)),
+        home: Scaffold(body: CapacitySlider(capacity: 20)),
       ),
     );
     final heart = find.byIcon(Icons.favorite);
@@ -115,11 +152,16 @@ void main() {
       of: heart,
       matching: find.byType(ScaleTransition),
     );
-    expect(tester.widget<Icon>(heart).size, 72);
-    final title = tester.getCenter(find.text('Tänään'));
+    expect(tester.widget<Icon>(heart).size, 112);
+    expect(find.text('Tänään'), findsNothing);
+    final title = tester.getCenter(
+      find.text('Kuinka paljon sinulla on voimavaroja tänään?'),
+    );
     final heartCenter = tester.getCenter(heart);
     expect(heartCenter.dx, closeTo(title.dx, .01));
-    expect(heartCenter.dy, lessThan(title.dy));
+    expect(heartCenter.dy, greaterThan(title.dy));
+    final badgeCenter = tester.getCenter(find.byType(CapacityHeart));
+    expect(heartCenter.dy - badgeCenter.dy, closeTo(4.48, .01));
     double scale() => tester.widget<ScaleTransition>(pulse).scale.value;
 
     expect(scale(), closeTo(1, .001));
@@ -297,7 +339,7 @@ void main() {
       expect(tester.widget<CapacityHeart>(heart).capacity, 80);
       expect(
         tester.widget<Icon>(find.byIcon(Icons.favorite)).color,
-        const Color(0xffecc83b),
+        const Color(0xff68a758),
       );
       expect(find.text('100'), findsOneWidget);
 

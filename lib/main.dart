@@ -46,7 +46,6 @@ class _NewLifeAppState extends State<NewLifeApp> {
   Widget build(BuildContext context) => StreamBuilder<AppearancePreference?>(
     stream: _appearance,
     builder: (context, appearance) => MaterialApp(
-      onGenerateTitle: (context) => AppLocalizations.of(context).wellbeingTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: _lightTheme,
@@ -83,12 +82,6 @@ class _Today extends StatefulWidget {
 class _TodayState extends State<_Today> {
   AppLocalizations get _strings => AppLocalizations.of(context);
 
-  Map<int, ({String label, IconData icon})> get _effort => {
-    1: (label: _strings.effortLittle, icon: Icons.battery_2_bar_outlined),
-    2: (label: _strings.effortSome, icon: Icons.battery_4_bar_outlined),
-    3: (label: _strings.effortLot, icon: Icons.battery_full_outlined),
-  };
-
   LocalDatabase get _database => widget.database;
   late Future<void> _loaded;
   late Timer _clock;
@@ -96,7 +89,10 @@ class _TodayState extends State<_Today> {
   int? _available;
   bool _quiet = false;
   bool _showActions = false;
+  String? _actionGroup;
   bool _showPhaseSpending = false;
+  bool _skipToCompletion = false;
+  bool _resumeChoicePending = false;
   ({String description, String planKey})? _task;
   late Future<ActionProgress> _progress;
   int? _taskTarget;
@@ -162,232 +158,149 @@ class _TodayState extends State<_Today> {
     }
   }
 
-  Map<String, ({String key, IconData icon, String Function(String) guidance})>
+  Map<
+    String,
+    ({
+      String key,
+      IconData icon,
+      String group,
+      String Function(String) guidance,
+    })
+  >
   get _selfCareOptions => {
     _strings.selfCareWater: (
+      group: _strings.actionGroupFood,
       guidance: _strings.selfCareWaterSteps,
       key: 'preset:water',
       icon: Icons.water_drop_outlined,
     ),
     _strings.selfCareTeeth: (
+      group: _strings.actionGroupHygiene,
       guidance: _strings.selfCareTeethSteps,
       key: 'preset:teeth',
       icon: Icons.cleaning_services_outlined,
     ),
     _strings.selfCareShower: (
+      group: _strings.actionGroupHygiene,
       guidance: _strings.selfCareShowerSteps,
       key: 'preset:shower',
       icon: Icons.shower_outlined,
     ),
     _strings.selfCareWashFace: (
+      group: _strings.actionGroupHygiene,
       guidance: _strings.selfCareWashFaceSteps,
       key: 'preset:washFace',
       icon: Icons.wash_outlined,
     ),
     _strings.selfCareClothes: (
+      group: _strings.actionGroupHygiene,
       guidance: _strings.selfCareClothesSteps,
       key: 'preset:clothes',
       icon: Icons.checkroom_outlined,
     ),
     _strings.selfCareSnack: (
+      group: _strings.actionGroupFood,
       guidance: _strings.selfCareSnackSteps,
       key: 'preset:snack',
       icon: Icons.restaurant_outlined,
     ),
     _strings.selfCareRest: (
+      group: _strings.actionGroupRest,
       guidance: _strings.selfCareRestSteps,
       key: 'preset:rest',
       icon: Icons.self_improvement_outlined,
     ),
     _strings.selfCareMeal: (
+      group: _strings.actionGroupFood,
       guidance: _strings.selfCareMealSteps,
       key: 'preset:meal',
       icon: Icons.lunch_dining_outlined,
     ),
     _strings.selfCareToilet: (
+      group: _strings.actionGroupHygiene,
       guidance: _strings.selfCareToiletSteps,
       key: 'preset:toilet',
       icon: Icons.wc_outlined,
     ),
     _strings.selfCareHands: (
+      group: _strings.actionGroupHygiene,
       guidance: _strings.selfCareHandsSteps,
       key: 'preset:hands',
       icon: Icons.soap_outlined,
     ),
     _strings.selfCareMedication: (
+      group: _strings.actionGroupSupport,
       guidance: _strings.selfCareMedicationSteps,
       key: 'preset:medication',
       icon: Icons.medication_outlined,
     ),
     _strings.selfCareLieDown: (
+      group: _strings.actionGroupRest,
       guidance: _strings.selfCareLieDownSteps,
       key: 'preset:lieDown',
       icon: Icons.bed_outlined,
     ),
     _strings.selfCareSleep: (
+      group: _strings.actionGroupRest,
       guidance: _strings.selfCareSleepSteps,
       key: 'preset:sleep',
       icon: Icons.bedtime_outlined,
     ),
     _strings.selfCarePosition: (
+      group: _strings.actionGroupRest,
       guidance: _strings.selfCarePositionSteps,
       key: 'preset:position',
       icon: Icons.airline_seat_recline_normal,
     ),
     _strings.selfCareLight: (
+      group: _strings.actionGroupEnvironment,
       guidance: _strings.selfCareLightSteps,
       key: 'preset:light',
       icon: Icons.lightbulb_outline,
     ),
     _strings.selfCareNoise: (
+      group: _strings.actionGroupEnvironment,
       guidance: _strings.selfCareNoiseSteps,
       key: 'preset:noise',
       icon: Icons.volume_off_outlined,
     ),
     _strings.selfCareCurtains: (
+      group: _strings.actionGroupEnvironment,
       guidance: _strings.selfCareCurtainsSteps,
       key: 'preset:curtains',
       icon: Icons.wb_sunny_outlined,
     ),
     _strings.selfCareFreshAir: (
+      group: _strings.actionGroupEnvironment,
       guidance: _strings.selfCareFreshAirSteps,
       key: 'preset:freshAir',
       icon: Icons.air_outlined,
     ),
     _strings.selfCareScreenBreak: (
+      group: _strings.actionGroupEnvironment,
       guidance: _strings.selfCareScreenBreakSteps,
       key: 'preset:screenBreak',
       icon: Icons.power_settings_new,
     ),
     _strings.selfCareContact: (
+      group: _strings.actionGroupSupport,
       guidance: _strings.selfCareContactSteps,
       key: 'preset:contact',
       icon: Icons.message_outlined,
     ),
     _strings.selfCareAskHelp: (
+      group: _strings.actionGroupSupport,
       guidance: _strings.selfCareAskHelpSteps,
       key: 'preset:askHelp',
       icon: Icons.volunteer_activism_outlined,
     ),
     _strings.selfCarePostpone: (
+      group: _strings.actionGroupSupport,
       guidance: _strings.selfCarePostponeSteps,
       key: 'preset:postpone',
       icon: Icons.schedule_outlined,
     ),
   };
-
-  Future<void> _addActivity() async {
-    final strings = _strings;
-    final existing = _activities
-        .map((activity) => activity.description.toLowerCase())
-        .toSet();
-    final options = _selfCareOptions.entries.where(
-      (option) => !existing.contains(option.key.toLowerCase()),
-    );
-
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Center(
-          child: _MenuLabel(
-            label: strings.selfCareOptions,
-            icon: Icons.favorite_border,
-          ),
-        ),
-        titlePadding: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 4),
-        contentPadding: const EdgeInsets.only(bottom: 8),
-        children: [
-          for (final option in options)
-            SimpleDialogOption(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              onPressed: () => Navigator.pop(context, option.key),
-              child: _MenuLabel(label: option.key, icon: option.value.icon),
-            ),
-          SimpleDialogOption(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            onPressed: () => Navigator.pop(context, ''),
-            child: _MenuLabel(
-              label: strings.customOption,
-              icon: Icons.edit_outlined,
-            ),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || choice == null) return;
-    await _editActivity(initialDescription: choice);
-  }
-
-  Future<void> _editActivity({
-    Activity? activity,
-    String initialDescription = '',
-  }) async {
-    var description = activity?.description ?? initialDescription;
-    var effort = activity?.expectedEffort;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          actionsAlignment: MainAxisAlignment.center,
-          icon: Icon(
-            activity == null
-                ? Icons.playlist_add_outlined
-                : Icons.edit_outlined,
-          ),
-          title: Text(
-            activity == null ? _strings.addOption : _strings.editOption,
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  initialValue: description,
-                  onChanged: (value) => update(() => description = value),
-                  maxLength: 300,
-                  autocorrect: false,
-                  enableIMEPersonalizedLearning: false,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.edit_outlined),
-                    labelText: _strings.activityLabel,
-                    hintText: _strings.activityHint,
-                  ),
-                ),
-                _choice(
-                  _strings.expectedEffort,
-                  _effort,
-                  effort,
-                  (value) => update(() => effort = value),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-              tooltip: _strings.cancel,
-            ),
-            IconButton.filled(
-              onPressed: description.trim().isEmpty || effort == null
-                  ? null
-                  : () => Navigator.pop(context, true),
-              icon: const Icon(Icons.save_outlined),
-              tooltip: _strings.saveOption,
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirmed != true) return;
-    await _change(
-      () => _database.saveActivity(
-        id: activity?.id,
-        description: description.trim(),
-        effort: effort!,
-      ),
-    );
-  }
 
   Future<void> _erase() async {
     final confirmed = await showDialog<bool>(
@@ -413,46 +326,6 @@ class _TodayState extends State<_Today> {
     );
     if (confirmed == true) await _change(_database.eraseLocalData);
   }
-
-  Widget _choice(
-    String label,
-    Map<int, ({String label, IconData icon})> options,
-    int? value,
-    ValueChanged<int?>? onChanged,
-  ) => Align(
-    alignment: Alignment.center,
-    child: IntrinsicWidth(
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<int>(
-            isExpanded: true,
-            value: value,
-            items: [
-              DropdownMenuItem<int>(
-                child: _MenuLabel(
-                  label: _strings.leaveBlank,
-                  icon: Icons.remove_outlined,
-                ),
-              ),
-              for (final option in options.entries)
-                DropdownMenuItem(
-                  value: option.key,
-                  child: _MenuLabel(
-                    label: option.value.label,
-                    icon: option.value.icon,
-                  ),
-                ),
-            ],
-            onChanged: onChanged,
-          ),
-        ),
-      ),
-    ),
-  );
 
   Future<void> _setQuiet(bool quiet) => _change(
     () => _database.saveDay(_day, capacity: _available, quiet: quiet),
@@ -516,13 +389,17 @@ class _TodayState extends State<_Today> {
         .where((activity) => activity.id == latest?.activityId)
         .firstOrNull;
     final presets = _selfCareOptions;
-    final choices = <String, Activity?>{
-      for (final option in presets.keys) option: null,
-      for (final activity in _activities) activity.description: activity,
+    final groupIcons = {
+      _strings.actionGroupFood: Icons.restaurant_outlined,
+      _strings.actionGroupHygiene: Icons.soap_outlined,
+      _strings.actionGroupRest: Icons.bedtime_outlined,
+      _strings.actionGroupEnvironment: Icons.air_outlined,
+      _strings.actionGroupSupport: Icons.volunteer_activism_outlined,
     };
+    final selectedGroup = _actionGroup;
     return _page([
       CapacityHeart(capacity: _currentHeartValue),
-      const SizedBox(height: 8),
+      const SizedBox(height: 24),
       if (widget.showCapacityPoints) ...[
         _SectionCard(
           children: [
@@ -538,54 +415,78 @@ class _TodayState extends State<_Today> {
       ],
       _SectionCard(
         children: [
-          Align(
-            alignment: Alignment.center,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: IntrinsicWidth(
-                child: DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: _strings.selectSelfCare,
-                    prefixIcon: const Icon(
-                      Icons.playlist_play_outlined,
-                      size: 20,
-                    ),
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 12,
-                    ),
-                  ),
-                  items: [
-                    for (final description in choices.keys)
-                      DropdownMenuItem(
-                        value: description,
-                        child: _MenuLabel(
-                          label: description,
-                          icon:
-                              presets[description]?.icon ??
-                              Icons.favorite_border,
-                        ),
+          if (selectedGroup == null)
+            Align(
+              alignment: Alignment.center,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: IntrinsicWidth(
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    hint: Center(
+                      child: Text(
+                        _strings.selectSelfCare,
+                        textAlign: TextAlign.center,
                       ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (description) {
-                          if (description != null) {
-                            _openTask(description, choices[description]);
-                          }
-                        },
-                  // Recreate the field after opening a task so it can be selected again.
-                  key: ValueKey(_task != null),
+                    ),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.volunteer_activism_outlined),
+                      prefixIconConstraints: BoxConstraints(
+                        minWidth: 24,
+                        minHeight: 32,
+                      ),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 12,
+                      ),
+                    ),
+                    items: [
+                      for (final group in groupIcons.entries)
+                        DropdownMenuItem(
+                          value: group.key,
+                          child: _MenuLabel(
+                            label: group.key,
+                            icon: group.value,
+                          ),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (group) => setState(() => _actionGroup = group),
+                  ),
                 ),
               ),
+            )
+          else ...[
+            TextButton.icon(
+              onPressed: () => setState(() => _actionGroup = null),
+              icon: const Icon(Icons.arrow_back),
+              label: Text(_strings.actionGroupBack),
             ),
-          ),
-          const Divider(height: 24),
+            const SizedBox(height: 8),
+            DefaultTextStyle.merge(
+              style: Theme.of(context).textTheme.titleLarge,
+              child: _MenuLabel(
+                label: selectedGroup,
+                icon: groupIcons[selectedGroup] ?? Icons.favorite_border,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final action in presets.entries)
+              if (action.value.group == selectedGroup)
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _openTask(
+                          action.key,
+                          _activities
+                              .where((item) => item.description == action.key)
+                              .firstOrNull,
+                        ),
+                  child: _MenuLabel(label: action.key, icon: action.value.icon),
+                ),
+          ],
+          if (_quiet || _activities.isNotEmpty) const Divider(height: 24),
           if (_quiet) ...[
             Text(_strings.suggestionsPaused),
             TextButton.icon(
@@ -616,18 +517,8 @@ class _TodayState extends State<_Today> {
               icon: const Icon(Icons.event_busy_outlined),
               label: Text(_strings.leaveForToday),
             ),
-          ] else ...[
-            Text(
-              _activities.isEmpty
-                  ? _strings.addSomethingHint
-                  : _strings.noSuggestion,
-            ),
-            TextButton.icon(
-              onPressed: _busy ? null : () => _setQuiet(true),
-              icon: const Icon(Icons.pause_circle_outline),
-              label: Text(_strings.pauseToday),
-            ),
-          ],
+          ] else if (_activities.isNotEmpty)
+            Text(_strings.noSuggestion),
           if (latest != null &&
               latestActivity != null &&
               !latest.feltWorseLater)
@@ -640,62 +531,6 @@ class _TodayState extends State<_Today> {
             ),
         ],
       ),
-      const SizedBox(height: 12),
-      _SectionCard(
-        children: [
-          DefaultTextStyle.merge(
-            style: Theme.of(context).textTheme.titleLarge,
-            child: _MenuLabel(
-              label: _strings.yourOptions,
-              icon: Icons.bookmark_border,
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final activity in _activities)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                minLeadingWidth: 20,
-                horizontalTitleGap: 8,
-                leading: Icon(
-                  presets[activity.description]?.icon ?? Icons.favorite_border,
-                  size: 20,
-                ),
-                title: Text(activity.description),
-                subtitle: Text(
-                  activity.paused
-                      ? _strings.paused
-                      : _effort[activity.expectedEffort]?.label ??
-                            _strings.setExpectedEffort,
-                ),
-                onTap: _busy ? null : () => _editActivity(activity: activity),
-                trailing: IconButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _change(
-                          () => _database.setPaused(
-                            activity.id,
-                            !activity.paused,
-                          ),
-                        ),
-                  icon: Icon(
-                    activity.paused
-                        ? Icons.play_circle_outline
-                        : Icons.pause_circle_outline,
-                    size: 18,
-                  ),
-                  tooltip: activity.paused ? _strings.resume : _strings.pause,
-                ),
-              ),
-            ),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _addActivity,
-            icon: const Icon(Icons.playlist_add_outlined),
-            label: Text(_strings.addOption),
-          ),
-        ],
-      ),
     ]);
   }
 
@@ -704,11 +539,21 @@ class _TodayState extends State<_Today> {
         _selfCareOptions[description]?.key ?? 'activity:${activity!.id}';
     _task = (description: description, planKey: planKey);
     _progress = _database.readActionProgress(planKey);
+    _resumeChoicePending = true;
     _showPhaseSpending = false;
+    _skipToCompletion = false;
     _taskTarget = null;
   });
 
-  List<({String title, String? hint, IconData icon})> _steps(
+  void _openStepSpending({bool wholeTask = false}) => setState(() {
+    _resumeChoicePending = false;
+    _taskStart = _remaining;
+    _taskTarget = null;
+    _skipToCompletion = wholeTask;
+    _showPhaseSpending = true;
+  });
+
+  List<({String instruction, IconData icon})> _steps(
     String description,
     ActionProgress progress,
   ) {
@@ -717,25 +562,13 @@ class _TodayState extends State<_Today> {
         _selfCareOptions[description]?.guidance ??
         (phase) => strings.customActionSteps(phase, description);
     return [
-      (
-        title: strings.stageStart,
-        hint: guidance('start'),
-        icon: Icons.lightbulb_outline,
-      ),
-      (
-        title: strings.stageImagine,
-        hint: guidance('imagine'),
-        icon: Icons.visibility_outlined,
-      ),
-      (title: strings.stageTiny, hint: guidance('tiny'), icon: Icons.adjust),
-      (
-        title: strings.stageBigger,
-        hint: guidance('bigger'),
-        icon: Icons.add_task,
-      ),
+      (instruction: guidance('start'), icon: Icons.lightbulb_outline),
+      (instruction: guidance('imagine'), icon: Icons.visibility_outlined),
+      (instruction: guidance('tiny'), icon: Icons.adjust),
+      (instruction: guidance('bigger'), icon: Icons.add_task),
       for (final extra in progress.extraSteps)
-        (title: extra, hint: null, icon: Icons.route_outlined),
-      (title: strings.stageFull, hint: guidance('full'), icon: Icons.task_alt),
+        (instruction: extra, icon: Icons.route_outlined),
+      (instruction: guidance('full'), icon: Icons.task_alt),
     ];
   }
 
@@ -747,6 +580,7 @@ class _TodayState extends State<_Today> {
       if (mounted && _task == task) {
         setState(() {
           _progress = Future.value(progress);
+          _resumeChoicePending = false;
           _taskTarget = null;
         });
       }
@@ -795,6 +629,7 @@ class _TodayState extends State<_Today> {
       ActionProgress(
         step: progress.isFinal ? progress.step + 1 : progress.step,
         extraSteps: [...progress.extraSteps, step],
+        inProgress: progress.inProgress,
       ),
     );
   }
@@ -819,6 +654,9 @@ class _TodayState extends State<_Today> {
           if (progress == null) {
             return const Center(child: CircularProgressIndicator());
           }
+          if (_resumeChoicePending && progress.inProgress) {
+            return _resumeTaskView(context, description, progress);
+          }
           return KeyedSubtree(
             key: ValueKey(_showPhaseSpending),
             child: _taskContent(context, description, progress),
@@ -826,45 +664,85 @@ class _TodayState extends State<_Today> {
         },
       );
 
+  List<Widget> _taskHeader(BuildContext context, String description) => [
+    Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          _selfCareOptions[description]?.icon ?? Icons.favorite_border,
+          size: 28,
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            description,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 20),
+    CapacityHeart(capacity: _currentHeartValue),
+    const SizedBox(height: 24),
+  ];
+
+  Widget _resumeTaskView(
+    BuildContext context,
+    String description,
+    ActionProgress progress,
+  ) => _page([
+    ..._taskHeader(context, description),
+    _SectionCard(
+      children: [
+        Text(_strings.stageNumber(progress.step + 1, progress.totalSteps)),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _busy
+              ? null
+              : () => setState(() => _resumeChoicePending = false),
+          icon: const Icon(Icons.play_arrow),
+          label: Text(_strings.resumeStartedTask),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _busy
+              ? null
+              : () => _saveProgress(
+                  ActionProgress(extraSteps: progress.extraSteps),
+                ),
+          icon: const Icon(Icons.restart_alt),
+          label: Text(_strings.restartStartedTask),
+        ),
+      ],
+    ),
+  ]);
+
   Widget _taskContent(
     BuildContext context,
     String description,
     ActionProgress progress,
   ) {
     final stage = _steps(description, progress)[progress.step];
+    final completesTask = progress.isFinal || _skipToCompletion;
     final target = _taskTarget;
     final colors = Theme.of(context).colorScheme;
     final canLog = !_busy && _available != null && target != null;
     return _page([
-      CapacityHeart(capacity: _currentHeartValue),
-      const SizedBox(height: 8),
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            _selfCareOptions[description]?.icon ?? Icons.favorite_border,
-            size: 28,
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              description,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 8),
+      ..._taskHeader(context, description),
       if (_showPhaseSpending)
         _SectionCard(
           children: [
-            Text(stage.title, style: Theme.of(context).textTheme.titleLarge),
+            Icon(
+              _skipToCompletion ? Icons.task_alt : stage.icon,
+              color: colors.primary,
+            ),
+            if (_skipToCompletion) Text(_strings.alreadyCompletedTask),
             const SizedBox(height: 8),
             if (_available == null)
               Text(_strings.setCapacityForTask)
             else ...[
               Text(
-                progress.isFinal
+                completesTask
                     ? _strings.taskEffortQuestion
                     : _strings.stageEffortQuestion,
               ),
@@ -883,21 +761,25 @@ class _TodayState extends State<_Today> {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: canLog
-                    ? () => _completeStep(progress, stage.title, target: target)
+                    ? () => _completeStep(
+                        progress,
+                        stage.instruction,
+                        target: target,
+                      )
                     : null,
                 icon: const Icon(Icons.save_outlined),
                 label: Text(
-                  progress.isFinal ? _strings.logTask : _strings.stageLog,
+                  completesTask ? _strings.logTask : _strings.stageLog,
                 ),
               ),
             ],
             TextButton.icon(
               onPressed: _busy
                   ? null
-                  : () => _completeStep(progress, stage.title),
+                  : () => _completeStep(progress, stage.instruction),
               icon: const Icon(Icons.skip_next_outlined),
               label: Text(
-                progress.isFinal
+                completesTask
                     ? _strings.stageFinishWithoutPoints
                     : _strings.stageSkipPoints,
               ),
@@ -927,11 +809,11 @@ class _TodayState extends State<_Today> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(stage.title, style: Theme.of(context).textTheme.titleLarge),
-            if (stage.hint case final hint?) ...[
-              const SizedBox(height: 4),
-              Text(hint),
-            ],
+            Text(
+              stage.instruction,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 8),
             Wrap(
               alignment: WrapAlignment.center,
@@ -946,24 +828,27 @@ class _TodayState extends State<_Today> {
                             ActionProgress(
                               step: progress.step - 1,
                               extraSteps: progress.extraSteps,
+                              inProgress: progress.inProgress,
                             ),
                           ),
                     icon: const Icon(Icons.arrow_back),
                     label: Text(_strings.stagePrevious),
                   ),
                 FilledButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _taskStart = _remaining;
-                          _taskTarget = null;
-                          _showPhaseSpending = true;
-                        }),
+                  onPressed: _busy ? null : _openStepSpending,
                   icon: const Icon(Icons.check),
                   label: Text(_strings.stageNext),
                 ),
               ],
             ),
+            if (!progress.isFinal)
+              TextButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () => _openStepSpending(wholeTask: true),
+                icon: const Icon(Icons.task_alt),
+                label: Text(_strings.alreadyCompletedTask),
+              ),
             TextButton.icon(
               onPressed: _busy ? null : () => _addStep(progress),
               icon: const Icon(Icons.playlist_add_outlined),
@@ -976,7 +861,7 @@ class _TodayState extends State<_Today> {
 
   Future<void> _completeStep(
     ActionProgress progress,
-    String phaseTitle, {
+    String instruction, {
     int? target,
   }) async {
     final task = _task;
@@ -985,20 +870,21 @@ class _TodayState extends State<_Today> {
     if (target != null && _day != day) {
       setState(() {
         _showPhaseSpending = false;
+        _skipToCompletion = false;
         _loaded = _load();
       });
       return;
     }
 
-    final next = progress.isFinal
-        ? null
-        : ActionProgress(
-            step: progress.step + 1,
-            extraSteps: progress.extraSteps,
-          );
-    final entry = progress.isFinal
+    final completesTask = progress.isFinal || _skipToCompletion;
+    final updatedProgress = ActionProgress(
+      step: completesTask ? progress.step : progress.step + 1,
+      extraSteps: progress.extraSteps,
+      inProgress: !completesTask,
+    );
+    final entry = completesTask
         ? task.description
-        : _strings.stageSpendingEntry(task.description, phaseTitle);
+        : _strings.stageSpendingEntry(task.description, instruction);
     await _change(() async {
       await _database.transaction(() async {
         if (target != null) {
@@ -1009,17 +895,16 @@ class _TodayState extends State<_Today> {
             targetCapacity: target,
           );
         }
-        if (next != null) {
-          await _database.saveActionProgress(task.planKey, next);
-        }
+        await _database.saveActionProgress(task.planKey, updatedProgress);
       });
       if (mounted && _task == task) {
         setState(() {
           _showPhaseSpending = false;
-          if (next == null) {
+          _skipToCompletion = false;
+          if (completesTask) {
             _task = null;
           } else {
-            _progress = Future.value(next);
+            _progress = Future.value(updatedProgress);
           }
         });
       }
@@ -1029,8 +914,11 @@ class _TodayState extends State<_Today> {
   void _back() => setState(() {
     if (_showPhaseSpending) {
       _showPhaseSpending = false;
+      _skipToCompletion = false;
     } else if (_task != null) {
       _task = null;
+    } else if (_actionGroup != null) {
+      _actionGroup = null;
     } else {
       _showActions = false;
     }
@@ -1083,9 +971,7 @@ class _TodayState extends State<_Today> {
     },
     child: Scaffold(
       appBar: AppBar(
-        centerTitle: true,
         leading: _showActions ? BackButton(onPressed: _back) : null,
-        title: Text(_strings.wellbeingTitle),
         actions: [
           IconButton(
             tooltip: widget.darkMode == true

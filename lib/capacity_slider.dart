@@ -1,32 +1,58 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import 'capacity_points.dart';
 import 'l10n/app_localizations.dart';
 
+int _capacityBand(int capacity) => capacity.clamp(0, 99) * 8 ~/ 100;
+
+String _capacityDescription(AppLocalizations strings, int capacity) =>
+    switch (_capacityBand(capacity)) {
+      0 => strings.capacityLevelDepleted,
+      1 => strings.capacityLevelVeryLow,
+      2 => strings.capacityLevelLow,
+      3 => strings.capacityLevelLimited,
+      4 => strings.capacityLevelModerate,
+      5 => strings.capacityLevelGood,
+      6 => strings.capacityLevelHigh,
+      _ => strings.capacityLevelVeryHigh,
+    };
+
 const _capacityColors = [
-  Color(0xff360909),
+  Color(0xff641014),
   Color(0xff811414),
   Color(0xffd62929),
   Color(0xffed802f),
   Color(0xffecc83b),
+  Color(0xffa4bb49),
+  Color(0xff68a758),
   Color(0xff3d9b61),
 ];
+const _capacityStops = [0.0, .07, .20, .34, .50, .63, .80, 1.0];
 
 const _capacityGradient = LinearGradient(
   begin: AlignmentDirectional.centerStart,
   end: AlignmentDirectional.centerEnd,
   colors: _capacityColors,
+  stops: _capacityStops,
 );
 
 Color _capacityColor(int value) {
-  final position = value / 100 * (_capacityColors.length - 1);
-  return Color.lerp(
-    _capacityColors[position.floor()],
-    _capacityColors[position.ceil()],
-    position % 1,
-  )!;
+  final position = value / maxCapacityPoints;
+  for (var index = 1; index < _capacityStops.length; index++) {
+    final end = _capacityStops[index];
+    if (position <= end) {
+      final start = _capacityStops[index - 1];
+      return Color.lerp(
+        _capacityColors[index - 1],
+        _capacityColors[index],
+        (position - start) / (end - start),
+      )!;
+    }
+  }
+  return _capacityColors.last;
 }
 
 class CapacitySlider extends StatefulWidget {
@@ -92,12 +118,14 @@ class _CapacitySliderState extends State<CapacitySlider> {
     final onChanged = widget.onChanged;
     return Column(
       children: [
+        Text(
+          strings.dailyPrompt,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 20),
         CapacityHeart(capacity: capacity),
-        const SizedBox(height: 8),
-        Text(strings.today, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Text(strings.dailyPrompt, textAlign: TextAlign.center),
-        const SizedBox(height: 12),
+        const SizedBox(height: 24),
         Card.outlined(
           margin: EdgeInsets.zero,
           color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -105,14 +133,12 @@ class _CapacitySliderState extends State<CapacitySlider> {
             padding: const EdgeInsets.all(12),
             child: Column(
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.battery_charging_full_outlined, size: 18),
-                    const SizedBox(width: 4),
-                    Flexible(child: Text(strings.capacityOptional)),
-                  ],
-                ),
+                if (capacity != null)
+                  Text(
+                    _capacityDescription(strings, capacity),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 CapacityPointSlider(
                   value: capacity ?? 25,
                   maximum: 100,
@@ -158,7 +184,7 @@ class _CapacitySliderState extends State<CapacitySlider> {
 }
 
 class CapacityHeart extends StatefulWidget {
-  const CapacityHeart({super.key, required this.capacity, this.size = 72});
+  const CapacityHeart({super.key, required this.capacity, this.size = 112});
 
   final int? capacity;
   final double size;
@@ -238,15 +264,33 @@ class _CapacityHeartState extends State<CapacityHeart>
               Positioned.fill(child: _face(value, heartColor)),
             ],
           );
+    final centeredHeart = Transform.translate(
+      offset: Offset(0, widget.size * .04),
+      child: _animate ? ScaleTransition(scale: _scale, child: heart) : heart,
+    );
+    final band = value == null ? null : _capacityBand(value);
+    final CustomPainter? effect = switch (band) {
+      0 || 1 => _SweatDropPainter(_pulse),
+      6 || 7 => _JoySparklePainter(
+        _pulse,
+        isDark ? const Color(0xffffd66b) : const Color(0xff9a6200),
+      ),
+      _ => null,
+    };
     return Container(
-      width: widget.size + 24,
-      height: widget.size + 24,
+      width: widget.size + 28,
+      height: widget.size + 28,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: isDark ? const Color(0xff666666) : colors.surfaceContainerLow,
       ),
-      child: _animate ? ScaleTransition(scale: _scale, child: heart) : heart,
+      child: _animate && effect != null
+          ? CustomPaint(
+              foregroundPainter: effect,
+              child: SizedBox.expand(child: Center(child: centeredHeart)),
+            )
+          : centeredHeart,
     );
   }
 
@@ -256,7 +300,11 @@ class _CapacityHeartState extends State<CapacityHeart>
         ? Colors.black
         : Colors.white;
     Widget paintFace(double expression) => CustomPaint(
-      painter: _HeartFacePainter(expression: expression, color: ink),
+      painter: _HeartFacePainter(
+        expression: expression,
+        color: ink,
+        band: _capacityBand(value),
+      ),
     );
     if (_reduceMotion) return paintFace(expression);
     return TweenAnimationBuilder<double>(
@@ -268,9 +316,88 @@ class _CapacityHeartState extends State<CapacityHeart>
   }
 }
 
-class _HeartFacePainter extends CustomPainter {
-  const _HeartFacePainter({required this.expression, required this.color});
+class _SweatDropPainter extends CustomPainter {
+  _SweatDropPainter(this.pulse) : super(repaint: pulse);
 
+  final Animation<double> pulse;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = size.shortestSide;
+    final progress = ((pulse.value - .14) / .64).clamp(0.0, 1.0);
+    final opacity = math.sin(math.pi * progress);
+    canvas.save();
+    canvas.scale(unit, unit);
+    canvas.translate(.81 + .03 * progress, .24 + .30 * progress);
+    final drop = Path()
+      ..moveTo(0, -.048)
+      ..quadraticBezierTo(.045, -.003, .027, .027)
+      ..quadraticBezierTo(0, .051, -.027, .027)
+      ..quadraticBezierTo(-.045, -.003, 0, -.048);
+    canvas.drawPath(
+      drop,
+      Paint()..color = const Color(0xff57b9e8).withValues(alpha: opacity),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SweatDropPainter oldDelegate) =>
+      oldDelegate.pulse != pulse;
+}
+
+class _JoySparklePainter extends CustomPainter {
+  _JoySparklePainter(this.pulse, this.color) : super(repaint: pulse);
+
+  final Animation<double> pulse;
+  final Color color;
+  static const _sparkles = [
+    Offset(.24, .20),
+    Offset(.81, .25),
+    Offset(.19, .62),
+    Offset(.78, .68),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    for (final (index, position) in _sparkles.indexed) {
+      final progress = ((pulse.value - index * .09) / .48).clamp(0.0, 1.0);
+      if (progress == 0 || progress == 1) continue;
+      final intensity = math.sin(math.pi * progress);
+      final origin = Offset(
+        position.dx * size.width,
+        position.dy * size.height,
+      );
+      final point = origin + (origin - center) * (.17 * progress);
+      final radius = size.shortestSide * .05 * intensity;
+      final sparkle = Path()
+        ..moveTo(point.dx, point.dy - radius)
+        ..quadraticBezierTo(point.dx, point.dy, point.dx + radius, point.dy)
+        ..quadraticBezierTo(point.dx, point.dy, point.dx, point.dy + radius)
+        ..quadraticBezierTo(point.dx, point.dy, point.dx - radius, point.dy)
+        ..quadraticBezierTo(point.dx, point.dy, point.dx, point.dy - radius)
+        ..close();
+      canvas.drawPath(
+        sparkle,
+        Paint()..color = color.withValues(alpha: intensity),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_JoySparklePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.pulse != pulse;
+}
+
+class _HeartFacePainter extends CustomPainter {
+  const _HeartFacePainter({
+    required this.expression,
+    required this.color,
+    required this.band,
+  });
+
+  final int band;
   final double expression;
   final Color color;
 
@@ -286,7 +413,45 @@ class _HeartFacePainter extends CustomPainter {
 
     final squint = (expression * 2 - 1).clamp(0, 1);
     for (final side in const [-1, 1]) {
-      final eyeX = .5 + side * .117;
+      final eyeX = .5 + side * (band == 0 || band == 7 ? .145 : .117);
+      if (band == 7) {
+        const eyeY = .405;
+        const outerRadius = .121;
+        const innerRadius = .055;
+        final star = Path()..moveTo(eyeX, eyeY - outerRadius);
+        for (var vertex = 1; vertex < 10; vertex++) {
+          final angle = vertex * math.pi / 5 - math.pi / 2;
+          final radius = vertex.isEven ? outerRadius : innerRadius;
+          star.lineTo(
+            eyeX + radius * math.cos(angle),
+            eyeY + radius * math.sin(angle),
+          );
+        }
+        star.close();
+        canvas.drawPath(star, Paint()..color = const Color(0xffffd66b));
+        canvas.drawPath(
+          star,
+          Paint()
+            ..color = const Color(0xff3d2c13)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .013
+            ..strokeJoin = StrokeJoin.round,
+        );
+        continue;
+      }
+      if (band == 0) {
+        canvas.drawLine(
+          Offset(eyeX - .052, .301),
+          Offset(eyeX + .052, .405),
+          ink,
+        );
+        canvas.drawLine(
+          Offset(eyeX + .052, .301),
+          Offset(eyeX - .052, .405),
+          ink,
+        );
+        continue;
+      }
       final eyeWidth = .016 + .027 * squint;
       final eye = Path()
         ..moveTo(eyeX - eyeWidth, .42)
@@ -300,16 +465,35 @@ class _HeartFacePainter extends CustomPainter {
       );
     }
 
-    final mouth = Path()
-      ..moveTo(.37, .56)
-      ..quadraticBezierTo(.5, .31 + .50 * expression, .63, .56);
-    canvas.drawPath(mouth, ink);
+    if (band == 7) {
+      final grin = Path()
+        ..moveTo(.33, .53)
+        ..quadraticBezierTo(.50, .60, .67, .53)
+        ..quadraticBezierTo(.50, .87, .33, .53)
+        ..close();
+      canvas.drawPath(grin, Paint()..color = const Color(0xff251b1b));
+
+      final teeth = Path()
+        ..moveTo(.365, .56)
+        ..quadraticBezierTo(.50, .608, .635, .56)
+        ..quadraticBezierTo(.50, .699, .365, .56)
+        ..close();
+      canvas.drawPath(teeth, Paint()..color = Colors.white);
+    } else {
+      final mouthExpression = band == 0 ? .13 : expression;
+      final mouth = Path()
+        ..moveTo(.37, .56)
+        ..quadraticBezierTo(.5, .31 + .50 * mouthExpression, .63, .56);
+      canvas.drawPath(mouth, ink);
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_HeartFacePainter oldDelegate) =>
-      expression != oldDelegate.expression || color != oldDelegate.color;
+      expression != oldDelegate.expression ||
+      color != oldDelegate.color ||
+      band != oldDelegate.band;
 }
 
 class CapacityPointSlider extends StatelessWidget {
@@ -357,7 +541,17 @@ class CapacityPointSlider extends StatelessWidget {
         : 50;
     return Column(
       children: [
-        if (showHeart) CapacityHeart(capacity: heartCapacity, size: 48),
+        if (showHeart) ...[
+          const SizedBox(height: 8),
+          CapacityHeart(capacity: heartCapacity, size: 70),
+          const SizedBox(height: 16),
+        ],
+        if (showHeart && heartCapacity != null)
+          Text(
+            _capacityDescription(strings, heartCapacity),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 6,
@@ -396,17 +590,37 @@ class CapacityPointSlider extends StatelessWidget {
             ),
           ),
         ),
-        if (absoluteScale && showPoints)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(material.formatDecimal(0)),
-                Text(material.formatDecimal(maxCapacityPoints)),
-              ],
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (description, alignment, endpoint) in [
+                (strings.capacityRangeLow, CrossAxisAlignment.start, 0),
+                (
+                  strings.capacityRangeHigh,
+                  CrossAxisAlignment.end,
+                  maxCapacityPoints,
+                ),
+              ])
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: alignment,
+                    children: [
+                      Text(
+                        description,
+                        textAlign: alignment == CrossAxisAlignment.start
+                            ? TextAlign.start
+                            : TextAlign.end,
+                      ),
+                      if (absoluteScale && showPoints)
+                        Text(material.formatDecimal(endpoint)),
+                    ],
+                  ),
+                ),
+            ],
           ),
+        ),
         if (start != null || showPoints)
           Wrap(
             alignment: WrapAlignment.center,
@@ -701,25 +915,20 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
   }
 
   LinearGradient _relativeGradient(double fraction) {
-    final neutral = _capacityColor(50);
-    final lower = _capacityColors.take(3);
-    final upper = _capacityColors.skip(3);
-    final (colors, stops) = switch (fraction) {
-      0 => ([neutral, ...upper], [0.0, .2, .6, 1.0]),
-      1 => ([...lower, neutral], [0.0, .4, .8, 1.0]),
-      _ => (
-        [...lower, neutral, ...upper],
-        [
-          0.0,
-          .4 * fraction,
-          .8 * fraction,
-          fraction,
-          fraction + .2 * (1 - fraction),
-          fraction + .6 * (1 - fraction),
-          1.0,
-        ],
-      ),
-    };
+    final stops = <double>[];
+    final colors = <Color>[];
+    for (var index = 0; index < _capacityStops.length; index++) {
+      final stop = _capacityStops[index];
+      if ((fraction == 0 && stop < .5) || (fraction == 1 && stop > .5)) {
+        continue;
+      }
+      stops.add(
+        stop <= .5
+            ? 2 * stop * fraction
+            : fraction + 2 * (stop - .5) * (1 - fraction),
+      );
+      colors.add(_capacityColors[index]);
+    }
     return LinearGradient(
       begin: AlignmentDirectional.centerStart,
       end: AlignmentDirectional.centerEnd,
