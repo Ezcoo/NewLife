@@ -128,7 +128,7 @@ class _CapacitySliderState extends State<CapacitySlider> {
     return Column(
       children: [
         Text(
-          strings.dailyPrompt,
+          saved == null ? strings.dailyPrompt : strings.currentCapacityPrompt,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
@@ -584,108 +584,151 @@ class CapacityPointSlider extends StatelessWidget {
         ),
       ),
     );
-    final legend = <Widget>[
-      if (start != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 2, height: 13, color: colors.onSurface),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                showPoints
-                    ? strings.capacityStartValue(start)
-                    : strings.capacityStartMarker,
-              ),
-            ),
-          ],
-        ),
-      if (current != null)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.circle, size: 8),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                showPoints
-                    ? strings.remainingPoints(current)
-                    : strings.currentCapacityMarker,
-              ),
-            ),
-          ],
-        ),
-      if (showPoints && current == null)
-        Text(
-          absoluteScale
-              ? strings.capacitySelectedValue(selected)
-              : start == null
-              ? material.formatDecimal(selected)
-              : signed,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-    ];
-    return Column(
-      children: [
-        if (showHeart) ...[
-          const SizedBox(height: 8),
-          CapacityHeart(capacity: heartCapacity, size: 70),
-          const SizedBox(height: 16),
-        ],
-        if (showHeart && heartCapacity != null)
-          Text(
-            _capacityDescription(strings, heartCapacity),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        if (current != null && !MediaQuery.disableAnimationsOf(context))
-          _RadarPulse(builder: sliderTrack)
-        else
-          sliderTrack(null),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    Widget content(double? phase) {
+      final legend = <Widget>[
+        if (start != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              for (final (description, alignment, endpoint) in [
-                (strings.capacityRangeLow, CrossAxisAlignment.start, 0),
-                (
-                  strings.capacityRangeHigh,
-                  CrossAxisAlignment.end,
-                  maxCapacityPoints,
+              Container(width: 2, height: 13, color: colors.onSurface),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  showPoints
+                      ? strings.capacityStartValue(start)
+                      : strings.capacityStartMarker,
                 ),
-              ])
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: alignment,
-                    children: [
-                      Text(
-                        description,
-                        textAlign: alignment == CrossAxisAlignment.start
-                            ? TextAlign.start
-                            : TextAlign.end,
-                      ),
-                      if (absoluteScale && showPoints)
-                        Text(material.formatDecimal(endpoint)),
-                    ],
-                  ),
-                ),
+              ),
             ],
           ),
-        ),
         if (current != null)
-          Column(spacing: 4, children: legend)
-        else if (legend.isNotEmpty)
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 4,
-            children: legend,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomPaint(
+                size: const Size.square(20),
+                painter: _RadarLegendDot(color: colors.onSurface, phase: phase),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  showPoints
+                      ? strings.remainingPoints(current)
+                      : strings.currentCapacityMarker,
+                ),
+              ),
+            ],
           ),
-      ],
-    );
+        if (showPoints && current == null)
+          Text(
+            absoluteScale
+                ? strings.capacitySelectedValue(selected)
+                : start == null
+                ? material.formatDecimal(selected)
+                : signed,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+      ];
+      return Column(
+        children: [
+          if (showHeart) ...[
+            const SizedBox(height: 8),
+            CapacityHeart(capacity: heartCapacity, size: 70),
+            const SizedBox(height: 16),
+          ],
+          if (showHeart && heartCapacity != null)
+            Text(
+              _capacityDescription(strings, heartCapacity),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          sliderTrack(phase),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (description, alignment, endpoint) in [
+                  (strings.capacityRangeLow, CrossAxisAlignment.start, 0),
+                  (
+                    strings.capacityRangeHigh,
+                    CrossAxisAlignment.end,
+                    maxCapacityPoints,
+                  ),
+                ])
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: alignment,
+                      children: [
+                        Text(
+                          description,
+                          textAlign: alignment == CrossAxisAlignment.start
+                              ? TextAlign.start
+                              : TextAlign.end,
+                        ),
+                        if (absoluteScale && showPoints)
+                          Text(material.formatDecimal(endpoint)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (current != null)
+            Column(spacing: 4, children: legend)
+          else if (legend.isNotEmpty)
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 4,
+              children: legend,
+            ),
+        ],
+      );
+    }
+
+    return current != null && !MediaQuery.disableAnimationsOf(context)
+        ? _RadarPulse(builder: content)
+        : content(null);
   }
+}
+
+void _paintRadarRing(
+  Canvas canvas,
+  Offset center,
+  Color color,
+  double? phase, {
+  double scale = 1,
+}) {
+  if (phase == null || phase >= .62) return;
+  final progress = phase / .62;
+  canvas.drawCircle(
+    center,
+    (6 + 10 * Curves.easeOut.transform(progress)) * scale,
+    Paint()
+      ..color = color.withValues(alpha: .5 * (1 - progress))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5 * scale,
+  );
+}
+
+class _RadarLegendDot extends CustomPainter {
+  const _RadarLegendDot({required this.color, required this.phase});
+
+  final Color color;
+  final double? phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    _paintRadarRing(canvas, center, color, phase, scale: .58);
+    canvas.drawCircle(center, 4, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RadarLegendDot oldDelegate) =>
+      color != oldDelegate.color || phase != oldDelegate.phase;
 }
 
 class _RadarPulse extends StatefulWidget {
@@ -978,17 +1021,7 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
     }
     if (currentMarker case final current? when maximum > 0) {
       final center = Offset(markerX(current / maximum), full.center.dy);
-      if (radarPhase case final phase? when phase < .62) {
-        final progress = phase / .62;
-        context.canvas.drawCircle(
-          center,
-          6 + 10 * Curves.easeOut.transform(progress),
-          Paint()
-            ..color = markerColor.withValues(alpha: .5 * (1 - progress))
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5,
-        );
-      }
+      _paintRadarRing(context.canvas, center, markerColor, radarPhase);
       context.canvas.drawCircle(center, 5.5, Paint()..color = markerOutline);
       context.canvas.drawCircle(center, 4, Paint()..color = markerColor);
     }

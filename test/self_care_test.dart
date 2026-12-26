@@ -267,7 +267,11 @@ void main() {
       );
       expect(find.text('Lähtökohta: 100'), findsOneWidget);
       expect(
-        find.text('Saat levätä ja ottaa loppupäivän rauhassa.'),
+        find.textContaining('Voit yhtä hyvin jättää sen väliin.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Voit halutessasi levätä ja ottaa loppupäivän rauhassa.'),
         findsOneWidget,
       );
       expect(
@@ -519,6 +523,10 @@ void main() {
         72,
       );
       expect(find.text('Lähtökohta: 82'), findsOneWidget);
+      expect(
+        find.textContaining('Voit yhtä hyvin jättää sen väliin.'),
+        findsNothing,
+      );
       expect(
         find.text(
           'Hienosti tehty! Löysit tänään tilaa sekä tekemiselle että palautumiselle.',

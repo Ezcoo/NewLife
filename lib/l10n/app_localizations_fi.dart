@@ -73,11 +73,15 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get dailyCapacityBelowStart =>
-      'Saat levätä ja ottaa loppupäivän rauhassa.';
+      'Voit halutessasi levätä ja ottaa loppupäivän rauhassa.';
 
   @override
   String get dailyActionsActive =>
       'Hienosti tehty! Löysit tänään tilaa sekä tekemiselle että palautumiselle.';
+
+  @override
+  String get dailyOptionalEffort =>
+      'Jos siltä tuntuu, voit kokeilla pientä askelta kohti enemmän voimia vaativaa tehtävää. Voit yhtä hyvin jättää sen väliin.';
 
   @override
   String get dailyActionsSmallSteps =>
@@ -85,6 +89,10 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get dailyPrompt => 'Kuinka paljon sinulla on voimavaroja tänään?';
+
+  @override
+  String get currentCapacityPrompt =>
+      'Kuinka paljon sinulla on voimavaroja nyt?';
 
   @override
   String get suggestionsPaused => 'Ehdotukset ovat tauolla loppupäivän.';

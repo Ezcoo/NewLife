@@ -447,32 +447,77 @@ class _TodayState extends State<_Today> {
   Widget _dailyActionSummary() {
     final (:spent, :restored, :hasRecordedAction) = _actionCapacity;
     final start = _available ?? _remaining;
-    final recoveryComment = switch (_remaining.compareTo(start)) {
-      > 0 => _strings.dailyCapacityAboveStart,
-      < 0 => _strings.dailyCapacityBelowStart,
-      _ when restored > 0 => _strings.dailyActionsRestored,
-      _ when hasRecordedAction || spent > 0 => _strings.dailyActionsOwnPace,
-      _ => _strings.dailyActionsQuiet,
+    final (recoveryComment, recoveryIcon) = switch (_remaining.compareTo(
+      start,
+    )) {
+      > 0 => (_strings.dailyCapacityAboveStart, Icons.sentiment_very_satisfied),
+      < 0 => (_strings.dailyCapacityBelowStart, Icons.volunteer_activism),
+      _ when restored > 0 => (
+        _strings.dailyActionsRestored,
+        Icons.sentiment_satisfied_alt,
+      ),
+      _ when hasRecordedAction || spent > 0 => (
+        _strings.dailyActionsOwnPace,
+        Icons.self_improvement,
+      ),
+      _ => (_strings.dailyActionsQuiet, Icons.eco),
     };
     const substantial = maxCapacityPoints ~/ 4;
-    final activityComment = spent >= substantial && restored >= substantial
-        ? _strings.dailyActionsActive
-        : _strings.dailyActionsSmallSteps;
+    final (
+      activityComment,
+      activityIcon,
+    ) = spent >= substantial && restored >= substantial
+        ? (_strings.dailyActionsActive, Icons.celebration)
+        : (_strings.dailyActionsSmallSteps, Icons.favorite_rounded);
+
+    final colors = Theme.of(context).colorScheme;
+    Widget comment(String text, IconData icon) => Container(
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: Icon(icon, size: 24, color: colors.primary)),
+          const SizedBox(width: 8),
+          Flexible(child: Text(text, textAlign: TextAlign.center)),
+        ],
+      ),
+    );
+
     return _SectionCard(
       children: [
         Semantics(
           header: true,
-          child: Text(
-            _strings.dailySummaryTitle,
-            style: Theme.of(context).textTheme.titleMedium,
-            textAlign: TextAlign.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomPaint(
+                size: const Size.square(20),
+                painter: _QuillPainter(colors.primary),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _strings.dailySummaryTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
-        Text(recoveryComment, textAlign: TextAlign.center),
+        comment(recoveryComment, recoveryIcon),
         if (hasRecordedAction || spent > 0 || restored > 0) ...[
           const SizedBox(height: 6),
-          Text(activityComment, textAlign: TextAlign.center),
+          comment(activityComment, activityIcon),
+        ],
+        if (_remaining >= maxCapacityPoints * 3 ~/ 4) ...[
+          const SizedBox(height: 6),
+          comment(_strings.dailyOptionalEffort, Icons.lightbulb_outline),
         ],
       ],
     );
@@ -512,7 +557,7 @@ class _TodayState extends State<_Today> {
                 _loaded = _load();
               }
             }),
-      icon: const Icon(Icons.playlist_play_outlined),
+      icon: const Icon(Icons.volunteer_activism_outlined),
       label: Text(_strings.openActions),
     ),
   ]);
@@ -1204,6 +1249,38 @@ class _SectionCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _QuillPainter extends CustomPainter {
+  const _QuillPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 20, size.height / 20);
+    final ink = Paint()
+      ..color = color
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    final feather = Path()
+      ..moveTo(5, 15)
+      ..cubicTo(3, 10, 8, 3, 17.5, 2)
+      ..quadraticBezierTo(17, 7, 14, 10)
+      ..lineTo(11.5, 10.4)
+      ..lineTo(12.3, 12)
+      ..quadraticBezierTo(9, 15.5, 5, 15)
+      ..close();
+    canvas.drawPath(feather, ink);
+    canvas.drawLine(const Offset(2.5, 18), const Offset(13, 6), ink);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_QuillPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _MenuLabel extends StatelessWidget {

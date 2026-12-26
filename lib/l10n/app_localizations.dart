@@ -208,7 +208,7 @@ abstract class AppLocalizations {
   /// No description provided for @dailyCapacityBelowStart.
   ///
   /// In fi, this message translates to:
-  /// **'Saat levätä ja ottaa loppupäivän rauhassa.'**
+  /// **'Voit halutessasi levätä ja ottaa loppupäivän rauhassa.'**
   String get dailyCapacityBelowStart;
 
   /// No description provided for @dailyActionsActive.
@@ -216,6 +216,12 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Hienosti tehty! Löysit tänään tilaa sekä tekemiselle että palautumiselle.'**
   String get dailyActionsActive;
+
+  /// No description provided for @dailyOptionalEffort.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jos siltä tuntuu, voit kokeilla pientä askelta kohti enemmän voimia vaativaa tehtävää. Voit yhtä hyvin jättää sen väliin.'**
+  String get dailyOptionalEffort;
 
   /// No description provided for @dailyActionsSmallSteps.
   ///
@@ -228,6 +234,12 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Kuinka paljon sinulla on voimavaroja tänään?'**
   String get dailyPrompt;
+
+  /// No description provided for @currentCapacityPrompt.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kuinka paljon sinulla on voimavaroja nyt?'**
+  String get currentCapacityPrompt;
 
   /// No description provided for @suggestionsPaused.
   ///

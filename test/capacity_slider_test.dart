@@ -65,6 +65,10 @@ void main() {
     expect(Localizations.localeOf(context).languageCode, 'fi');
     expect(MaterialLocalizations.of(context).closeButtonTooltip, 'Sulje');
     expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    expect(
+      find.text('Kuinka paljon sinulla on voimavaroja tänään?'),
+      findsOneWidget,
+    );
     final save = find.widgetWithText(FilledButton, 'Tallenna');
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
 
@@ -102,6 +106,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(capacity, 0);
+    expect(
+      find.text('Kuinka paljon sinulla on voimavaroja nyt?'),
+      findsOneWidget,
+    );
     expect(save, findsNothing);
     expect(tester.widget<Slider>(slider).onChanged, isNull);
     expect(find.text('Lähtökohta'), findsOneWidget);
@@ -129,7 +137,7 @@ void main() {
     expect(tester.widget<Icon>(heart).size, 112);
     expect(find.text('Tänään'), findsNothing);
     final title = tester.getCenter(
-      find.text('Kuinka paljon sinulla on voimavaroja tänään?'),
+      find.text('Kuinka paljon sinulla on voimavaroja nyt?'),
     );
     final heartCenter = tester.getCenter(heart);
     expect(heartCenter.dx, closeTo(title.dx, .01));
