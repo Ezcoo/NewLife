@@ -8,6 +8,7 @@ import 'capacity_slider.dart';
 import 'l10n/app_localizations.dart';
 import 'local_database.dart';
 import 'suggestion.dart';
+import 'action_statistics.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -121,6 +122,7 @@ class _TodayState extends State<_Today> {
   bool _resumeChoicePending = false;
   ({String description, String planKey})? _task;
   late Future<ActionProgress> _progress;
+  ({int run, int visit})? _trackedStep;
   int? _taskTarget;
   int _taskStart = 0;
   int _creditedRecovery = 0;
@@ -406,7 +408,7 @@ class _TodayState extends State<_Today> {
           actionsAlignment: MainAxisAlignment.center,
           icon: const Icon(Icons.monitor_heart_outlined),
           title: Text(
-            _strings.adjustCurrentCapacity,
+            _strings.currentCapacityPrompt,
             textAlign: TextAlign.center,
           ),
           content: SizedBox(
@@ -722,12 +724,40 @@ class _TodayState extends State<_Today> {
     final planKey =
         _selfCareOptions[description]?.key ?? 'activity:${activity!.id}';
     _task = (description: description, planKey: planKey);
-    _progress = _database.readActionProgress(planKey);
+    _trackedStep = null;
+    _progress = _openTaskProgress();
     _resumeChoicePending = true;
     _showPhaseSpending = false;
     _skipToCompletion = false;
     _taskTarget = null;
   });
+
+  Future<ActionProgress> _openTaskProgress() async {
+    final task = _task!;
+    final progress = await _database.readActionProgress(task.planKey);
+    if (!mounted || _task != task || progress.inProgress) return progress;
+    final tracked = await _database.trackActionStep(
+      actionKey: task.planKey,
+      description: task.description,
+      step: progress.step,
+    );
+    if (mounted && _task == task) _trackedStep = tracked;
+    return progress;
+  }
+
+  Future<void> _openStatistics() async {
+    final results = _database.readActionStatistics();
+    final dailyHistory = _database.readDailyCapacityHistory();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => ActionStatisticsPage(
+          results: results,
+          dailyHistory: dailyHistory,
+          today: _todayKey(),
+        ),
+      ),
+    );
+  }
 
   void _openStepSpending({bool wholeTask = false}) => setState(() {
     _resumeChoicePending = false;
@@ -745,25 +775,44 @@ class _TodayState extends State<_Today> {
     final guidance =
         _selfCareOptions[description]?.guidance ??
         (phase) => strings.customActionSteps(phase, description);
-    return [
+    final steps = [
       (instruction: guidance('start'), icon: Icons.lightbulb_outline),
       (instruction: guidance('imagine'), icon: Icons.visibility_outlined),
       (instruction: guidance('tiny'), icon: Icons.adjust),
       (instruction: guidance('bigger'), icon: Icons.add_task),
-      for (final extra in progress.extraSteps)
-        (instruction: extra, icon: Icons.route_outlined),
       (instruction: guidance('full'), icon: Icons.task_alt),
     ];
+
+    for (final entry in progress.editedSteps.entries) {
+      final index = entry.key;
+      steps[index] = (instruction: entry.value, icon: steps[index].icon);
+    }
+    return steps;
   }
 
-  Future<void> _saveProgress(ActionProgress progress) async {
+  Future<void> _saveProgress(
+    ActionProgress progress, {
+    bool enterStep = false,
+    bool restart = false,
+  }) async {
     final task = _task;
     if (task == null) return;
     await _change(() async {
-      await _database.saveActionProgress(task.planKey, progress);
+      final tracked = await _database.transaction(() async {
+        await _database.saveActionProgress(task.planKey, progress);
+        if (!enterStep) return _trackedStep;
+        return _database.trackActionStep(
+          actionKey: task.planKey,
+          description: task.description,
+          step: progress.step,
+          runId: restart ? null : _trackedStep?.run,
+          resume: !restart,
+        );
+      });
       if (mounted && _task == task) {
         setState(() {
           _progress = Future.value(progress);
+          _trackedStep = tracked;
           _resumeChoicePending = false;
           _taskTarget = null;
         });
@@ -771,19 +820,20 @@ class _TodayState extends State<_Today> {
     });
   }
 
-  Future<void> _addStep(ActionProgress progress) async {
+  Future<void> _editStep(ActionProgress progress, String instruction) async {
     final task = _task;
     final strings = _strings;
-    var description = '';
+    var description = instruction;
     final step = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           actionsAlignment: MainAxisAlignment.center,
-          icon: const Icon(Icons.playlist_add_outlined),
-          title: Text(strings.stageAdd),
-          content: TextField(
-            maxLength: 100,
+          icon: const Icon(Icons.edit_outlined),
+          title: Text(strings.stageEdit),
+          content: TextFormField(
+            initialValue: instruction,
+            maxLength: 300,
             enableIMEPersonalizedLearning: false,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.route_outlined),
@@ -798,7 +848,7 @@ class _TodayState extends State<_Today> {
               tooltip: strings.cancel,
             ),
             IconButton.filled(
-              onPressed: description.isEmpty
+              onPressed: description.isEmpty || description == instruction
                   ? null
                   : () => Navigator.pop(context, description),
               icon: const Icon(Icons.save_outlined),
@@ -811,8 +861,9 @@ class _TodayState extends State<_Today> {
     if (!mounted || _task != task || step == null) return;
     await _saveProgress(
       ActionProgress(
-        step: progress.isFinal ? progress.step + 1 : progress.step,
-        extraSteps: [...progress.extraSteps, step],
+        step: progress.step,
+        legacyExtraSteps: progress.legacyExtraSteps,
+        editedSteps: {...progress.editedSteps, progress.step: step},
         inProgress: progress.inProgress,
       ),
     );
@@ -825,10 +876,8 @@ class _TodayState extends State<_Today> {
           if (snapshot.hasError) {
             return _page([
               TextButton.icon(
-                onPressed: () => setState(
-                  () =>
-                      _progress = _database.readActionProgress(_task!.planKey),
-                ),
+                onPressed: () =>
+                    setState(() => _progress = _openTaskProgress()),
                 icon: const Icon(Icons.refresh),
                 label: Text(_strings.retryOpening),
               ),
@@ -883,7 +932,7 @@ class _TodayState extends State<_Today> {
         FilledButton.icon(
           onPressed: _busy
               ? null
-              : () => setState(() => _resumeChoicePending = false),
+              : () => _saveProgress(progress, enterStep: true),
           icon: const Icon(Icons.play_arrow),
           label: Text(_strings.resumeStartedTask),
         ),
@@ -892,7 +941,12 @@ class _TodayState extends State<_Today> {
           onPressed: _busy
               ? null
               : () => _saveProgress(
-                  ActionProgress(extraSteps: progress.extraSteps),
+                  ActionProgress(
+                    legacyExtraSteps: progress.legacyExtraSteps,
+                    editedSteps: progress.editedSteps,
+                  ),
+                  enterStep: true,
+                  restart: true,
                 ),
           icon: const Icon(Icons.restart_alt),
           label: Text(_strings.restartStartedTask),
@@ -1011,9 +1065,11 @@ class _TodayState extends State<_Today> {
                         : () => _saveProgress(
                             ActionProgress(
                               step: progress.step - 1,
-                              extraSteps: progress.extraSteps,
+                              legacyExtraSteps: progress.legacyExtraSteps,
+                              editedSteps: progress.editedSteps,
                               inProgress: progress.inProgress,
                             ),
+                            enterStep: true,
                           ),
                     icon: const Icon(Icons.arrow_back),
                     label: Text(_strings.stagePrevious),
@@ -1034,9 +1090,11 @@ class _TodayState extends State<_Today> {
                 label: Text(_strings.alreadyCompletedTask),
               ),
             TextButton.icon(
-              onPressed: _busy ? null : () => _addStep(progress),
-              icon: const Icon(Icons.playlist_add_outlined),
-              label: Text(_strings.stageAdd),
+              onPressed: _busy
+                  ? null
+                  : () => _editStep(progress, stage.instruction),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(_strings.stageEdit),
             ),
           ],
         ),
@@ -1060,17 +1118,22 @@ class _TodayState extends State<_Today> {
       return;
     }
 
-    final completesTask = progress.isFinal || _skipToCompletion;
+    final shortcut = _skipToCompletion;
+    final completesTask = progress.isFinal || shortcut;
+    final tracked = _trackedStep;
+    if (tracked == null) return;
+    final delta = target == null ? null : target - _taskStart;
     final updatedProgress = ActionProgress(
       step: completesTask ? progress.step : progress.step + 1,
-      extraSteps: progress.extraSteps,
+      legacyExtraSteps: progress.legacyExtraSteps,
+      editedSteps: progress.editedSteps,
       inProgress: !completesTask,
     );
     final entry = completesTask
         ? task.description
         : _strings.stageSpendingEntry(task.description, instruction);
     await _change(() async {
-      await _database.transaction(() async {
+      final nextVisit = await _database.transaction(() async {
         if (target != null) {
           await _database.recordStepCapacity(
             day: day,
@@ -1082,14 +1145,25 @@ class _TodayState extends State<_Today> {
           await _database.recordActionWithoutCapacity(day, task.description);
         }
         await _database.saveActionProgress(task.planKey, updatedProgress);
+        if (!shortcut) await _database.finishTrackedStep(tracked.visit, delta);
+        if (completesTask) {
+          await _database.finishTrackedAction(
+            tracked.run,
+            shortcutDelta: shortcut ? delta : null,
+          );
+          return null;
+        }
+        return _database.trackStepVisit(tracked.run, updatedProgress.step);
       });
       if (mounted && _task == task) {
         setState(() {
           _showPhaseSpending = false;
           _skipToCompletion = false;
-          if (completesTask) {
+          if (nextVisit == null) {
             _task = null;
+            _trackedStep = null;
           } else {
+            _trackedStep = (run: tracked.run, visit: nextVisit);
             _progress = Future.value(updatedProgress);
           }
         });
@@ -1187,6 +1261,13 @@ class _TodayState extends State<_Today> {
                     ),
                   ),
                   child: Text(_strings.showCapacityPoints),
+                ),
+                PopupMenuItem(
+                  value: _openStatistics,
+                  child: _MenuLabel(
+                    label: _strings.statisticsTitle,
+                    icon: Icons.bar_chart_outlined,
+                  ),
                 ),
                 if (!_showActions)
                   PopupMenuItem(

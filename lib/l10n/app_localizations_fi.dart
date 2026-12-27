@@ -10,6 +10,187 @@ class AppLocalizationsFi extends AppLocalizations {
   AppLocalizationsFi([String locale = 'fi']) : super(locale);
 
   @override
+  String get statisticsTitle => 'Tilastot';
+
+  @override
+  String get statisticsShowDetails => 'Näytä luvut';
+
+  @override
+  String get statisticsShowCharts => 'Näytä kuvaajat';
+
+  @override
+  String get statisticsCapacityTrend => 'Jaksaminen ajan mittaan';
+
+  @override
+  String get statisticsCapacityTrendRange =>
+      'Kaikki päivät, joilta on tallennettu jaksamisarvio.';
+
+  @override
+  String get statisticsChangeGroup => 'Päivän vaihtelut';
+
+  @override
+  String get statisticsLevelsGroup => 'Päivän alku ja loppu';
+
+  @override
+  String get statisticsActionsGroup => 'Hyvinvointiteot';
+
+  @override
+  String get statisticsTrendNet => 'Muutos jaksamisessa päivän aikana';
+
+  @override
+  String get statisticsTrendNetDescription =>
+      'Viimeisin arvio miinus lähtöarvio. Vihreä kertoo noususta ja punainen laskusta.';
+
+  @override
+  String get statisticsTrendActivity => 'Aktiivisuuden taso päivittäin';
+
+  @override
+  String get statisticsTrendActivityDescription =>
+      'Hyvinvointiteoissa käytetyt ja palautuneet pisteet yhteensä. Suurempi summa näkyy vihreämpänä.';
+
+  @override
+  String get statisticsTrendStart => 'Jaksaminen päivän alussa';
+
+  @override
+  String get statisticsTrendStartDescription =>
+      'Kunkin päivän ensimmäinen tallennettu jaksamisarvio.';
+
+  @override
+  String get statisticsTrendEnd => 'Jaksaminen päivän lopussa';
+
+  @override
+  String get statisticsTrendEndDescription =>
+      'Kunkin päivän viimeisin kirjattu jaksaminen. Kuluvalta päivältä näkyy nykyinen arvo.';
+
+  @override
+  String get statisticsTrendEarly =>
+      'Suunta hahmottuu, kun kirjauksia kertyy. Voit edetä omaan tahtiisi.';
+
+  @override
+  String get statisticsTrendHigher =>
+      'Viimeaikaiset arviot ovat nousseet. Voit rauhassa huomata, mikä tuntui auttavan.';
+
+  @override
+  String get statisticsTrendLower =>
+      'Viimeaikaiset arviot ovat olleet matalampia. Saat keventää ja levätä, jos siltä tuntuu.';
+
+  @override
+  String get statisticsTrendSteady =>
+      'Viimeaikaiset arviot ovat pysyneet melko tasaisina. Pienetkin teot ovat arvokkaita.';
+
+  @override
+  String get statisticsActivityHigher =>
+      'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa enemmän. Voit silti jatkaa omaan tahtiisi.';
+
+  @override
+  String get statisticsActivityLower =>
+      'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa vähemmän. Rauhallisemmillekin päiville on tilaa.';
+
+  @override
+  String get statisticsActivitySteady =>
+      'Kirjattu voimavarojen käyttö ja palautuminen ovat pysyneet yhteensä melko tasaisina. Voit valita sen, mikä tuntuu sopivalta.';
+
+  @override
+  String get statisticsCompletionHigher =>
+      'Viime aikoina suurempi osa aloituksista on edennyt loppuun. Voit iloita pienistäkin askelista.';
+
+  @override
+  String get statisticsCompletionLower =>
+      'Viime aikoina osa aloituksista on jäänyt aiempaa useammin kesken. On hyvä pysähtyä, kun siltä tuntuu.';
+
+  @override
+  String get statisticsCompletionSteady =>
+      'Viime aikoina loppuun edenneiden aloitusten osuus on pysynyt melko samana. Aloittaminenkin on arvokasta.';
+
+  @override
+  String statisticsTrendAverage(String points) {
+    return 'Keskiarvo $points pistettä.';
+  }
+
+  @override
+  String statisticsTrendLatest(String points) {
+    return 'Viimeisin $points pistettä.';
+  }
+
+  @override
+  String get statisticsDailyCapacity => 'Päivittäinen jaksaminen';
+
+  @override
+  String get statisticsDailyCapacityRange =>
+      'Viimeiset seitsemän päivää, joilta on arvio';
+
+  @override
+  String get statisticsNoDailyCapacity =>
+      'Ei vielä tallennettuja jaksamisarvioita.';
+
+  @override
+  String statisticsDailyStart(int points) {
+    return 'Päivän alussa: $points';
+  }
+
+  @override
+  String statisticsDailyEnd(int points) {
+    return 'Päivän viimeisin arvio: $points';
+  }
+
+  @override
+  String get statisticsLoadError => 'Tilastoja ei voitu avata.';
+
+  @override
+  String get statisticsEmpty =>
+      'Tilastoja kertyy, kun aloitat hyvinvointitekoja.';
+
+  @override
+  String get statisticsExplanation =>
+      'Tilastot kertyvät tästä päivityksestä alkaen. Keskiarvot perustuvat annettuihin arvioihin. Teon kokonaisvaikutus lasketaan loppuun merkityistä teoista ja niiden kirjatuista arvioista.';
+
+  @override
+  String get statisticsSharedSteps => 'Yhteiset viisi vaihetta';
+
+  @override
+  String get statisticsPerAction => 'Teoittain';
+
+  @override
+  String get statisticsActionTotal => 'Teon kokonaisvaikutus';
+
+  @override
+  String get statisticsStepStart => '1. Mieti aloittamista';
+
+  @override
+  String get statisticsStepImagine => '2. Kuvittele koko teko';
+
+  @override
+  String get statisticsStepTiny => '3. Kokeile pientä askelta';
+
+  @override
+  String get statisticsStepBigger => '4. Kokeile seuraavaa askelta';
+
+  @override
+  String get statisticsStepFull => '5. Kokeile koko tekoa';
+
+  @override
+  String get statisticsNoAttempts => 'Ei vielä aloituksia.';
+
+  @override
+  String get statisticsNoRatings =>
+      'Ei vielä arvioita voimavarojen muutoksesta.';
+
+  @override
+  String statisticsCompletion(String percent, int completed, int started) {
+    return 'Valmiiksi $percent ($completed/$started)';
+  }
+
+  @override
+  String statisticsAverageNet(String points) {
+    return 'Keskimääräinen muutos $points pistettä.';
+  }
+
+  @override
+  String statisticsRatingCount(int count) {
+    return 'Arvioita keskiarvossa $count';
+  }
+
+  @override
   String get updateError =>
       'Tietojen tallentaminen ei onnistunut. Yritä uudelleen.';
 
@@ -635,13 +816,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get stageNext => 'Olen valmis';
 
   @override
-  String get stageAdd => 'Lisää välivaihe';
+  String get stageEdit => 'Muokkaa tätä vaihetta';
 
   @override
-  String get stageDescription => 'Oma pieni askel';
+  String get stageDescription => 'Vaiheen ohje';
 
   @override
-  String get stageSave => 'Tallenna välivaihe';
+  String get stageSave => 'Tallenna vaihe';
 
   @override
   String get stageEffortQuestion =>

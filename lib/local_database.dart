@@ -76,18 +76,39 @@ class ActionFollowUps extends Table {
   IntColumn get reviewedCapacity => integer().nullable()();
 }
 
+class ActionRuns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get actionKey => text()();
+  TextColumn get description => text()();
+  BoolColumn get completed => boolean().withDefault(const Constant(false))();
+  IntColumn get shortcutDelta => integer().nullable()();
+}
+
+class ActionStepVisits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get runId => integer().references(ActionRuns, #id)();
+  IntColumn get step => integer()();
+  BoolColumn get completed => boolean().withDefault(const Constant(false))();
+  IntColumn get delta => integer().nullable()();
+}
+
+typedef DailyCapacitySample = ({String day, int start, int end, int activity});
+
 class ActionProgress {
   const ActionProgress({
     this.step = 0,
-    this.extraSteps = const [],
+    this.legacyExtraSteps = const [],
+    this.editedSteps = const {},
     this.inProgress = false,
   });
 
   final int step;
-  final List<String> extraSteps;
+  final List<String> legacyExtraSteps;
+  final Map<int, String> editedSteps;
   final bool inProgress;
 
-  int get totalSteps => 5 + extraSteps.length;
+  static const stepCount = 5;
+  int get totalSteps => stepCount;
   bool get isFinal => step == totalSteps - 1;
 }
 
@@ -100,6 +121,8 @@ class ActionProgress {
     SpendingEntries,
     ActionPhasePlans,
     ActionFollowUps,
+    ActionRuns,
+    ActionStepVisits,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -123,7 +146,7 @@ class LocalDatabase extends _$LocalDatabase {
       );
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -181,6 +204,10 @@ class LocalDatabase extends _$LocalDatabase {
       }
       if (from >= 6 && from < 13) {
         await migrator.addColumn(actionPhasePlans, actionPhasePlans.inProgress);
+      }
+      if (from < 14) {
+        await migrator.createTable(actionRuns);
+        await migrator.createTable(actionStepVisits);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -453,10 +480,32 @@ class LocalDatabase extends _$LocalDatabase {
       actionPhasePlans,
     )..where((plan) => plan.actionKey.equals(key))).getSingleOrNull();
     if (row == null) return const ActionProgress();
+    final savedSteps = jsonDecode(row.extraStepsJson);
+    final lastStep = ActionProgress.stepCount - 1;
+    final legacyExtras = List<String>.from(
+      savedSteps is List
+          ? savedSteps
+          : (savedSteps['legacyExtraSteps'] ?? savedSteps['extraSteps'])
+                as List,
+    );
+    final edits = <int, String>{
+      if (savedSteps is Map)
+        for (final entry in (savedSteps['editedSteps'] as Map).entries)
+          int.parse(entry.key as String): entry.value as String,
+    };
+    if (savedSteps is Map && savedSteps.containsKey('extraSteps')) {
+      // Preserve the text of retired steps and move the former final edit to step five.
+      for (var i = 0; i < legacyExtras.length; i++) {
+        legacyExtras[i] = edits.remove(lastStep + i) ?? legacyExtras[i];
+      }
+      final finalEdit = edits.remove(lastStep + legacyExtras.length);
+      if (finalEdit != null) edits[lastStep] = finalEdit;
+    }
     return ActionProgress(
-      step: row.currentStep,
+      step: math.min(row.currentStep, lastStep),
       inProgress: row.inProgress ?? row.currentStep > 0,
-      extraSteps: List<String>.from(jsonDecode(row.extraStepsJson) as List),
+      legacyExtraSteps: legacyExtras,
+      editedSteps: edits,
     );
   }
 
@@ -468,14 +517,158 @@ class LocalDatabase extends _$LocalDatabase {
       ActionPhasePlansCompanion.insert(
         actionKey: key,
         currentStep: progress.step,
-        extraStepsJson: jsonEncode(progress.extraSteps),
+        extraStepsJson: jsonEncode({
+          'legacyExtraSteps': progress.legacyExtraSteps,
+          'editedSteps': {
+            for (final entry in progress.editedSteps.entries)
+              entry.key.toString(): entry.value,
+          },
+        }),
         inProgress: Value(progress.inProgress),
       ),
     );
   }
 
+  Future<({int run, int visit})> trackActionStep({
+    required String actionKey,
+    required String description,
+    required int step,
+    bool resume = false,
+    int? runId,
+  }) async {
+    return transaction(() async {
+      final existing =
+          runId ??
+          (resume
+              ? (await (select(actionRuns)
+                          ..where(
+                            (row) =>
+                                row.actionKey.equals(actionKey) &
+                                row.completed.equals(false),
+                          )
+                          ..orderBy([(row) => OrderingTerm.desc(row.id)])
+                          ..limit(1))
+                        .getSingleOrNull())
+                    ?.id
+              : null);
+      final run =
+          existing ??
+          await into(actionRuns).insert(
+            ActionRunsCompanion.insert(
+              actionKey: actionKey,
+              description: description,
+            ),
+          );
+      if (resume && runId == null && existing != null) {
+        final lastVisit =
+            await (select(actionStepVisits)
+                  ..where((row) => row.runId.equals(run))
+                  ..orderBy([(row) => OrderingTerm.desc(row.id)])
+                  ..limit(1))
+                .getSingleOrNull();
+        if (lastVisit != null &&
+            !lastVisit.completed &&
+            lastVisit.step == step) {
+          return (run: run, visit: lastVisit.id);
+        }
+      }
+      return (run: run, visit: await trackStepVisit(run, step));
+    });
+  }
+
+  Future<int> trackStepVisit(int run, int step) =>
+      into(actionStepVisits)
+          .insert(ActionStepVisitsCompanion.insert(runId: run, step: step));
+
+  Future<void> finishTrackedStep(int visit, int? delta) async {
+    await (update(
+      actionStepVisits,
+    )..where((row) => row.id.equals(visit))).write(
+      ActionStepVisitsCompanion(
+        completed: const Value(true),
+        delta: Value(delta),
+      ),
+    );
+  }
+
+  Future<void> finishTrackedAction(int run, {int? shortcutDelta}) async {
+    await (update(actionRuns)..where((row) => row.id.equals(run))).write(
+      ActionRunsCompanion(
+        completed: const Value(true),
+        shortcutDelta: Value(shortcutDelta),
+      ),
+    );
+  }
+
+  Future<({List<ActionRun> runs, List<ActionStepVisit> visits})>
+  readActionStatistics() => transaction(
+    () async => (
+      runs: await (select(
+        actionRuns,
+      )..orderBy([(row) => OrderingTerm.asc(row.id)])).get(),
+      visits: await (select(
+        actionStepVisits,
+      )..orderBy([(row) => OrderingTerm.asc(row.id)])).get(),
+    ),
+  );
+
+  Future<List<DailyCapacitySample>>
+  readDailyCapacityHistory() => transaction(() async {
+    final days =
+        await (select(dailyChoices)
+              ..where((row) => row.capacity.isNotNull())
+              ..orderBy([(row) => OrderingTerm.desc(row.day)]))
+            .get();
+    if (days.isEmpty) return [];
+    final dates = selectOnly(dailyChoices)
+      ..addColumns([dailyChoices.day])
+      ..where(dailyChoices.capacity.isNotNull());
+
+    final stepActivity = spendingEntries.points.abs().sum();
+    final stepNet = spendingEntries.points.sum();
+    final steps =
+        await (selectOnly(spendingEntries)
+              ..addColumns([spendingEntries.day, stepActivity, stepNet])
+              ..where(spendingEntries.day.isInQuery(dates))
+              ..groupBy([spendingEntries.day]))
+            .get();
+    final followUpActivity = actionFollowUps.points.abs().sum();
+    final followUpNet = actionFollowUps.points.sum();
+    final followUps =
+        await (selectOnly(actionFollowUps)
+              ..addColumns([actionFollowUps.day, followUpActivity, followUpNet])
+              ..where(actionFollowUps.day.isInQuery(dates))
+              ..groupBy([actionFollowUps.day]))
+            .get();
+    final activity = <String, int>{};
+    final net = <String, int>{};
+    for (final row in steps) {
+      final day = row.read(spendingEntries.day)!;
+      activity[day] = row.read(stepActivity) ?? 0;
+      net[day] = -(row.read(stepNet) ?? 0);
+    }
+    for (final row in followUps) {
+      final day = row.read(actionFollowUps.day)!;
+      activity[day] = (activity[day] ?? 0) + (row.read(followUpActivity) ?? 0);
+      net[day] = (net[day] ?? 0) + (row.read(followUpNet) ?? 0);
+    }
+    return [
+      for (final day in days)
+        (
+          day: day.day,
+          start: day.capacity!,
+          end:
+              day.balance ??
+              (day.capacity! + (net[day.day] ?? 0)).clamp(0, maxCapacityPoints),
+          activity: activity[day.day] ?? 0,
+        ),
+    ];
+  });
+
   Future<void> eraseLocalData() async {
     await transaction(() async {
+      await delete(actionStepVisits).go();
+      await delete(actionRuns).go();
       await delete(reflections).go();
       await delete(activities).go();
       await delete(dailyChoices).go();

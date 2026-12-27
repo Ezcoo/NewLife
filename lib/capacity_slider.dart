@@ -39,7 +39,7 @@ const _capacityGradient = LinearGradient(
   stops: _capacityStops,
 );
 
-Color _capacityColor(int value) {
+Color capacityColor(int value) {
   final position = value / maxCapacityPoints;
   for (var index = 1; index < _capacityStops.length; index++) {
     final end = _capacityStops[index];
@@ -253,7 +253,7 @@ class _CapacityHeartState extends State<CapacityHeart>
     final isDark = colors.brightness == Brightness.dark;
     final outline = isDark ? const Color(0xffdedede) : colors.onSurfaceVariant;
     final value = widget.capacity;
-    final heartColor = value == null ? outline : _capacityColor(value);
+    final heartColor = value == null ? outline : capacityColor(value);
     final icon = Icon(
       value == null ? Icons.favorite_border : Icons.favorite,
       size: widget.size,
@@ -694,12 +694,15 @@ class CapacityPointSlider extends StatelessWidget {
   }
 }
 
-void _paintRadarRing(
+const radarPulseDuration = Duration(milliseconds: 2600);
+
+void paintRadarRing(
   Canvas canvas,
   Offset center,
   Color color,
   double? phase, {
   double scale = 1,
+  double opacity = .5,
 }) {
   if (phase == null || phase >= .62) return;
   final progress = phase / .62;
@@ -707,7 +710,7 @@ void _paintRadarRing(
     center,
     (6 + 10 * Curves.easeOut.transform(progress)) * scale,
     Paint()
-      ..color = color.withValues(alpha: .5 * (1 - progress))
+      ..color = color.withValues(alpha: opacity * (1 - progress))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5 * scale,
   );
@@ -722,7 +725,7 @@ class _RadarLegendDot extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    _paintRadarRing(canvas, center, color, phase, scale: .58);
+    paintRadarRing(canvas, center, color, phase, scale: .58);
     canvas.drawCircle(center, 4, Paint()..color = color);
   }
 
@@ -744,7 +747,7 @@ class _RadarPulseState extends State<_RadarPulse>
     with SingleTickerProviderStateMixin {
   late final _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2600),
+    duration: radarPulseDuration,
   )..repeat();
 
   @override
@@ -1021,7 +1024,7 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
     }
     if (currentMarker case final current? when maximum > 0) {
       final center = Offset(markerX(current / maximum), full.center.dy);
-      _paintRadarRing(context.canvas, center, markerColor, radarPhase);
+      paintRadarRing(context.canvas, center, markerColor, radarPhase);
       context.canvas.drawCircle(center, 5.5, Paint()..color = markerOutline);
       context.canvas.drawCircle(center, 4, Paint()..color = markerColor);
     }

@@ -1,5 +1,89 @@
 {
   "@@locale": "fi",
+  "statisticsTitle": "Tilastot",
+  "statisticsShowDetails": "Näytä luvut",
+  "statisticsShowCharts": "Näytä kuvaajat",
+  "statisticsCapacityTrend": "Jaksaminen ajan mittaan",
+  "statisticsCapacityTrendRange": "Kaikki päivät, joilta on tallennettu jaksamisarvio.",
+  "statisticsChangeGroup": "Päivän vaihtelut",
+  "statisticsLevelsGroup": "Päivän alku ja loppu",
+  "statisticsActionsGroup": "Hyvinvointiteot",
+  "statisticsTrendNet": "Muutos jaksamisessa päivän aikana",
+  "statisticsTrendNetDescription": "Viimeisin arvio miinus lähtöarvio. Vihreä kertoo noususta ja punainen laskusta.",
+  "statisticsTrendActivity": "Aktiivisuuden taso päivittäin",
+  "statisticsTrendActivityDescription": "Hyvinvointiteoissa käytetyt ja palautuneet pisteet yhteensä. Suurempi summa näkyy vihreämpänä.",
+  "statisticsTrendStart": "Jaksaminen päivän alussa",
+  "statisticsTrendStartDescription": "Kunkin päivän ensimmäinen tallennettu jaksamisarvio.",
+  "statisticsTrendEnd": "Jaksaminen päivän lopussa",
+  "statisticsTrendEndDescription": "Kunkin päivän viimeisin kirjattu jaksaminen. Kuluvalta päivältä näkyy nykyinen arvo.",
+  "statisticsTrendEarly": "Suunta hahmottuu, kun kirjauksia kertyy. Voit edetä omaan tahtiisi.",
+  "statisticsTrendHigher": "Viimeaikaiset arviot ovat nousseet. Voit rauhassa huomata, mikä tuntui auttavan.",
+  "statisticsTrendLower": "Viimeaikaiset arviot ovat olleet matalampia. Saat keventää ja levätä, jos siltä tuntuu.",
+  "statisticsTrendSteady": "Viimeaikaiset arviot ovat pysyneet melko tasaisina. Pienetkin teot ovat arvokkaita.",
+  "statisticsActivityHigher": "Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa enemmän. Voit silti jatkaa omaan tahtiisi.",
+  "statisticsActivityLower": "Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa vähemmän. Rauhallisemmillekin päiville on tilaa.",
+  "statisticsActivitySteady": "Kirjattu voimavarojen käyttö ja palautuminen ovat pysyneet yhteensä melko tasaisina. Voit valita sen, mikä tuntuu sopivalta.",
+  "statisticsCompletionHigher": "Viime aikoina suurempi osa aloituksista on edennyt loppuun. Voit iloita pienistäkin askelista.",
+  "statisticsCompletionLower": "Viime aikoina osa aloituksista on jäänyt aiempaa useammin kesken. On hyvä pysähtyä, kun siltä tuntuu.",
+  "statisticsCompletionSteady": "Viime aikoina loppuun edenneiden aloitusten osuus on pysynyt melko samana. Aloittaminenkin on arvokasta.",
+  "statisticsTrendAverage": "Keskiarvo {points} pistettä.",
+  "@statisticsTrendAverage": {"placeholders": {"points": {"type": "String"}}},
+  "statisticsTrendLatest": "Viimeisin {points} pistettä.",
+  "@statisticsTrendLatest": {"placeholders": {"points": {"type": "String"}}},
+  "statisticsDailyCapacity": "Päivittäinen jaksaminen",
+  "statisticsDailyCapacityRange": "Viimeiset seitsemän päivää, joilta on arvio",
+  "statisticsNoDailyCapacity": "Ei vielä tallennettuja jaksamisarvioita.",
+  "statisticsDailyStart": "Päivän alussa: {points}",
+  "@statisticsDailyStart": {
+    "placeholders": {"points": {"type": "int"}}
+  },
+  "statisticsDailyEnd": "Päivän viimeisin arvio: {points}",
+  "@statisticsDailyEnd": {
+    "placeholders": {"points": {"type": "int"}}
+  },
+  "statisticsLoadError": "Tilastoja ei voitu avata.",
+  "statisticsEmpty": "Tilastoja kertyy, kun aloitat hyvinvointitekoja.",
+  "statisticsExplanation": "Tilastot kertyvät tästä päivityksestä alkaen. Keskiarvot perustuvat annettuihin arvioihin. Teon kokonaisvaikutus lasketaan loppuun merkityistä teoista ja niiden kirjatuista arvioista.",
+  "statisticsSharedSteps": "Yhteiset viisi vaihetta",
+  "statisticsPerAction": "Teoittain",
+  "statisticsActionTotal": "Teon kokonaisvaikutus",
+  "statisticsStepStart": "1. Mieti aloittamista",
+  "statisticsStepImagine": "2. Kuvittele koko teko",
+  "statisticsStepTiny": "3. Kokeile pientä askelta",
+  "statisticsStepBigger": "4. Kokeile seuraavaa askelta",
+  "statisticsStepFull": "5. Kokeile koko tekoa",
+  "statisticsNoAttempts": "Ei vielä aloituksia.",
+  "statisticsNoRatings": "Ei vielä arvioita voimavarojen muutoksesta.",
+  "statisticsCompletion": "Valmiiksi {percent} ({completed}/{started})",
+  "statisticsAverageNet": "Keskimääräinen muutos {points} pistettä.",
+  "statisticsRatingCount": "Arvioita keskiarvossa {count}",
+  "@statisticsCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "started": {
+        "type": "int"
+      }
+    }
+  },
+  "@statisticsAverageNet": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@statisticsRatingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "updateError": "Tietojen tallentaminen ei onnistunut. Yritä uudelleen.",
   "addOption": "Lisää vaihtoehto",
   "editOption": "Muokkaa vaihtoehtoa",
@@ -337,9 +421,9 @@
   },
   "stagePrevious": "Palaa aiempaan vaiheeseen",
   "stageNext": "Olen valmis",
-  "stageAdd": "Lisää välivaihe",
-  "stageDescription": "Oma pieni askel",
-  "stageSave": "Tallenna välivaihe",
+  "stageEdit": "Muokkaa tätä vaihetta",
+  "stageDescription": "Vaiheen ohje",
+  "stageSave": "Tallenna vaihe",
   "stageEffortQuestion": "Kuinka paljon jaksamista sinulla on vaiheen jälkeen?",
   "stageLog": "Tallenna ja jatka",
   "stageSpendingEntry": "{action} · {phase}",

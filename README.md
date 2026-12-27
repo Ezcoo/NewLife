@@ -23,6 +23,12 @@ flutter test
 
 After changing the database schema, regenerate Drift code with `dart run build_runner build`.
 
+### Preview statistics with demo data
+
+Run `flutter run -t lib/demo.dart` and open **Tilastot**. The demo creates its own SQLite database at `new_life_demo/newlife_demo.sqlite` inside the app support directory. It seeds 30 days of sample data on first launch and stores later tester changes in the same file. On Windows, build the demo with `flutter build windows --release -t lib/demo.dart`.
+
+For direct SQLite inspection or sharing, use [demo/newlife_demo.sqlite](demo/newlife_demo.sqlite). This snapshot contains only synthetic data and ends on 27 December 2026.
+
 ## Localization
 
 Finnish is the first supported language and the fallback. Edit `lib/l10n/app_fi.arb` for Finnish copy. To add a language, add an `app_<locale>.arb` file with the same message keys, list the locale in the iOS and macOS bundle metadata, and run `flutter gen-l10n`.

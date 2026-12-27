@@ -33,7 +33,7 @@ void main() {
         'preset:rest',
         const ActionProgress(
           step: 2,
-          extraSteps: ['Himmennä valoja'],
+          legacyExtraSteps: ['Himmennä valoja'],
           inProgress: true,
         ),
       );
@@ -59,7 +59,7 @@ void main() {
       final progress = await database.readActionProgress('preset:rest');
       expect(progress.step, 2);
       expect(progress.inProgress, isTrue);
-      expect(progress.extraSteps, ['Himmennä valoja']);
+      expect(progress.legacyExtraSteps, ['Himmennä valoja']);
       expect((await database.readActionProgress('preset:water')).step, 0);
       expect((await database.readDay(day))?.capacity, 50);
       expect((await database.readDay(day))?.quiet, isTrue);
@@ -88,7 +88,7 @@ void main() {
       expect(await database.watchDarkMode().first, isFalse);
       final erasedProgress = await database.readActionProgress('preset:rest');
       expect(erasedProgress.step, 0);
-      expect(erasedProgress.extraSteps, isEmpty);
+      expect(erasedProgress.legacyExtraSteps, isEmpty);
       expect(await database.readActivities(), isEmpty);
       expect(await database.readReflections(), isEmpty);
       expect(await database.readDay(day), isNull);
@@ -174,6 +174,46 @@ void main() {
     expect(await database.readSpentPoints(day), 20);
     await database.eraseLocalData();
     expect(await database.readSpentPoints(day), 0);
+  });
+  test('returns the full recorded daily capacity history', () async {
+    final database = LocalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    for (var index = 0; index < 45; index++) {
+      final day = DateTime.utc(
+        2026,
+        1,
+        index + 1,
+      ).toIso8601String().split('T').first;
+      await database.saveDay(day, capacity: 50 + index, quiet: false);
+    }
+    await database.updateCurrentCapacity('2026-01-01', 42);
+    final days = await database.readDailyCapacityHistory();
+    expect(days, hasLength(45));
+    expect(days.first.day, '2026-02-14');
+    expect(days.last, (day: '2026-01-01', start: 50, end: 42, activity: 0));
+  });
+  test('normalizes an older custom plan to five steps', () async {
+    final database = LocalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    await database.customStatement(
+      'INSERT INTO action_phase_plans (action_key, current_step, extra_steps_json, in_progress) VALUES (?, ?, ?, ?)',
+      [
+        'preset:rest',
+        5,
+        '{"extraSteps":["Himmennä valoja"],"editedSteps":{"0":"Istu hetkeksi","4":"Sammuta valot","5":"Lepää rauhassa"}}',
+        1,
+      ],
+    );
+    final progress = await database.readActionProgress('preset:rest');
+    expect(progress.totalSteps, 5);
+    expect(progress.step, 4);
+    expect(progress.isFinal, isTrue);
+    expect(progress.editedSteps, {0: 'Istu hetkeksi', 4: 'Lepää rauhassa'});
+    expect(progress.legacyExtraSteps, ['Sammuta valot']);
+    await database.saveActionProgress('preset:rest', progress);
+    final reopened = await database.readActionProgress('preset:rest');
+    expect(reopened.editedSteps, progress.editedSteps);
+    expect(reopened.legacyExtraSteps, progress.legacyExtraSteps);
   });
   test('step ratings can spend or restore capacity without changing the saved check-in', () async {
     final database = LocalDatabase(NativeDatabase.memory());

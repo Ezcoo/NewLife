@@ -2435,6 +2435,718 @@ class ActionFollowUpsCompanion extends UpdateCompanion<ActionFollowUp> {
   }
 }
 
+class $ActionRunsTable extends ActionRuns
+    with TableInfo<$ActionRunsTable, ActionRun> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActionRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _actionKeyMeta = const VerificationMeta(
+    'actionKey',
+  );
+  @override
+  late final GeneratedColumn<String> actionKey = GeneratedColumn<String>(
+    'action_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedMeta = const VerificationMeta(
+    'completed',
+  );
+  @override
+  late final GeneratedColumn<bool> completed = GeneratedColumn<bool>(
+    'completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _shortcutDeltaMeta = const VerificationMeta(
+    'shortcutDelta',
+  );
+  @override
+  late final GeneratedColumn<int> shortcutDelta = GeneratedColumn<int>(
+    'shortcut_delta',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    actionKey,
+    description,
+    completed,
+    shortcutDelta,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'action_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActionRun> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('action_key')) {
+      context.handle(
+        _actionKeyMeta,
+        actionKey.isAcceptableOrUnknown(data['action_key']!, _actionKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionKeyMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_descriptionMeta);
+    }
+    if (data.containsKey('completed')) {
+      context.handle(
+        _completedMeta,
+        completed.isAcceptableOrUnknown(data['completed']!, _completedMeta),
+      );
+    }
+    if (data.containsKey('shortcut_delta')) {
+      context.handle(
+        _shortcutDeltaMeta,
+        shortcutDelta.isAcceptableOrUnknown(
+          data['shortcut_delta']!,
+          _shortcutDeltaMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ActionRun map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActionRun(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      actionKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action_key'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      completed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}completed'],
+      )!,
+      shortcutDelta: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shortcut_delta'],
+      ),
+    );
+  }
+
+  @override
+  $ActionRunsTable createAlias(String alias) {
+    return $ActionRunsTable(attachedDatabase, alias);
+  }
+}
+
+class ActionRun extends DataClass implements Insertable<ActionRun> {
+  final int id;
+  final String actionKey;
+  final String description;
+  final bool completed;
+  final int? shortcutDelta;
+  const ActionRun({
+    required this.id,
+    required this.actionKey,
+    required this.description,
+    required this.completed,
+    this.shortcutDelta,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['action_key'] = Variable<String>(actionKey);
+    map['description'] = Variable<String>(description);
+    map['completed'] = Variable<bool>(completed);
+    if (!nullToAbsent || shortcutDelta != null) {
+      map['shortcut_delta'] = Variable<int>(shortcutDelta);
+    }
+    return map;
+  }
+
+  ActionRunsCompanion toCompanion(bool nullToAbsent) {
+    return ActionRunsCompanion(
+      id: Value(id),
+      actionKey: Value(actionKey),
+      description: Value(description),
+      completed: Value(completed),
+      shortcutDelta: shortcutDelta == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shortcutDelta),
+    );
+  }
+
+  factory ActionRun.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActionRun(
+      id: serializer.fromJson<int>(json['id']),
+      actionKey: serializer.fromJson<String>(json['actionKey']),
+      description: serializer.fromJson<String>(json['description']),
+      completed: serializer.fromJson<bool>(json['completed']),
+      shortcutDelta: serializer.fromJson<int?>(json['shortcutDelta']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'actionKey': serializer.toJson<String>(actionKey),
+      'description': serializer.toJson<String>(description),
+      'completed': serializer.toJson<bool>(completed),
+      'shortcutDelta': serializer.toJson<int?>(shortcutDelta),
+    };
+  }
+
+  ActionRun copyWith({
+    int? id,
+    String? actionKey,
+    String? description,
+    bool? completed,
+    Value<int?> shortcutDelta = const Value.absent(),
+  }) => ActionRun(
+    id: id ?? this.id,
+    actionKey: actionKey ?? this.actionKey,
+    description: description ?? this.description,
+    completed: completed ?? this.completed,
+    shortcutDelta: shortcutDelta.present
+        ? shortcutDelta.value
+        : this.shortcutDelta,
+  );
+  ActionRun copyWithCompanion(ActionRunsCompanion data) {
+    return ActionRun(
+      id: data.id.present ? data.id.value : this.id,
+      actionKey: data.actionKey.present ? data.actionKey.value : this.actionKey,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      completed: data.completed.present ? data.completed.value : this.completed,
+      shortcutDelta: data.shortcutDelta.present
+          ? data.shortcutDelta.value
+          : this.shortcutDelta,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionRun(')
+          ..write('id: $id, ')
+          ..write('actionKey: $actionKey, ')
+          ..write('description: $description, ')
+          ..write('completed: $completed, ')
+          ..write('shortcutDelta: $shortcutDelta')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, actionKey, description, completed, shortcutDelta);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActionRun &&
+          other.id == this.id &&
+          other.actionKey == this.actionKey &&
+          other.description == this.description &&
+          other.completed == this.completed &&
+          other.shortcutDelta == this.shortcutDelta);
+}
+
+class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
+  final Value<int> id;
+  final Value<String> actionKey;
+  final Value<String> description;
+  final Value<bool> completed;
+  final Value<int?> shortcutDelta;
+  const ActionRunsCompanion({
+    this.id = const Value.absent(),
+    this.actionKey = const Value.absent(),
+    this.description = const Value.absent(),
+    this.completed = const Value.absent(),
+    this.shortcutDelta = const Value.absent(),
+  });
+  ActionRunsCompanion.insert({
+    this.id = const Value.absent(),
+    required String actionKey,
+    required String description,
+    this.completed = const Value.absent(),
+    this.shortcutDelta = const Value.absent(),
+  }) : actionKey = Value(actionKey),
+       description = Value(description);
+  static Insertable<ActionRun> custom({
+    Expression<int>? id,
+    Expression<String>? actionKey,
+    Expression<String>? description,
+    Expression<bool>? completed,
+    Expression<int>? shortcutDelta,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (actionKey != null) 'action_key': actionKey,
+      if (description != null) 'description': description,
+      if (completed != null) 'completed': completed,
+      if (shortcutDelta != null) 'shortcut_delta': shortcutDelta,
+    });
+  }
+
+  ActionRunsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? actionKey,
+    Value<String>? description,
+    Value<bool>? completed,
+    Value<int?>? shortcutDelta,
+  }) {
+    return ActionRunsCompanion(
+      id: id ?? this.id,
+      actionKey: actionKey ?? this.actionKey,
+      description: description ?? this.description,
+      completed: completed ?? this.completed,
+      shortcutDelta: shortcutDelta ?? this.shortcutDelta,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (actionKey.present) {
+      map['action_key'] = Variable<String>(actionKey.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (completed.present) {
+      map['completed'] = Variable<bool>(completed.value);
+    }
+    if (shortcutDelta.present) {
+      map['shortcut_delta'] = Variable<int>(shortcutDelta.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionRunsCompanion(')
+          ..write('id: $id, ')
+          ..write('actionKey: $actionKey, ')
+          ..write('description: $description, ')
+          ..write('completed: $completed, ')
+          ..write('shortcutDelta: $shortcutDelta')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ActionStepVisitsTable extends ActionStepVisits
+    with TableInfo<$ActionStepVisitsTable, ActionStepVisit> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActionStepVisitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _runIdMeta = const VerificationMeta('runId');
+  @override
+  late final GeneratedColumn<int> runId = GeneratedColumn<int>(
+    'run_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES action_runs (id)',
+    ),
+  );
+  static const VerificationMeta _stepMeta = const VerificationMeta('step');
+  @override
+  late final GeneratedColumn<int> step = GeneratedColumn<int>(
+    'step',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedMeta = const VerificationMeta(
+    'completed',
+  );
+  @override
+  late final GeneratedColumn<bool> completed = GeneratedColumn<bool>(
+    'completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _deltaMeta = const VerificationMeta('delta');
+  @override
+  late final GeneratedColumn<int> delta = GeneratedColumn<int>(
+    'delta',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, runId, step, completed, delta];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'action_step_visits';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActionStepVisit> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('run_id')) {
+      context.handle(
+        _runIdMeta,
+        runId.isAcceptableOrUnknown(data['run_id']!, _runIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_runIdMeta);
+    }
+    if (data.containsKey('step')) {
+      context.handle(
+        _stepMeta,
+        step.isAcceptableOrUnknown(data['step']!, _stepMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepMeta);
+    }
+    if (data.containsKey('completed')) {
+      context.handle(
+        _completedMeta,
+        completed.isAcceptableOrUnknown(data['completed']!, _completedMeta),
+      );
+    }
+    if (data.containsKey('delta')) {
+      context.handle(
+        _deltaMeta,
+        delta.isAcceptableOrUnknown(data['delta']!, _deltaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ActionStepVisit map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActionStepVisit(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      runId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}run_id'],
+      )!,
+      step: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}step'],
+      )!,
+      completed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}completed'],
+      )!,
+      delta: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}delta'],
+      ),
+    );
+  }
+
+  @override
+  $ActionStepVisitsTable createAlias(String alias) {
+    return $ActionStepVisitsTable(attachedDatabase, alias);
+  }
+}
+
+class ActionStepVisit extends DataClass implements Insertable<ActionStepVisit> {
+  final int id;
+  final int runId;
+  final int step;
+  final bool completed;
+  final int? delta;
+  const ActionStepVisit({
+    required this.id,
+    required this.runId,
+    required this.step,
+    required this.completed,
+    this.delta,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['run_id'] = Variable<int>(runId);
+    map['step'] = Variable<int>(step);
+    map['completed'] = Variable<bool>(completed);
+    if (!nullToAbsent || delta != null) {
+      map['delta'] = Variable<int>(delta);
+    }
+    return map;
+  }
+
+  ActionStepVisitsCompanion toCompanion(bool nullToAbsent) {
+    return ActionStepVisitsCompanion(
+      id: Value(id),
+      runId: Value(runId),
+      step: Value(step),
+      completed: Value(completed),
+      delta: delta == null && nullToAbsent
+          ? const Value.absent()
+          : Value(delta),
+    );
+  }
+
+  factory ActionStepVisit.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActionStepVisit(
+      id: serializer.fromJson<int>(json['id']),
+      runId: serializer.fromJson<int>(json['runId']),
+      step: serializer.fromJson<int>(json['step']),
+      completed: serializer.fromJson<bool>(json['completed']),
+      delta: serializer.fromJson<int?>(json['delta']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'runId': serializer.toJson<int>(runId),
+      'step': serializer.toJson<int>(step),
+      'completed': serializer.toJson<bool>(completed),
+      'delta': serializer.toJson<int?>(delta),
+    };
+  }
+
+  ActionStepVisit copyWith({
+    int? id,
+    int? runId,
+    int? step,
+    bool? completed,
+    Value<int?> delta = const Value.absent(),
+  }) => ActionStepVisit(
+    id: id ?? this.id,
+    runId: runId ?? this.runId,
+    step: step ?? this.step,
+    completed: completed ?? this.completed,
+    delta: delta.present ? delta.value : this.delta,
+  );
+  ActionStepVisit copyWithCompanion(ActionStepVisitsCompanion data) {
+    return ActionStepVisit(
+      id: data.id.present ? data.id.value : this.id,
+      runId: data.runId.present ? data.runId.value : this.runId,
+      step: data.step.present ? data.step.value : this.step,
+      completed: data.completed.present ? data.completed.value : this.completed,
+      delta: data.delta.present ? data.delta.value : this.delta,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionStepVisit(')
+          ..write('id: $id, ')
+          ..write('runId: $runId, ')
+          ..write('step: $step, ')
+          ..write('completed: $completed, ')
+          ..write('delta: $delta')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, runId, step, completed, delta);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActionStepVisit &&
+          other.id == this.id &&
+          other.runId == this.runId &&
+          other.step == this.step &&
+          other.completed == this.completed &&
+          other.delta == this.delta);
+}
+
+class ActionStepVisitsCompanion extends UpdateCompanion<ActionStepVisit> {
+  final Value<int> id;
+  final Value<int> runId;
+  final Value<int> step;
+  final Value<bool> completed;
+  final Value<int?> delta;
+  const ActionStepVisitsCompanion({
+    this.id = const Value.absent(),
+    this.runId = const Value.absent(),
+    this.step = const Value.absent(),
+    this.completed = const Value.absent(),
+    this.delta = const Value.absent(),
+  });
+  ActionStepVisitsCompanion.insert({
+    this.id = const Value.absent(),
+    required int runId,
+    required int step,
+    this.completed = const Value.absent(),
+    this.delta = const Value.absent(),
+  }) : runId = Value(runId),
+       step = Value(step);
+  static Insertable<ActionStepVisit> custom({
+    Expression<int>? id,
+    Expression<int>? runId,
+    Expression<int>? step,
+    Expression<bool>? completed,
+    Expression<int>? delta,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (runId != null) 'run_id': runId,
+      if (step != null) 'step': step,
+      if (completed != null) 'completed': completed,
+      if (delta != null) 'delta': delta,
+    });
+  }
+
+  ActionStepVisitsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? runId,
+    Value<int>? step,
+    Value<bool>? completed,
+    Value<int?>? delta,
+  }) {
+    return ActionStepVisitsCompanion(
+      id: id ?? this.id,
+      runId: runId ?? this.runId,
+      step: step ?? this.step,
+      completed: completed ?? this.completed,
+      delta: delta ?? this.delta,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (runId.present) {
+      map['run_id'] = Variable<int>(runId.value);
+    }
+    if (step.present) {
+      map['step'] = Variable<int>(step.value);
+    }
+    if (completed.present) {
+      map['completed'] = Variable<bool>(completed.value);
+    }
+    if (delta.present) {
+      map['delta'] = Variable<int>(delta.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionStepVisitsCompanion(')
+          ..write('id: $id, ')
+          ..write('runId: $runId, ')
+          ..write('step: $step, ')
+          ..write('completed: $completed, ')
+          ..write('delta: $delta')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -2452,6 +3164,10 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $ActionFollowUpsTable actionFollowUps = $ActionFollowUpsTable(
     this,
   );
+  late final $ActionRunsTable actionRuns = $ActionRunsTable(this);
+  late final $ActionStepVisitsTable actionStepVisits = $ActionStepVisitsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2464,6 +3180,8 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     spendingEntries,
     actionPhasePlans,
     actionFollowUps,
+    actionRuns,
+    actionStepVisits,
   ];
 }
 
@@ -4110,6 +4828,629 @@ typedef $$ActionFollowUpsTableProcessedTableManager =
       ActionFollowUp,
       PrefetchHooks Function()
     >;
+typedef $$ActionRunsTableCreateCompanionBuilder = ActionRunsCompanion Function({
+  Value<int> id,
+  required String actionKey,
+  required String description,
+  Value<bool> completed,
+  Value<int?> shortcutDelta,
+});
+typedef $$ActionRunsTableUpdateCompanionBuilder = ActionRunsCompanion Function({
+  Value<int> id,
+  Value<String> actionKey,
+  Value<String> description,
+  Value<bool> completed,
+  Value<int?> shortcutDelta,
+});
+
+final class $$ActionRunsTableReferences
+    extends BaseReferences<_$LocalDatabase, $ActionRunsTable, ActionRun> {
+  $$ActionRunsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ActionStepVisitsTable, List<ActionStepVisit>>
+  _actionStepVisitsRefsTable(_$LocalDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.actionStepVisits,
+        aliasName: 'action_runs__id__action_step_visits__run_id',
+      );
+
+  $$ActionStepVisitsTableProcessedTableManager get actionStepVisitsRefs {
+    final manager = $$ActionStepVisitsTableTableManager(
+      $_db,
+      $_db.actionStepVisits,
+    ).filter((f) => f.runId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _actionStepVisitsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ActionRunsTableFilterComposer
+    extends Composer<_$LocalDatabase, $ActionRunsTable> {
+  $$ActionRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actionKey => $composableBuilder(
+    column: $table.actionKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shortcutDelta => $composableBuilder(
+    column: $table.shortcutDelta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> actionStepVisitsRefs(
+    Expression<bool> Function($$ActionStepVisitsTableFilterComposer f) f,
+  ) {
+    final $$ActionStepVisitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.actionStepVisits,
+      getReferencedColumn: (t) => t.runId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActionStepVisitsTableFilterComposer(
+            $db: $db,
+            $table: $db.actionStepVisits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ActionRunsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ActionRunsTable> {
+  $$ActionRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actionKey => $composableBuilder(
+    column: $table.actionKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shortcutDelta => $composableBuilder(
+    column: $table.shortcutDelta,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActionRunsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ActionRunsTable> {
+  $$ActionRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get actionKey =>
+      $composableBuilder(column: $table.actionKey, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get completed =>
+      $composableBuilder(column: $table.completed, builder: (column) => column);
+
+  GeneratedColumn<int> get shortcutDelta => $composableBuilder(
+    column: $table.shortcutDelta,
+    builder: (column) => column,
+  );
+
+  Expression<T> actionStepVisitsRefs<T extends Object>(
+    Expression<T> Function($$ActionStepVisitsTableAnnotationComposer a) f,
+  ) {
+    final $$ActionStepVisitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.actionStepVisits,
+      getReferencedColumn: (t) => t.runId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActionStepVisitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.actionStepVisits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ActionRunsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ActionRunsTable,
+          ActionRun,
+          $$ActionRunsTableFilterComposer,
+          $$ActionRunsTableOrderingComposer,
+          $$ActionRunsTableAnnotationComposer,
+          $$ActionRunsTableCreateCompanionBuilder,
+          $$ActionRunsTableUpdateCompanionBuilder,
+          (ActionRun, $$ActionRunsTableReferences),
+          ActionRun,
+          PrefetchHooks Function({bool actionStepVisitsRefs})
+        > {
+  $$ActionRunsTableTableManager(_$LocalDatabase db, $ActionRunsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActionRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActionRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActionRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> actionKey = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<bool> completed = const Value.absent(),
+                Value<int?> shortcutDelta = const Value.absent(),
+              }) => ActionRunsCompanion(
+                id: id,
+                actionKey: actionKey,
+                description: description,
+                completed: completed,
+                shortcutDelta: shortcutDelta,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String actionKey,
+                required String description,
+                Value<bool> completed = const Value.absent(),
+                Value<int?> shortcutDelta = const Value.absent(),
+              }) => ActionRunsCompanion.insert(
+                id: id,
+                actionKey: actionKey,
+                description: description,
+                completed: completed,
+                shortcutDelta: shortcutDelta,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActionRunsTable, ActionRun>(table),
+                  $$ActionRunsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({actionStepVisitsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (actionStepVisitsRefs) db.actionStepVisits,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (actionStepVisitsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ActionRun,
+                      $ActionRunsTable,
+                      ActionStepVisit,
+                      $ActionStepVisitsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ActionRunsTableReferences
+                          ._actionStepVisitsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ActionRunsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).actionStepVisitsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'run_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ActionRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ActionRunsTable,
+      ActionRun,
+      $$ActionRunsTableFilterComposer,
+      $$ActionRunsTableOrderingComposer,
+      $$ActionRunsTableAnnotationComposer,
+      $$ActionRunsTableCreateCompanionBuilder,
+      $$ActionRunsTableUpdateCompanionBuilder,
+      (ActionRun, $$ActionRunsTableReferences),
+      ActionRun,
+      PrefetchHooks Function({bool actionStepVisitsRefs})
+    >;
+typedef $$ActionStepVisitsTableCreateCompanionBuilder =
+    ActionStepVisitsCompanion Function({
+      Value<int> id,
+      required int runId,
+      required int step,
+      Value<bool> completed,
+      Value<int?> delta,
+    });
+typedef $$ActionStepVisitsTableUpdateCompanionBuilder =
+    ActionStepVisitsCompanion Function({
+      Value<int> id,
+      Value<int> runId,
+      Value<int> step,
+      Value<bool> completed,
+      Value<int?> delta,
+    });
+
+final class $$ActionStepVisitsTableReferences
+    extends
+        BaseReferences<
+          _$LocalDatabase,
+          $ActionStepVisitsTable,
+          ActionStepVisit
+        > {
+  $$ActionStepVisitsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ActionRunsTable _runIdTable(_$LocalDatabase db) =>
+      db.actionRuns.createAlias('action_step_visits__run_id__action_runs__id');
+
+  $$ActionRunsTableProcessedTableManager get runId {
+    final $_column = $_itemColumn<int>('run_id')!;
+
+    final manager = $$ActionRunsTableTableManager(
+      $_db,
+      $_db.actionRuns,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_runIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ActionStepVisitsTableFilterComposer
+    extends Composer<_$LocalDatabase, $ActionStepVisitsTable> {
+  $$ActionStepVisitsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get step => $composableBuilder(
+    column: $table.step,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get delta => $composableBuilder(
+    column: $table.delta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ActionRunsTableFilterComposer get runId {
+    final $$ActionRunsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.runId,
+      referencedTable: $db.actionRuns,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActionRunsTableFilterComposer(
+            $db: $db,
+            $table: $db.actionRuns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ActionStepVisitsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ActionStepVisitsTable> {
+  $$ActionStepVisitsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get step => $composableBuilder(
+    column: $table.step,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get delta => $composableBuilder(
+    column: $table.delta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ActionRunsTableOrderingComposer get runId {
+    final $$ActionRunsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.runId,
+      referencedTable: $db.actionRuns,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActionRunsTableOrderingComposer(
+            $db: $db,
+            $table: $db.actionRuns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ActionStepVisitsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ActionStepVisitsTable> {
+  $$ActionStepVisitsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get step =>
+      $composableBuilder(column: $table.step, builder: (column) => column);
+
+  GeneratedColumn<bool> get completed =>
+      $composableBuilder(column: $table.completed, builder: (column) => column);
+
+  GeneratedColumn<int> get delta =>
+      $composableBuilder(column: $table.delta, builder: (column) => column);
+
+  $$ActionRunsTableAnnotationComposer get runId {
+    final $$ActionRunsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.runId,
+      referencedTable: $db.actionRuns,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ActionRunsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.actionRuns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ActionStepVisitsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ActionStepVisitsTable,
+          ActionStepVisit,
+          $$ActionStepVisitsTableFilterComposer,
+          $$ActionStepVisitsTableOrderingComposer,
+          $$ActionStepVisitsTableAnnotationComposer,
+          $$ActionStepVisitsTableCreateCompanionBuilder,
+          $$ActionStepVisitsTableUpdateCompanionBuilder,
+          (ActionStepVisit, $$ActionStepVisitsTableReferences),
+          ActionStepVisit,
+          PrefetchHooks Function({bool runId})
+        > {
+  $$ActionStepVisitsTableTableManager(
+    _$LocalDatabase db,
+    $ActionStepVisitsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActionStepVisitsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActionStepVisitsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActionStepVisitsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> runId = const Value.absent(),
+                Value<int> step = const Value.absent(),
+                Value<bool> completed = const Value.absent(),
+                Value<int?> delta = const Value.absent(),
+              }) => ActionStepVisitsCompanion(
+                id: id,
+                runId: runId,
+                step: step,
+                completed: completed,
+                delta: delta,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int runId,
+                required int step,
+                Value<bool> completed = const Value.absent(),
+                Value<int?> delta = const Value.absent(),
+              }) => ActionStepVisitsCompanion.insert(
+                id: id,
+                runId: runId,
+                step: step,
+                completed: completed,
+                delta: delta,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActionStepVisitsTable, ActionStepVisit>(table),
+                  $$ActionStepVisitsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({runId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (runId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.runId,
+                        referencedTable: $$ActionStepVisitsTableReferences
+                            ._runIdTable(db),
+                        referencedColumn: $$ActionStepVisitsTableReferences
+                            ._runIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ActionStepVisitsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ActionStepVisitsTable,
+      ActionStepVisit,
+      $$ActionStepVisitsTableFilterComposer,
+      $$ActionStepVisitsTableOrderingComposer,
+      $$ActionStepVisitsTableAnnotationComposer,
+      $$ActionStepVisitsTableCreateCompanionBuilder,
+      $$ActionStepVisitsTableUpdateCompanionBuilder,
+      (ActionStepVisit, $$ActionStepVisitsTableReferences),
+      ActionStepVisit,
+      PrefetchHooks Function({bool runId})
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -4128,4 +5469,8 @@ class $LocalDatabaseManager {
       $$ActionPhasePlansTableTableManager(_db, _db.actionPhasePlans);
   $$ActionFollowUpsTableTableManager get actionFollowUps =>
       $$ActionFollowUpsTableTableManager(_db, _db.actionFollowUps);
+  $$ActionRunsTableTableManager get actionRuns =>
+      $$ActionRunsTableTableManager(_db, _db.actionRuns);
+  $$ActionStepVisitsTableTableManager get actionStepVisits =>
+      $$ActionStepVisitsTableTableManager(_db, _db.actionStepVisits);
 }

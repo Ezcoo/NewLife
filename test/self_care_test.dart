@@ -301,7 +301,7 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
-  testWidgets('lets the user add a phase, advance, and step back', (
+  testWidgets('lets the user edit a phase, advance, and step back', (
     tester,
   ) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -311,6 +311,12 @@ void main() {
     await tester.runAsync(() => database.saveCapacityVisibility(true));
     await tester.runAsync(
       () => database.saveDay(_today(), capacity: 25, quiet: false),
+    );
+    await tester.runAsync(
+      () => database.saveActionProgress(
+        'preset:shower',
+        const ActionProgress(legacyExtraSteps: ['Käy kylpyhuoneessa hetken']),
+      ),
     );
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
@@ -343,12 +349,13 @@ void main() {
     expect(find.text('Kuvittele, että otat pyyhkeen esille.'), findsOneWidget);
     expect(find.byIcon(Icons.lightbulb_outline), findsOneWidget);
     expect(tester.widgetList<Card>(find.byType(Card)), hasLength(1));
-    await tapLabel('Lisää välivaihe');
-    await tester.enterText(find.byType(TextField), 'Käy kylpyhuoneessa hetken');
+    await tapLabel('Muokkaa tätä vaihetta');
+    expect(find.text('Kuvittele, että otat pyyhkeen esille.'), findsWidgets);
+    await tester.enterText(find.byType(TextField), 'Katso, missä pyyhe on.');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Tallenna välivaihe'));
+    await tester.tap(find.byTooltip('Tallenna vaihe'));
     await tester.pumpAndSettle();
-    expect(find.text('Vaihe 1 / 6'), findsOneWidget);
+    expect(find.text('Vaihe 1 / 5'), findsOneWidget);
     expect(find.text('Aloita tehtävä uudestaan'), findsNothing);
 
     await advance();
@@ -356,7 +363,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await openShower();
-    expect(find.text('Vaihe 2 / 6'), findsOneWidget);
+    expect(find.text('Vaihe 2 / 5'), findsOneWidget);
     expect(find.text('Olen valmis'), findsNothing);
     expect(find.byIcon(Icons.restart_alt), findsOneWidget);
     expect(find.byIcon(Icons.play_arrow), findsOneWidget);
@@ -370,7 +377,8 @@ void main() {
     await tester.pumpAndSettle();
     await openShower();
     await tapLabel('Aloita tehtävä uudestaan');
-    expect(find.text('Vaihe 1 / 6'), findsOneWidget);
+    expect(find.text('Katso, missä pyyhe on.'), findsOneWidget);
+    expect(find.text('Vaihe 1 / 5'), findsOneWidget);
     expect(find.text('Aloita tehtävä uudestaan'), findsNothing);
     await advance();
     expect(find.text('Kuvittele koko teko'), findsNothing);
@@ -387,8 +395,7 @@ void main() {
       findsOneWidget,
     );
     await advance();
-    expect(find.text('Käy kylpyhuoneessa hetken'), findsOneWidget);
-    await advance();
+    expect(find.text('Käy kylpyhuoneessa hetken'), findsNothing);
     expect(find.text('Kokeile koko tekoa'), findsNothing);
     expect(
       find.text('Käy suihkussa omaan tahtiisi. Voit pitää sen lyhyenä.'),
@@ -396,14 +403,17 @@ void main() {
     );
 
     await tapLabel('Palaa aiempaan vaiheeseen');
-    expect(find.text('Vaihe 5 / 6'), findsOneWidget);
+    expect(find.text('Vaihe 4 / 5'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.textContaining('Käytetty'), findsNothing);
     await openShower();
     await tapLabel('Jatka aiemmin aloitettua tehtävää');
-    expect(find.text('Vaihe 5 / 6'), findsOneWidget);
-    expect(find.text('Käy kylpyhuoneessa hetken'), findsOneWidget);
+    expect(find.text('Vaihe 4 / 5'), findsOneWidget);
+    expect(
+      find.text('Laita pyyhe ja puhtaat vaihtovaatteet käden ulottuville.'),
+      findsOneWidget,
+    );
     await advance();
     await tapLabel('Olen valmis');
     await tapLabel('Palaa ilman pistekirjausta');
@@ -436,6 +446,13 @@ void main() {
         final now = DateTime.now();
         final day = now.toIso8601String().split('T').first;
         await database.saveDay(day, capacity: 82, quiet: false);
+        final yesterday = DateTime(
+          now.year,
+          now.month,
+          now.day - 1,
+        ).toIso8601String().split('T').first;
+        await database.saveDay(yesterday, capacity: 60, quiet: false);
+        await database.updateCurrentCapacity(yesterday, 75);
         await database.customStatement(
           'INSERT INTO action_follow_ups (day, description, expires_at_millis, points) VALUES (?, ?, ?, ?)',
           [day, 'Aiempi teko', now.millisecondsSinceEpoch, 100],
@@ -533,6 +550,115 @@ void main() {
         ),
         findsOneWidget,
       );
+      final menuTooltip = MaterialLocalizations.of(
+        tester.element(find.byType(AppBar)),
+      ).showMenuTooltip;
+      await tester.tap(find.byTooltip(menuTooltip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tilastot'));
+      await tester.pumpAndSettle();
+      expect(find.text('Jaksaminen ajan mittaan'), findsOneWidget);
+      expect(find.text('Päivän vaihtelut'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      for (final (title, average, icon, note) in [
+        (
+          'Muutos jaksamisessa päivän aikana',
+          '+2,5',
+          Icons.compare_arrows,
+          'Viimeaikaiset arviot ovat olleet matalampia.',
+        ),
+        (
+          'Aktiivisuuden taso päivittäin',
+          '92,0',
+          Icons.swap_vert,
+          'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa enemmän.',
+        ),
+        (
+          'Jaksaminen päivän alussa',
+          '71,0',
+          Icons.wb_sunny_outlined,
+          'Viimeaikaiset arviot ovat nousseet.',
+        ),
+        (
+          'Jaksaminen päivän lopussa',
+          '73,5',
+          Icons.bedtime_outlined,
+          'Viimeaikaiset arviot ovat olleet matalampia.',
+        ),
+      ]) {
+        final heading = find.text(title);
+        final chart = find.ancestor(of: heading, matching: find.byType(Card));
+        final averageLabel = find.text('Keskiarvo $average pistettä.');
+        expect(
+          find.descendant(of: chart, matching: find.byIcon(icon)),
+          findsOneWidget,
+        );
+        expect(averageLabel, findsNothing);
+        await tester.ensureVisible(heading);
+        await tester.tap(heading);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: chart, matching: averageLabel),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: chart, matching: find.textContaining(note)),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<Text>(
+                find.descendant(of: chart, matching: find.textContaining(note)),
+              )
+              .style
+              ?.fontWeight,
+          FontWeight.w600,
+        );
+        await tester.tap(heading);
+        await tester.pumpAndSettle();
+      }
+      final daily = find.text('Päivittäinen jaksaminen');
+      await tester.ensureVisible(daily);
+      await tester.tap(daily);
+      await tester.pumpAndSettle();
+      expect(find.text('Päivän alussa: 82'), findsOneWidget);
+      expect(find.text('Jaksaminen nyt: 72'), findsOneWidget);
+      expect(find.text('Päivän alussa: 60'), findsOneWidget);
+      expect(find.text('Päivän viimeisin arvio: 75'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsWidgets);
+      await tester.tap(find.byTooltip('Näytä luvut'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.tap(find.text('Päivittäinen jaksaminen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Yhteiset viisi vaihetta'), findsOneWidget);
+      expect(find.text('1. Mieti aloittamista'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Juo lasillinen vettä'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Juo lasillinen vettä'));
+      await tester.tap(find.text('Juo lasillinen vettä'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Teon kokonaisvaikutus'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final netChange = find.text('Keskimääräinen muutos +28,0 pistettä.');
+      expect(netChange, findsOneWidget);
+      final netColor = tester.widget<Text>(netChange).style!.color!;
+      expect(netColor.g, greaterThan(netColor.r));
+      await tester.runAsync(() async {
+        final stats = await database.readActionStatistics();
+        expect(stats.runs.single.completed, isTrue);
+        expect(stats.runs.single.shortcutDelta, 28);
+        expect(stats.visits.single.completed, isFalse);
+      });
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
       final open = find.widgetWithText(FilledButton, 'Mitä voisin tehdä?');
       await tester.ensureVisible(open);
       await tester.tap(open);

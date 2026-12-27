@@ -91,6 +91,300 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('fi')];
 
+  /// No description provided for @statisticsTitle.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tilastot'**
+  String get statisticsTitle;
+
+  /// No description provided for @statisticsShowDetails.
+  ///
+  /// In fi, this message translates to:
+  /// **'Näytä luvut'**
+  String get statisticsShowDetails;
+
+  /// No description provided for @statisticsShowCharts.
+  ///
+  /// In fi, this message translates to:
+  /// **'Näytä kuvaajat'**
+  String get statisticsShowCharts;
+
+  /// No description provided for @statisticsCapacityTrend.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksaminen ajan mittaan'**
+  String get statisticsCapacityTrend;
+
+  /// No description provided for @statisticsCapacityTrendRange.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kaikki päivät, joilta on tallennettu jaksamisarvio.'**
+  String get statisticsCapacityTrendRange;
+
+  /// No description provided for @statisticsChangeGroup.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päivän vaihtelut'**
+  String get statisticsChangeGroup;
+
+  /// No description provided for @statisticsLevelsGroup.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päivän alku ja loppu'**
+  String get statisticsLevelsGroup;
+
+  /// No description provided for @statisticsActionsGroup.
+  ///
+  /// In fi, this message translates to:
+  /// **'Hyvinvointiteot'**
+  String get statisticsActionsGroup;
+
+  /// No description provided for @statisticsTrendNet.
+  ///
+  /// In fi, this message translates to:
+  /// **'Muutos jaksamisessa päivän aikana'**
+  String get statisticsTrendNet;
+
+  /// No description provided for @statisticsTrendNetDescription.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viimeisin arvio miinus lähtöarvio. Vihreä kertoo noususta ja punainen laskusta.'**
+  String get statisticsTrendNetDescription;
+
+  /// No description provided for @statisticsTrendActivity.
+  ///
+  /// In fi, this message translates to:
+  /// **'Aktiivisuuden taso päivittäin'**
+  String get statisticsTrendActivity;
+
+  /// No description provided for @statisticsTrendActivityDescription.
+  ///
+  /// In fi, this message translates to:
+  /// **'Hyvinvointiteoissa käytetyt ja palautuneet pisteet yhteensä. Suurempi summa näkyy vihreämpänä.'**
+  String get statisticsTrendActivityDescription;
+
+  /// No description provided for @statisticsTrendStart.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksaminen päivän alussa'**
+  String get statisticsTrendStart;
+
+  /// No description provided for @statisticsTrendStartDescription.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kunkin päivän ensimmäinen tallennettu jaksamisarvio.'**
+  String get statisticsTrendStartDescription;
+
+  /// No description provided for @statisticsTrendEnd.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksaminen päivän lopussa'**
+  String get statisticsTrendEnd;
+
+  /// No description provided for @statisticsTrendEndDescription.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kunkin päivän viimeisin kirjattu jaksaminen. Kuluvalta päivältä näkyy nykyinen arvo.'**
+  String get statisticsTrendEndDescription;
+
+  /// No description provided for @statisticsTrendEarly.
+  ///
+  /// In fi, this message translates to:
+  /// **'Suunta hahmottuu, kun kirjauksia kertyy. Voit edetä omaan tahtiisi.'**
+  String get statisticsTrendEarly;
+
+  /// No description provided for @statisticsTrendHigher.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viimeaikaiset arviot ovat nousseet. Voit rauhassa huomata, mikä tuntui auttavan.'**
+  String get statisticsTrendHigher;
+
+  /// No description provided for @statisticsTrendLower.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viimeaikaiset arviot ovat olleet matalampia. Saat keventää ja levätä, jos siltä tuntuu.'**
+  String get statisticsTrendLower;
+
+  /// No description provided for @statisticsTrendSteady.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viimeaikaiset arviot ovat pysyneet melko tasaisina. Pienetkin teot ovat arvokkaita.'**
+  String get statisticsTrendSteady;
+
+  /// No description provided for @statisticsActivityHigher.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa enemmän. Voit silti jatkaa omaan tahtiisi.'**
+  String get statisticsActivityHigher;
+
+  /// No description provided for @statisticsActivityLower.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa vähemmän. Rauhallisemmillekin päiville on tilaa.'**
+  String get statisticsActivityLower;
+
+  /// No description provided for @statisticsActivitySteady.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kirjattu voimavarojen käyttö ja palautuminen ovat pysyneet yhteensä melko tasaisina. Voit valita sen, mikä tuntuu sopivalta.'**
+  String get statisticsActivitySteady;
+
+  /// No description provided for @statisticsCompletionHigher.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viime aikoina suurempi osa aloituksista on edennyt loppuun. Voit iloita pienistäkin askelista.'**
+  String get statisticsCompletionHigher;
+
+  /// No description provided for @statisticsCompletionLower.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viime aikoina osa aloituksista on jäänyt aiempaa useammin kesken. On hyvä pysähtyä, kun siltä tuntuu.'**
+  String get statisticsCompletionLower;
+
+  /// No description provided for @statisticsCompletionSteady.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viime aikoina loppuun edenneiden aloitusten osuus on pysynyt melko samana. Aloittaminenkin on arvokasta.'**
+  String get statisticsCompletionSteady;
+
+  /// No description provided for @statisticsTrendAverage.
+  ///
+  /// In fi, this message translates to:
+  /// **'Keskiarvo {points} pistettä.'**
+  String statisticsTrendAverage(String points);
+
+  /// No description provided for @statisticsTrendLatest.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viimeisin {points} pistettä.'**
+  String statisticsTrendLatest(String points);
+
+  /// No description provided for @statisticsDailyCapacity.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päivittäinen jaksaminen'**
+  String get statisticsDailyCapacity;
+
+  /// No description provided for @statisticsDailyCapacityRange.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viimeiset seitsemän päivää, joilta on arvio'**
+  String get statisticsDailyCapacityRange;
+
+  /// No description provided for @statisticsNoDailyCapacity.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ei vielä tallennettuja jaksamisarvioita.'**
+  String get statisticsNoDailyCapacity;
+
+  /// No description provided for @statisticsDailyStart.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päivän alussa: {points}'**
+  String statisticsDailyStart(int points);
+
+  /// No description provided for @statisticsDailyEnd.
+  ///
+  /// In fi, this message translates to:
+  /// **'Päivän viimeisin arvio: {points}'**
+  String statisticsDailyEnd(int points);
+
+  /// No description provided for @statisticsLoadError.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tilastoja ei voitu avata.'**
+  String get statisticsLoadError;
+
+  /// No description provided for @statisticsEmpty.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tilastoja kertyy, kun aloitat hyvinvointitekoja.'**
+  String get statisticsEmpty;
+
+  /// No description provided for @statisticsExplanation.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tilastot kertyvät tästä päivityksestä alkaen. Keskiarvot perustuvat annettuihin arvioihin. Teon kokonaisvaikutus lasketaan loppuun merkityistä teoista ja niiden kirjatuista arvioista.'**
+  String get statisticsExplanation;
+
+  /// No description provided for @statisticsSharedSteps.
+  ///
+  /// In fi, this message translates to:
+  /// **'Yhteiset viisi vaihetta'**
+  String get statisticsSharedSteps;
+
+  /// No description provided for @statisticsPerAction.
+  ///
+  /// In fi, this message translates to:
+  /// **'Teoittain'**
+  String get statisticsPerAction;
+
+  /// No description provided for @statisticsActionTotal.
+  ///
+  /// In fi, this message translates to:
+  /// **'Teon kokonaisvaikutus'**
+  String get statisticsActionTotal;
+
+  /// No description provided for @statisticsStepStart.
+  ///
+  /// In fi, this message translates to:
+  /// **'1. Mieti aloittamista'**
+  String get statisticsStepStart;
+
+  /// No description provided for @statisticsStepImagine.
+  ///
+  /// In fi, this message translates to:
+  /// **'2. Kuvittele koko teko'**
+  String get statisticsStepImagine;
+
+  /// No description provided for @statisticsStepTiny.
+  ///
+  /// In fi, this message translates to:
+  /// **'3. Kokeile pientä askelta'**
+  String get statisticsStepTiny;
+
+  /// No description provided for @statisticsStepBigger.
+  ///
+  /// In fi, this message translates to:
+  /// **'4. Kokeile seuraavaa askelta'**
+  String get statisticsStepBigger;
+
+  /// No description provided for @statisticsStepFull.
+  ///
+  /// In fi, this message translates to:
+  /// **'5. Kokeile koko tekoa'**
+  String get statisticsStepFull;
+
+  /// No description provided for @statisticsNoAttempts.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ei vielä aloituksia.'**
+  String get statisticsNoAttempts;
+
+  /// No description provided for @statisticsNoRatings.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ei vielä arvioita voimavarojen muutoksesta.'**
+  String get statisticsNoRatings;
+
+  /// No description provided for @statisticsCompletion.
+  ///
+  /// In fi, this message translates to:
+  /// **'Valmiiksi {percent} ({completed}/{started})'**
+  String statisticsCompletion(String percent, int completed, int started);
+
+  /// No description provided for @statisticsAverageNet.
+  ///
+  /// In fi, this message translates to:
+  /// **'Keskimääräinen muutos {points} pistettä.'**
+  String statisticsAverageNet(String points);
+
+  /// No description provided for @statisticsRatingCount.
+  ///
+  /// In fi, this message translates to:
+  /// **'Arvioita keskiarvossa {count}'**
+  String statisticsRatingCount(int count);
+
   /// No description provided for @updateError.
   ///
   /// In fi, this message translates to:
@@ -847,22 +1141,22 @@ abstract class AppLocalizations {
   /// **'Olen valmis'**
   String get stageNext;
 
-  /// No description provided for @stageAdd.
+  /// No description provided for @stageEdit.
   ///
   /// In fi, this message translates to:
-  /// **'Lisää välivaihe'**
-  String get stageAdd;
+  /// **'Muokkaa tätä vaihetta'**
+  String get stageEdit;
 
   /// No description provided for @stageDescription.
   ///
   /// In fi, this message translates to:
-  /// **'Oma pieni askel'**
+  /// **'Vaiheen ohje'**
   String get stageDescription;
 
   /// No description provided for @stageSave.
   ///
   /// In fi, this message translates to:
-  /// **'Tallenna välivaihe'**
+  /// **'Tallenna vaihe'**
   String get stageSave;
 
   /// No description provided for @stageEffortQuestion.
