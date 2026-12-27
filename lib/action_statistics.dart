@@ -4,11 +4,13 @@ import 'dart:ui' as ui show Gradient;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'action_preparation.dart';
 import 'capacity_points.dart';
 import 'capacity_slider.dart'
     show capacityColor, paintRadarRing, radarPulseDuration;
 import 'l10n/app_localizations.dart';
 import 'local_database.dart';
+import 'mascot.dart';
 
 class ActionStatisticsPage extends StatefulWidget {
   const ActionStatisticsPage({
@@ -16,11 +18,20 @@ class ActionStatisticsPage extends StatefulWidget {
     required this.results,
     required this.dailyHistory,
     required this.today,
+    required this.iconsByActionKey,
+    required this.labelsByActionKey,
+    required this.preparations,
   });
 
   final Future<({List<ActionRun> runs, List<ActionStepVisit> visits})> results;
   final Future<List<DailyCapacitySample>> dailyHistory;
   final String today;
+  final Map<String, IconData> iconsByActionKey;
+  final Map<String, String> labelsByActionKey;
+  final Future<
+    ({Map<String, String> saved, Map<String, PreparationSuggestion> possible})
+  >
+  preparations;
 
   @override
   State<ActionStatisticsPage> createState() => _ActionStatisticsPageState();
@@ -63,6 +74,29 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
           for (final run in data.runs) {
             (runsByAction[run.actionKey] ??= []).add(run);
           }
+          final actionMetrics = {
+            for (final entry in runsByAction.entries)
+              entry.key: _Metrics.forRuns(entry.value, visitsByRun),
+          };
+          final helpfulActions =
+              [
+                for (final entry in runsByAction.entries)
+                  if (actionMetrics[entry.key]!.netChange > 0)
+                    (
+                      title: entry.value.last.description,
+                      icon:
+                          widget.iconsByActionKey[entry.key] ??
+                          Icons.favorite_border,
+                      metrics: actionMetrics[entry.key]!,
+                    ),
+              ]..sort((a, b) {
+                final byAverage = b.metrics.averageChange.compareTo(
+                  a.metrics.averageChange,
+                );
+                return byAverage == 0
+                    ? b.metrics.rated.compareTo(a.metrics.rated)
+                    : byAverage;
+              });
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 620),
@@ -85,6 +119,13 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 8),
+                  _PreparationStatisticsCard(
+                    preparations: widget.preparations,
+                    labels: widget.labelsByActionKey,
+                    icons: widget.iconsByActionKey,
+                    chart: _showCharts,
+                  ),
+                  const SizedBox(height: 8),
                   if (data.runs.isEmpty)
                     Text(strings.statisticsEmpty, textAlign: TextAlign.center)
                   else ...[
@@ -93,6 +134,11 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
+                    _HelpfulActionsCard(
+                      actions: helpfulActions,
+                      chart: _showCharts,
+                    ),
+                    const SizedBox(height: 8),
                     Card.outlined(
                       child: ExpansionTile(
                         leading: const Icon(Icons.format_list_numbered),
@@ -105,20 +151,24 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
                       strings.statisticsPerAction,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    for (final runs in runsByAction.values)
+                    for (final runs in runsByAction.entries)
                       Card.outlined(
                         child: ExpansionTile(
-                          leading: const Icon(Icons.favorite_border),
-                          title: Text(runs.last.description),
+                          leading: Icon(
+                            widget.iconsByActionKey[runs.key] ??
+                                Icons.favorite_border,
+                          ),
+                          title: Text(runs.value.last.description),
                           children: [
                             _MetricBlock(
                               title: strings.statisticsActionTotal,
-                              metrics: _Metrics.forRuns(runs, visitsByRun),
+                              metrics: actionMetrics[runs.key]!,
                               chart: _showCharts,
                             ),
                             const Divider(),
                             ..._stepStatistics(context, [
-                              for (final run in runs) ...?visitsByRun[run.id],
+                              for (final run in runs.value)
+                                ...?visitsByRun[run.id],
                             ]),
                           ],
                         ),
@@ -182,6 +232,8 @@ class _Metrics {
   int completed = 0;
   int rated = 0;
   int netChange = 0;
+  int positiveRatings = 0;
+  double get averageChange => rated == 0 ? 0 : netChange / rated;
   final _capacityRatings = <int>[];
   final _completionHistory = <int>[];
 
@@ -202,7 +254,7 @@ class _Metrics {
       if (visit.completed) completed++;
       _completionHistory.add(visit.completed ? 1 : 0);
       if (visit.delta case final delta?) {
-        _addRating([delta]);
+        _addRating(delta);
       }
     }
   }
@@ -216,20 +268,217 @@ class _Metrics {
       _completionHistory.add(run.completed ? 1 : 0);
       if (!run.completed) continue;
       completed++;
-      final ratings = [
-        for (final visit in visitsByRun[run.id] ?? const <ActionStepVisit>[])
-          ?visit.delta,
-        ?run.shortcutDelta,
-      ];
-      if (ratings.isNotEmpty) _addRating(ratings);
+      final change = recordedActionChange(
+        run,
+        visitsByRun[run.id] ?? const <ActionStepVisit>[],
+      );
+      if (change != null) _addRating(change);
     }
   }
 
-  void _addRating(List<int> deltas) {
+  void _addRating(int total) {
     rated++;
-    final total = deltas.fold(0, (sum, delta) => sum + delta);
     netChange += total;
+    if (total > 0) positiveRatings++;
     _capacityRatings.add(total);
+  }
+}
+
+class _PreparationStatisticsCard extends StatelessWidget {
+  const _PreparationStatisticsCard({
+    required this.preparations,
+    required this.labels,
+    required this.icons,
+    required this.chart,
+  });
+
+  final Future<
+    ({Map<String, String> saved, Map<String, PreparationSuggestion> possible})
+  >
+  preparations;
+  final Map<String, String> labels;
+  final Map<String, IconData> icons;
+  final bool chart;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return FutureBuilder(
+      future: preparations,
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        final saved = <String, String>{
+          if (data != null)
+            for (final entry in data.saved.entries)
+              if (labels.containsKey(entry.key) &&
+                  labels.containsKey(entry.value) &&
+                  !createsPreparationCycle(data.saved, entry.key, entry.value))
+                entry.key: entry.value,
+        };
+        final upstream = saved.values.toSet();
+        final goals = saved.keys.where((key) => !upstream.contains(key));
+        final possible =
+            data?.possible ?? const <String, PreparationSuggestion>{};
+
+        Widget chain(List<String> path) {
+          final names = path.map((key) => labels[key] ?? key);
+          final spoken = strings.statisticsPreparationSequence(
+            names.first,
+            names.skip(1).join(strings.statisticsPreparationThen),
+          );
+          if (!chart) return Text(names.join(' → '), semanticsLabel: spoken);
+          return Semantics(
+            label: spoken,
+            excludeSemantics: true,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final (index, key) in path.indexed)
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    children: [
+                      if (index > 0) const Icon(Icons.arrow_forward, size: 16),
+                      Chip(
+                        avatar: Icon(
+                          icons[key] ?? Icons.favorite_border,
+                          size: 18,
+                        ),
+                        label: Text(labels[key] ?? key),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          );
+        }
+
+        return Card.outlined(
+          child: ExpansionTile(
+            leading: const Icon(Icons.account_tree_outlined),
+            title: Text(strings.statisticsPreparationTitle),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 10,
+                  children: [
+                    if (snapshot.hasError)
+                      Text(strings.statisticsLoadError)
+                    else if (data == null)
+                      const LinearProgressIndicator()
+                    else if (saved.isEmpty && possible.isEmpty)
+                      Text(strings.statisticsPreparationEmpty)
+                    else ...[
+                      _TrendNote(strings.statisticsPreparationOverview),
+                      if (saved.isNotEmpty) ...[
+                        Text(
+                          strings.statisticsPreparationSaved,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        for (final goal in goals)
+                          chain(preparationPath(saved, goal)),
+                      ],
+                      if (possible.isNotEmpty) ...[
+                        Text(
+                          strings.statisticsPreparationPossible,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        for (final entry in possible.entries)
+                          chain([entry.value.key, entry.key]),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HelpfulActionsCard extends StatelessWidget {
+  const _HelpfulActionsCard({required this.actions, required this.chart});
+
+  final List<({String title, IconData icon, _Metrics metrics})> actions;
+  final bool chart;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final format = NumberFormat.decimalPatternDigits(
+      locale: strings.localeName,
+      decimalDigits: 1,
+    );
+    return Card.outlined(
+      child: ExpansionTile(
+        leading: Icon(Icons.spa_outlined, color: theme.colorScheme.primary),
+        title: Text(strings.statisticsHelpfulActions),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text(strings.statisticsHelpfulActionsDescription),
+                if (actions.isEmpty)
+                  _TrendNote(strings.statisticsNoHelpfulActions)
+                else
+                  for (final (:title, :icon, :metrics) in actions.take(5))
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 5,
+                      children: [
+                        Row(
+                          spacing: 8,
+                          children: [
+                            Icon(
+                              icon,
+                              size: 20,
+                              color: theme.colorScheme.primary,
+                            ),
+                            Expanded(
+                              child: Text(
+                                title,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                        _SignedCapacityBar(
+                          label: strings.statisticsAverageNet(
+                            _formatChange(metrics.averageChange, format),
+                          ),
+                          change: metrics.averageChange,
+                          showBar: chart,
+                        ),
+                        Text(
+                          strings.statisticsHelpfulActionResult(
+                            metrics.positiveRatings,
+                            metrics.rated,
+                          ),
+                        ),
+                        _TrendNote(
+                          metrics.rated == 1
+                              ? strings.statisticsHelpfulActionEarly
+                              : strings.statisticsHelpfulActionRepeated,
+                        ),
+                      ],
+                    ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -279,9 +528,9 @@ class _MetricBlock extends StatelessWidget {
             else ...[
               _SignedCapacityBar(
                 label: strings.statisticsAverageNet(
-                  _formatChange(metrics.netChange / rated, formatter),
+                  _formatChange(metrics.averageChange, formatter),
                 ),
-                change: metrics.netChange / rated,
+                change: metrics.averageChange,
                 showBar: chart,
               ),
               Text(
@@ -591,36 +840,18 @@ class _TrendNote extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            ExcludeSemantics(
-              child: Icon(Icons.spa_outlined, color: colors.primary, size: 18),
-            ),
-            Expanded(
-              child: Text(
-                text,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => MascotConversation(
+    mascotSize: 36,
+    bubbles: [
+      MascotSpeechBubble(
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
-    );
-  }
+    ],
+  );
 }
 
 class _CapacitySeriesPainter extends CustomPainter {

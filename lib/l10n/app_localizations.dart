@@ -307,6 +307,84 @@ abstract class AppLocalizations {
   /// **'Tilastot kertyvät tästä päivityksestä alkaen. Keskiarvot perustuvat annettuihin arvioihin. Teon kokonaisvaikutus lasketaan loppuun merkityistä teoista ja niiden kirjatuista arvioista.'**
   String get statisticsExplanation;
 
+  /// No description provided for @statisticsPreparationTitle.
+  ///
+  /// In fi, this message translates to:
+  /// **'Erityisen hyvin toimivat kokonaisuudet'**
+  String get statisticsPreparationTitle;
+
+  /// No description provided for @statisticsPreparationEmpty.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ei vielä tallennettuja ketjuja tai toistuvia yhteyksiä kirjauksissa.'**
+  String get statisticsPreparationEmpty;
+
+  /// No description provided for @statisticsPreparationSaved.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tallennetut ketjut'**
+  String get statisticsPreparationSaved;
+
+  /// No description provided for @statisticsPreparationOverview.
+  ///
+  /// In fi, this message translates to:
+  /// **'Näyttää siltä, että tällaiset valinnat ovat erityisen onnistuneita sinun kohdallasi.'**
+  String get statisticsPreparationOverview;
+
+  /// No description provided for @statisticsPreparationPossible.
+  ///
+  /// In fi, this message translates to:
+  /// **'Mahdolliset yhteydet'**
+  String get statisticsPreparationPossible;
+
+  /// No description provided for @statisticsPreparationSequence.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ensin {first}, sitten {rest}.'**
+  String statisticsPreparationSequence(String first, String rest);
+
+  /// No description provided for @statisticsPreparationThen.
+  ///
+  /// In fi, this message translates to:
+  /// **', sitten '**
+  String get statisticsPreparationThen;
+
+  /// No description provided for @statisticsHelpfulActions.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksamista tukeneet teot'**
+  String get statisticsHelpfulActions;
+
+  /// No description provided for @statisticsHelpfulActionsDescription.
+  ///
+  /// In fi, this message translates to:
+  /// **'Enintään viisi tekoa, joiden kirjattu vaikutus jaksamiseen oli keskimäärin myönteisin. Vertailu perustuu loppuun merkittyihin tekoihin, joille on annettu arvio.'**
+  String get statisticsHelpfulActionsDescription;
+
+  /// No description provided for @statisticsNoHelpfulActions.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vielä ei erotu tekoa, jonka jälkeen jaksaminen olisi keskimäärin kohentunut. Voit jatkaa omaan tahtiisi.'**
+  String get statisticsNoHelpfulActions;
+
+  /// No description provided for @statisticsHelpfulActionResult.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksaminen koheni {positive}/{rated} arvioidulla kerralla.'**
+  String statisticsHelpfulActionResult(int positive, int rated);
+
+  /// No description provided for @statisticsHelpfulActionEarly.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tämä on havainto yhdeltä kerralta. Voit rauhassa huomata, miltä teko tuntuu muina päivinä.'**
+  String get statisticsHelpfulActionEarly;
+
+  /// No description provided for @statisticsHelpfulActionRepeated.
+  ///
+  /// In fi, this message translates to:
+  /// **'Teko on keskimäärin liittynyt parempaan jaksamiseen. Voit harkita sitä uudelleen, jos se tuntuu sopivalta.'**
+  String get statisticsHelpfulActionRepeated;
+
   /// No description provided for @statisticsSharedSteps.
   ///
   /// In fi, this message translates to:
@@ -468,6 +546,72 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Paljon voimavaroja'**
   String get capacityRangeHigh;
+
+  /// No description provided for @nuppuIntroduction.
+  ///
+  /// In fi, this message translates to:
+  /// **'Hei, olen Nuppu! Aloita kertomalla, paljonko sinulla on tänään voimavaroja. Sydän näyttää arviosi.'**
+  String get nuppuIntroduction;
+
+  /// No description provided for @nuppuHowItWorks.
+  ///
+  /// In fi, this message translates to:
+  /// **'Sen jälkeen voit valita hyvinvointiteon ja kokeilla sitä vaihe kerrallaan. Voit pysähtyä milloin vain. Halutessasi voit kirjata muutokset jaksamisessasi ja katsoa niitä Tilastoissa. Tietosi pysyvät tällä laitteella.'**
+  String get nuppuHowItWorks;
+
+  /// No description provided for @nuppuWelcomeTitle.
+  ///
+  /// In fi, this message translates to:
+  /// **'Nuppu'**
+  String get nuppuWelcomeTitle;
+
+  /// No description provided for @nuppuSayHello.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tervehdi Nuppua'**
+  String get nuppuSayHello;
+
+  /// No description provided for @nuppuContinue.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jatka'**
+  String get nuppuContinue;
+
+  /// No description provided for @nuppuWelcomeBack.
+  ///
+  /// In fi, this message translates to:
+  /// **'Mukava nähdä taas!'**
+  String get nuppuWelcomeBack;
+
+  /// No description provided for @nuppuHelpfulAction.
+  ///
+  /// In fi, this message translates to:
+  /// **'Teko ”{action}” on useamman kerran liittynyt parempaan jaksamiseen. Voit kokeilla sitä uudelleen, jos siltä tuntuu.'**
+  String nuppuHelpfulAction(String action);
+
+  /// No description provided for @nuppuRecentRecovery.
+  ///
+  /// In fi, this message translates to:
+  /// **'Viime kirjauksissa jaksamista on ollut aiempaa enemmän. Voit rauhassa huomata, mikä on auttanut.'**
+  String get nuppuRecentRecovery;
+
+  /// No description provided for @nuppuCompletedActions.
+  ///
+  /// In fi, this message translates to:
+  /// **'{count, plural, one{Olet merkinnyt yhden hyvinvointiteon tehdyksi. Se on arvokas askel.} other{Olet merkinnyt # hyvinvointitekoa tehdyksi. Jokainen niistä on arvokas askel.}}'**
+  String nuppuCompletedActions(int count);
+
+  /// No description provided for @nuppuCheckInHighlight.
+  ///
+  /// In fi, this message translates to:
+  /// **'Olet pysähtynyt kirjaamaan jaksamistasi. Omaa oloa kannattaa kuunnella rauhassa.'**
+  String get nuppuCheckInHighlight;
+
+  /// No description provided for @nuppuWelcomeQuiet.
+  ///
+  /// In fi, this message translates to:
+  /// **'Voit aloittaa tänään pienestä, jos siltä tuntuu.'**
+  String get nuppuWelcomeQuiet;
 
   /// No description provided for @dailySummaryTitle.
   ///
@@ -1056,6 +1200,72 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'{phase, select, start{Kuvittele, että avaat sellaisen ihmisen keskustelun, jolta voit pyytää apua.} imagine{Kuvittele, että pyydät apua yhteen asiaan lyhyellä viestillä.} tiny{Avaa yhden tutun ihmisen keskustelu.} bigger{Kirjoita luonnos: ”Onko sinulla hetki? Tarvitsisin tänään apua yhteen asiaan.”} other{Lähetä luonnos, jos haluat. Voit kertoa yksityiskohdat myöhemmin.}}'**
   String selfCareAskHelpSteps(String phase);
+
+  /// No description provided for @selfCareTrash.
+  ///
+  /// In fi, this message translates to:
+  /// **'Vie roskat ulos'**
+  String get selfCareTrash;
+
+  /// No description provided for @selfCareTrashSteps.
+  ///
+  /// In fi, this message translates to:
+  /// **'{phase, select, start{Kuvittele, että katsot, missä roskapussi on.} imagine{Kuvittele, että suljet pussin, viet sen ulos roskikseen ja palaat sisälle.} tiny{Sulje roskapussi paikallaan, jos se on käden ulottuvilla.} bigger{Siirrä suljettu pussi oven lähelle, jos se tuntuu sopivalta.} other{Vie pussi ulkona olevaan roskikseen omaan tahtiisi. Voit jättää sen myös myöhemmäksi.}}'**
+  String selfCareTrashSteps(String phase);
+
+  /// No description provided for @preparationTitle.
+  ///
+  /// In fi, this message translates to:
+  /// **'Mikä helpottaisi aloittamista?'**
+  String get preparationTitle;
+
+  /// No description provided for @preparationExplanation.
+  ///
+  /// In fi, this message translates to:
+  /// **'Voit valita teon, joka voisi helpottaa tämän teon aloittamista. Voit aina ohittaa sen tai vaihtaa valintaa.'**
+  String get preparationExplanation;
+
+  /// No description provided for @preparationPossibleLink.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kirjauksissasi tämä teko on usein edeltänyt onnistunutta suoritusta. Auttaisiko se sinua?'**
+  String get preparationPossibleLink;
+
+  /// No description provided for @preparationPossibleLinkSmall.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tämä teko on aiemmin edeltänyt onnistumisia, mutta kaksi tekoa yhdessä ovat usein vaatineet voimia. Jos haluat kokeilla, aloita pienestä.'**
+  String get preparationPossibleLinkSmall;
+
+  /// No description provided for @preparationRemove.
+  ///
+  /// In fi, this message translates to:
+  /// **'Poista aiempi valinta'**
+  String get preparationRemove;
+
+  /// No description provided for @preparationEdit.
+  ///
+  /// In fi, this message translates to:
+  /// **'Muokkaa valmistavaa tekoa'**
+  String get preparationEdit;
+
+  /// No description provided for @preparationOpen.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kokeile ensin'**
+  String get preparationOpen;
+
+  /// No description provided for @preparationSkip.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jatka ilman valmistelua'**
+  String get preparationSkip;
+
+  /// No description provided for @preparationOffer.
+  ///
+  /// In fi, this message translates to:
+  /// **'Valitsit aiemmin valmistavaksi teoksi: {action}. Voit aloittaa pienestä tai jatkaa suoraan.'**
+  String preparationOffer(String action);
 
   /// No description provided for @selfCarePostpone.
   ///

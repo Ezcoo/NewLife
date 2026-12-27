@@ -2,8 +2,11 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:new_life/capacity_slider.dart';
+import 'package:new_life/demo.dart' show seedDemoPreparations;
 import 'package:new_life/local_database.dart';
 import 'package:new_life/main.dart';
+
+import 'nuppu_test_support.dart';
 
 void main() {
   testWidgets('shows only built-in categories and can return from a category', (
@@ -19,6 +22,7 @@ void main() {
     });
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
+    await continuePastNuppu(tester);
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'),
     );
@@ -63,6 +67,7 @@ void main() {
       await tester.runAsync(() => database.saveCapacityVisibility(true));
       await tester.pumpWidget(NewLifeApp(database: database));
       await tester.pumpAndSettle();
+      await continuePastNuppu(tester);
       expect(find.text('Parannetaan vointiasi'), findsNothing);
       final centerX = tester.getCenter(find.byType(Scaffold)).dx;
       expect(
@@ -320,6 +325,7 @@ void main() {
     );
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
+    await continuePastNuppu(tester);
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'),
     );
@@ -483,6 +489,7 @@ void main() {
 
       await tester.pumpWidget(NewLifeApp(database: database));
       await tester.pumpAndSettle();
+      await continuePastNuppu(tester);
       await tester.ensureVisible(
         find.widgetWithText(FilledButton, 'Mitä voisin tehdä?'),
       );
@@ -631,6 +638,54 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsNothing);
       await tester.tap(find.text('Päivittäinen jaksaminen'));
       await tester.pumpAndSettle();
+      final helpful = find.text('Jaksamista tukeneet teot');
+      await tester.ensureVisible(helpful);
+      await tester.tap(helpful);
+      await tester.pumpAndSettle();
+      final helpfulCard = find.ancestor(
+        of: helpful,
+        matching: find.byType(Card),
+      );
+      expect(
+        find.descendant(
+          of: helpfulCard,
+          matching: find.text('Juo lasillinen vettä'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Jaksaminen koheni 1/1 arvioidulla kerralla.'),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: helpfulCard,
+          matching: find.byIcon(Icons.water_drop_outlined),
+        ),
+        findsOneWidget,
+      );
+      final rankingNet = tester.widget<Text>(
+        find.descendant(
+          of: helpfulCard,
+          matching: find.text('Keskimääräinen muutos +28,0 pistettä.'),
+        ),
+      );
+      expect(
+        rankingNet.style!.color!.g,
+        greaterThan(rankingNet.style!.color!.r),
+      );
+      expect(
+        find.textContaining('Tämä on havainto yhdeltä kerralta.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(helpful);
+      await tester.tap(helpful);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Yhteiset viisi vaihetta'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Yhteiset viisi vaihetta'), findsOneWidget);
       expect(find.text('1. Mieti aloittamista'), findsNothing);
       await tester.scrollUntilVisible(
@@ -672,6 +727,131 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+  testWidgets(
+    'nested preparations return to each action in order and remain optional',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final database = LocalDatabase(NativeDatabase.memory());
+      await tester.runAsync(() async {
+        await database.saveDay(_today(), capacity: 60, quiet: false);
+        await database.savePreparation('preset:shower', 'preset:rest');
+      });
+      await tester.pumpWidget(NewLifeApp(database: database));
+      await tester.pumpAndSettle();
+      await continuePastNuppu(tester);
+
+      Future<void> tap(String label) async {
+        final item = find.text(label);
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Mitä voisin tehdä?');
+      await _selectAction(tester, 'Ympäristö ja aistit', 'Vie roskat ulos');
+      await tap('Mikä helpottaisi aloittamista?');
+      final shower = find.text('Käy suihkussa');
+      await tester.scrollUntilVisible(
+        shower,
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(shower);
+      await tester.tap(shower);
+      await tester.pumpAndSettle();
+      await tap('Kokeile ensin');
+      expect(find.text('Käy suihkussa'), findsOneWidget);
+      await tap('Kokeile ensin');
+      expect(find.text('Pidä rauhallinen tauko'), findsOneWidget);
+      await tap('Tein jo koko tehtävän');
+      await tap('Palaa ilman pistekirjausta');
+      expect(find.text('Käy suihkussa'), findsOneWidget);
+      await tap('Tein jo koko tehtävän');
+      await tap('Palaa ilman pistekirjausta');
+      expect(find.text('Vie roskat ulos'), findsOneWidget);
+      expect(find.text('Vaihe 1 / 5'), findsOneWidget);
+      expect(find.text('Kokeile ensin'), findsNothing);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await _selectAction(tester, 'Ympäristö ja aistit', 'Vie roskat ulos');
+      await tap('Jatka ilman valmistelua');
+      expect(find.text('Kokeile ensin'), findsNothing);
+      await tap('Muokkaa valmistavaa tekoa');
+      await tap('Poista aiempi valinta');
+      await tester.runAsync(() async {
+        expect(await database.readPreparation('preset:trash'), isNull);
+      });
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
+  testWidgets('statistics shows saved chains and possible links separately', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final database = LocalDatabase(NativeDatabase.memory());
+    await tester.runAsync(() async {
+      await database.saveDay(_today(), capacity: 60, quiet: false);
+      await seedDemoPreparations(database, today: DateTime.now());
+      await database.savePreparation('preset:shower', 'preset:rest');
+    });
+    await tester.pumpWidget(NewLifeApp(database: database));
+    await tester.pumpAndSettle();
+    await continuePastNuppu(tester);
+    final menu = MaterialLocalizations.of(tester.element(find.byType(AppBar)))
+        .showMenuTooltip;
+    await tester.tap(find.byTooltip(menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tilastot'));
+    await tester.pumpAndSettle();
+
+    final heading = find.text('Erityisen hyvin toimivat kokonaisuudet');
+    await tester.scrollUntilVisible(
+      heading,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(heading);
+    await tester.tap(heading);
+    await tester.pumpAndSettle();
+
+    final saved = find.text(
+      'Pidä rauhallinen tauko → Käy suihkussa → Vie roskat ulos',
+    );
+    final possible = find.text('Pidä rauhallinen tauko → Syö ateria');
+    expect(saved, findsNothing);
+    expect(possible, findsNothing);
+    expect(find.text('Tallennetut ketjut'), findsOneWidget);
+    expect(find.text('Mahdolliset yhteydet'), findsOneWidget);
+    final overview = find.text(
+      'Näyttää siltä, että tällaiset valinnat ovat erityisen onnistuneita sinun kohdallasi.',
+    );
+    expect(tester.widget<Text>(overview).style?.fontWeight, FontWeight.w600);
+    expect(find.textContaining('4/4 kertaa, muuten 1/4 kertaa'), findsNothing);
+    final card = find.ancestor(of: heading, matching: find.byType(Card));
+    expect(
+      find.descendant(of: card, matching: find.byType(Chip)),
+      findsNWidgets(5),
+    );
+
+    await tester.tap(find.byTooltip('Näytä luvut'));
+    await tester.pumpAndSettle();
+    expect(saved, findsOneWidget);
+    expect(possible, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.byType(Chip)),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 }
 
 Future<void> _selectAction(

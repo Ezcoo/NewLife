@@ -28,15 +28,77 @@ Future<LocalDatabase> openDemoDatabase(
   final exists = await file.exists();
   await file.parent.create(recursive: true);
   final database = LocalDatabase(NativeDatabase(file));
-  if (!exists) {
-    try {
-      await seedDemoHistory(database, today: today);
-    } catch (_) {
-      await database.close();
-      rethrow;
-    }
+  try {
+    if (!exists) await seedDemoHistory(database, today: today);
+    await seedDemoPreparations(database, today: today);
+  } catch (_) {
+    await database.close();
+    rethrow;
   }
   return database;
+}
+
+Future<void> seedDemoPreparations(
+  LocalDatabase database, {
+  required DateTime today,
+}) {
+  const sampleMarker =
+      0x4e4c444d; // Marks this example set in the demo file only.
+  final strings = AppLocalizationsFi();
+  return database.transaction(() async {
+    final marker = await database
+        .customSelect('PRAGMA application_id')
+        .getSingle();
+    if (marker.read<int>('application_id') == sampleMarker) return;
+
+    if (await database.readPreparation('preset:trash') == null) {
+      await database.savePreparation('preset:trash', 'preset:shower');
+    }
+
+    // Each capacity band has four meal attempts after a rest and four without.
+    // Time slots are spaced apart so the preceding rest only matches its own meal.
+    const capacities = [15, 40, 65, 90];
+    for (var index = 0; index < 8; index++) {
+      for (var band = 0; band < capacities.length; band++) {
+        final mealTime = DateTime.utc(
+          today.year,
+          today.month,
+          today.day - 10 + index,
+          2 + band * 6,
+        );
+        final prepared = index.isEven;
+        if (prepared) {
+          final rest = await database.trackActionStep(
+            actionKey: 'preset:rest',
+            description: strings.selfCareRest,
+            step: 0,
+            startingCapacity: capacities[band],
+            startedAt: mealTime.subtract(const Duration(minutes: 45)),
+          );
+          await database.finishTrackedAction(
+            rest.run,
+            shortcutDelta: 4,
+            completedAt: mealTime.subtract(const Duration(minutes: 25)),
+          );
+        }
+        final meal = await database.trackActionStep(
+          actionKey: 'preset:meal',
+          description: strings.selfCareMeal,
+          step: 0,
+          startingCapacity: capacities[band],
+          startedAt: mealTime,
+        );
+        if (prepared || index == 7) {
+          await database.finishTrackedAction(
+            meal.run,
+            shortcutDelta: prepared ? 7 : -6,
+            completedAt: mealTime.add(const Duration(minutes: 20)),
+          );
+        }
+      }
+    }
+    await database.customStatement('PRAGMA application_id = $sampleMarker');
+  });
 }
 
 Future<void> seedDemoHistory(

@@ -1102,8 +1102,28 @@ class $AppearancePreferencesTable extends AppearancePreferences
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _nuppuIntroducedMeta = const VerificationMeta(
+    'nuppuIntroduced',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, darkMode, showCapacityPoints];
+  late final GeneratedColumn<bool> nuppuIntroduced = GeneratedColumn<bool>(
+    'nuppu_introduced',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("nuppu_introduced" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    darkMode,
+    showCapacityPoints,
+    nuppuIntroduced,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1136,6 +1156,15 @@ class $AppearancePreferencesTable extends AppearancePreferences
         ),
       );
     }
+    if (data.containsKey('nuppu_introduced')) {
+      context.handle(
+        _nuppuIntroducedMeta,
+        nuppuIntroduced.isAcceptableOrUnknown(
+          data['nuppu_introduced']!,
+          _nuppuIntroducedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1157,6 +1186,10 @@ class $AppearancePreferencesTable extends AppearancePreferences
         DriftSqlType.bool,
         data['${effectivePrefix}show_capacity_points'],
       )!,
+      nuppuIntroduced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}nuppu_introduced'],
+      )!,
     );
   }
 
@@ -1171,10 +1204,12 @@ class AppearancePreference extends DataClass
   final int id;
   final bool darkMode;
   final bool showCapacityPoints;
+  final bool nuppuIntroduced;
   const AppearancePreference({
     required this.id,
     required this.darkMode,
     required this.showCapacityPoints,
+    required this.nuppuIntroduced,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1182,6 +1217,7 @@ class AppearancePreference extends DataClass
     map['id'] = Variable<int>(id);
     map['dark_mode'] = Variable<bool>(darkMode);
     map['show_capacity_points'] = Variable<bool>(showCapacityPoints);
+    map['nuppu_introduced'] = Variable<bool>(nuppuIntroduced);
     return map;
   }
 
@@ -1190,6 +1226,7 @@ class AppearancePreference extends DataClass
       id: Value(id),
       darkMode: Value(darkMode),
       showCapacityPoints: Value(showCapacityPoints),
+      nuppuIntroduced: Value(nuppuIntroduced),
     );
   }
 
@@ -1202,6 +1239,7 @@ class AppearancePreference extends DataClass
       id: serializer.fromJson<int>(json['id']),
       darkMode: serializer.fromJson<bool>(json['darkMode']),
       showCapacityPoints: serializer.fromJson<bool>(json['showCapacityPoints']),
+      nuppuIntroduced: serializer.fromJson<bool>(json['nuppuIntroduced']),
     );
   }
   @override
@@ -1211,6 +1249,7 @@ class AppearancePreference extends DataClass
       'id': serializer.toJson<int>(id),
       'darkMode': serializer.toJson<bool>(darkMode),
       'showCapacityPoints': serializer.toJson<bool>(showCapacityPoints),
+      'nuppuIntroduced': serializer.toJson<bool>(nuppuIntroduced),
     };
   }
 
@@ -1218,10 +1257,12 @@ class AppearancePreference extends DataClass
     int? id,
     bool? darkMode,
     bool? showCapacityPoints,
+    bool? nuppuIntroduced,
   }) => AppearancePreference(
     id: id ?? this.id,
     darkMode: darkMode ?? this.darkMode,
     showCapacityPoints: showCapacityPoints ?? this.showCapacityPoints,
+    nuppuIntroduced: nuppuIntroduced ?? this.nuppuIntroduced,
   );
   AppearancePreference copyWithCompanion(AppearancePreferencesCompanion data) {
     return AppearancePreference(
@@ -1230,6 +1271,9 @@ class AppearancePreference extends DataClass
       showCapacityPoints: data.showCapacityPoints.present
           ? data.showCapacityPoints.value
           : this.showCapacityPoints,
+      nuppuIntroduced: data.nuppuIntroduced.present
+          ? data.nuppuIntroduced.value
+          : this.nuppuIntroduced,
     );
   }
 
@@ -1238,20 +1282,23 @@ class AppearancePreference extends DataClass
     return (StringBuffer('AppearancePreference(')
           ..write('id: $id, ')
           ..write('darkMode: $darkMode, ')
-          ..write('showCapacityPoints: $showCapacityPoints')
+          ..write('showCapacityPoints: $showCapacityPoints, ')
+          ..write('nuppuIntroduced: $nuppuIntroduced')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, darkMode, showCapacityPoints);
+  int get hashCode =>
+      Object.hash(id, darkMode, showCapacityPoints, nuppuIntroduced);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppearancePreference &&
           other.id == this.id &&
           other.darkMode == this.darkMode &&
-          other.showCapacityPoints == this.showCapacityPoints);
+          other.showCapacityPoints == this.showCapacityPoints &&
+          other.nuppuIntroduced == this.nuppuIntroduced);
 }
 
 class AppearancePreferencesCompanion
@@ -1259,26 +1306,31 @@ class AppearancePreferencesCompanion
   final Value<int> id;
   final Value<bool> darkMode;
   final Value<bool> showCapacityPoints;
+  final Value<bool> nuppuIntroduced;
   const AppearancePreferencesCompanion({
     this.id = const Value.absent(),
     this.darkMode = const Value.absent(),
     this.showCapacityPoints = const Value.absent(),
+    this.nuppuIntroduced = const Value.absent(),
   });
   AppearancePreferencesCompanion.insert({
     this.id = const Value.absent(),
     required bool darkMode,
     this.showCapacityPoints = const Value.absent(),
+    this.nuppuIntroduced = const Value.absent(),
   }) : darkMode = Value(darkMode);
   static Insertable<AppearancePreference> custom({
     Expression<int>? id,
     Expression<bool>? darkMode,
     Expression<bool>? showCapacityPoints,
+    Expression<bool>? nuppuIntroduced,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (darkMode != null) 'dark_mode': darkMode,
       if (showCapacityPoints != null)
         'show_capacity_points': showCapacityPoints,
+      if (nuppuIntroduced != null) 'nuppu_introduced': nuppuIntroduced,
     });
   }
 
@@ -1286,11 +1338,13 @@ class AppearancePreferencesCompanion
     Value<int>? id,
     Value<bool>? darkMode,
     Value<bool>? showCapacityPoints,
+    Value<bool>? nuppuIntroduced,
   }) {
     return AppearancePreferencesCompanion(
       id: id ?? this.id,
       darkMode: darkMode ?? this.darkMode,
       showCapacityPoints: showCapacityPoints ?? this.showCapacityPoints,
+      nuppuIntroduced: nuppuIntroduced ?? this.nuppuIntroduced,
     );
   }
 
@@ -1306,6 +1360,9 @@ class AppearancePreferencesCompanion
     if (showCapacityPoints.present) {
       map['show_capacity_points'] = Variable<bool>(showCapacityPoints.value);
     }
+    if (nuppuIntroduced.present) {
+      map['nuppu_introduced'] = Variable<bool>(nuppuIntroduced.value);
+    }
     return map;
   }
 
@@ -1314,7 +1371,8 @@ class AppearancePreferencesCompanion
     return (StringBuffer('AppearancePreferencesCompanion(')
           ..write('id: $id, ')
           ..write('darkMode: $darkMode, ')
-          ..write('showCapacityPoints: $showCapacityPoints')
+          ..write('showCapacityPoints: $showCapacityPoints, ')
+          ..write('nuppuIntroduced: $nuppuIntroduced')
           ..write(')'))
         .toString();
   }
@@ -2502,6 +2560,39 @@ class $ActionRunsTable extends ActionRuns
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _startedAtMillisMeta = const VerificationMeta(
+    'startedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> startedAtMillis = GeneratedColumn<int>(
+    'started_at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedAtMillisMeta = const VerificationMeta(
+    'completedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> completedAtMillis = GeneratedColumn<int>(
+    'completed_at_millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startingCapacityMeta = const VerificationMeta(
+    'startingCapacity',
+  );
+  @override
+  late final GeneratedColumn<int> startingCapacity = GeneratedColumn<int>(
+    'starting_capacity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2509,6 +2600,9 @@ class $ActionRunsTable extends ActionRuns
     description,
     completed,
     shortcutDelta,
+    startedAtMillis,
+    completedAtMillis,
+    startingCapacity,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2559,6 +2653,33 @@ class $ActionRunsTable extends ActionRuns
         ),
       );
     }
+    if (data.containsKey('started_at_millis')) {
+      context.handle(
+        _startedAtMillisMeta,
+        startedAtMillis.isAcceptableOrUnknown(
+          data['started_at_millis']!,
+          _startedAtMillisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_at_millis')) {
+      context.handle(
+        _completedAtMillisMeta,
+        completedAtMillis.isAcceptableOrUnknown(
+          data['completed_at_millis']!,
+          _completedAtMillisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('starting_capacity')) {
+      context.handle(
+        _startingCapacityMeta,
+        startingCapacity.isAcceptableOrUnknown(
+          data['starting_capacity']!,
+          _startingCapacityMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2588,6 +2709,18 @@ class $ActionRunsTable extends ActionRuns
         DriftSqlType.int,
         data['${effectivePrefix}shortcut_delta'],
       ),
+      startedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at_millis'],
+      ),
+      completedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completed_at_millis'],
+      ),
+      startingCapacity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}starting_capacity'],
+      ),
     );
   }
 
@@ -2603,12 +2736,18 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
   final String description;
   final bool completed;
   final int? shortcutDelta;
+  final int? startedAtMillis;
+  final int? completedAtMillis;
+  final int? startingCapacity;
   const ActionRun({
     required this.id,
     required this.actionKey,
     required this.description,
     required this.completed,
     this.shortcutDelta,
+    this.startedAtMillis,
+    this.completedAtMillis,
+    this.startingCapacity,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2619,6 +2758,15 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
     map['completed'] = Variable<bool>(completed);
     if (!nullToAbsent || shortcutDelta != null) {
       map['shortcut_delta'] = Variable<int>(shortcutDelta);
+    }
+    if (!nullToAbsent || startedAtMillis != null) {
+      map['started_at_millis'] = Variable<int>(startedAtMillis);
+    }
+    if (!nullToAbsent || completedAtMillis != null) {
+      map['completed_at_millis'] = Variable<int>(completedAtMillis);
+    }
+    if (!nullToAbsent || startingCapacity != null) {
+      map['starting_capacity'] = Variable<int>(startingCapacity);
     }
     return map;
   }
@@ -2632,6 +2780,15 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
       shortcutDelta: shortcutDelta == null && nullToAbsent
           ? const Value.absent()
           : Value(shortcutDelta),
+      startedAtMillis: startedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startedAtMillis),
+      completedAtMillis: completedAtMillis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAtMillis),
+      startingCapacity: startingCapacity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startingCapacity),
     );
   }
 
@@ -2646,6 +2803,9 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
       description: serializer.fromJson<String>(json['description']),
       completed: serializer.fromJson<bool>(json['completed']),
       shortcutDelta: serializer.fromJson<int?>(json['shortcutDelta']),
+      startedAtMillis: serializer.fromJson<int?>(json['startedAtMillis']),
+      completedAtMillis: serializer.fromJson<int?>(json['completedAtMillis']),
+      startingCapacity: serializer.fromJson<int?>(json['startingCapacity']),
     );
   }
   @override
@@ -2657,6 +2817,9 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
       'description': serializer.toJson<String>(description),
       'completed': serializer.toJson<bool>(completed),
       'shortcutDelta': serializer.toJson<int?>(shortcutDelta),
+      'startedAtMillis': serializer.toJson<int?>(startedAtMillis),
+      'completedAtMillis': serializer.toJson<int?>(completedAtMillis),
+      'startingCapacity': serializer.toJson<int?>(startingCapacity),
     };
   }
 
@@ -2666,6 +2829,9 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
     String? description,
     bool? completed,
     Value<int?> shortcutDelta = const Value.absent(),
+    Value<int?> startedAtMillis = const Value.absent(),
+    Value<int?> completedAtMillis = const Value.absent(),
+    Value<int?> startingCapacity = const Value.absent(),
   }) => ActionRun(
     id: id ?? this.id,
     actionKey: actionKey ?? this.actionKey,
@@ -2674,6 +2840,15 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
     shortcutDelta: shortcutDelta.present
         ? shortcutDelta.value
         : this.shortcutDelta,
+    startedAtMillis: startedAtMillis.present
+        ? startedAtMillis.value
+        : this.startedAtMillis,
+    completedAtMillis: completedAtMillis.present
+        ? completedAtMillis.value
+        : this.completedAtMillis,
+    startingCapacity: startingCapacity.present
+        ? startingCapacity.value
+        : this.startingCapacity,
   );
   ActionRun copyWithCompanion(ActionRunsCompanion data) {
     return ActionRun(
@@ -2686,6 +2861,15 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
       shortcutDelta: data.shortcutDelta.present
           ? data.shortcutDelta.value
           : this.shortcutDelta,
+      startedAtMillis: data.startedAtMillis.present
+          ? data.startedAtMillis.value
+          : this.startedAtMillis,
+      completedAtMillis: data.completedAtMillis.present
+          ? data.completedAtMillis.value
+          : this.completedAtMillis,
+      startingCapacity: data.startingCapacity.present
+          ? data.startingCapacity.value
+          : this.startingCapacity,
     );
   }
 
@@ -2696,14 +2880,25 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
           ..write('actionKey: $actionKey, ')
           ..write('description: $description, ')
           ..write('completed: $completed, ')
-          ..write('shortcutDelta: $shortcutDelta')
+          ..write('shortcutDelta: $shortcutDelta, ')
+          ..write('startedAtMillis: $startedAtMillis, ')
+          ..write('completedAtMillis: $completedAtMillis, ')
+          ..write('startingCapacity: $startingCapacity')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, actionKey, description, completed, shortcutDelta);
+  int get hashCode => Object.hash(
+    id,
+    actionKey,
+    description,
+    completed,
+    shortcutDelta,
+    startedAtMillis,
+    completedAtMillis,
+    startingCapacity,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2712,7 +2907,10 @@ class ActionRun extends DataClass implements Insertable<ActionRun> {
           other.actionKey == this.actionKey &&
           other.description == this.description &&
           other.completed == this.completed &&
-          other.shortcutDelta == this.shortcutDelta);
+          other.shortcutDelta == this.shortcutDelta &&
+          other.startedAtMillis == this.startedAtMillis &&
+          other.completedAtMillis == this.completedAtMillis &&
+          other.startingCapacity == this.startingCapacity);
 }
 
 class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
@@ -2721,12 +2919,18 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
   final Value<String> description;
   final Value<bool> completed;
   final Value<int?> shortcutDelta;
+  final Value<int?> startedAtMillis;
+  final Value<int?> completedAtMillis;
+  final Value<int?> startingCapacity;
   const ActionRunsCompanion({
     this.id = const Value.absent(),
     this.actionKey = const Value.absent(),
     this.description = const Value.absent(),
     this.completed = const Value.absent(),
     this.shortcutDelta = const Value.absent(),
+    this.startedAtMillis = const Value.absent(),
+    this.completedAtMillis = const Value.absent(),
+    this.startingCapacity = const Value.absent(),
   });
   ActionRunsCompanion.insert({
     this.id = const Value.absent(),
@@ -2734,6 +2938,9 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
     required String description,
     this.completed = const Value.absent(),
     this.shortcutDelta = const Value.absent(),
+    this.startedAtMillis = const Value.absent(),
+    this.completedAtMillis = const Value.absent(),
+    this.startingCapacity = const Value.absent(),
   }) : actionKey = Value(actionKey),
        description = Value(description);
   static Insertable<ActionRun> custom({
@@ -2742,6 +2949,9 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
     Expression<String>? description,
     Expression<bool>? completed,
     Expression<int>? shortcutDelta,
+    Expression<int>? startedAtMillis,
+    Expression<int>? completedAtMillis,
+    Expression<int>? startingCapacity,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2749,6 +2959,9 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
       if (description != null) 'description': description,
       if (completed != null) 'completed': completed,
       if (shortcutDelta != null) 'shortcut_delta': shortcutDelta,
+      if (startedAtMillis != null) 'started_at_millis': startedAtMillis,
+      if (completedAtMillis != null) 'completed_at_millis': completedAtMillis,
+      if (startingCapacity != null) 'starting_capacity': startingCapacity,
     });
   }
 
@@ -2758,6 +2971,9 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
     Value<String>? description,
     Value<bool>? completed,
     Value<int?>? shortcutDelta,
+    Value<int?>? startedAtMillis,
+    Value<int?>? completedAtMillis,
+    Value<int?>? startingCapacity,
   }) {
     return ActionRunsCompanion(
       id: id ?? this.id,
@@ -2765,6 +2981,9 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
       description: description ?? this.description,
       completed: completed ?? this.completed,
       shortcutDelta: shortcutDelta ?? this.shortcutDelta,
+      startedAtMillis: startedAtMillis ?? this.startedAtMillis,
+      completedAtMillis: completedAtMillis ?? this.completedAtMillis,
+      startingCapacity: startingCapacity ?? this.startingCapacity,
     );
   }
 
@@ -2786,6 +3005,15 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
     if (shortcutDelta.present) {
       map['shortcut_delta'] = Variable<int>(shortcutDelta.value);
     }
+    if (startedAtMillis.present) {
+      map['started_at_millis'] = Variable<int>(startedAtMillis.value);
+    }
+    if (completedAtMillis.present) {
+      map['completed_at_millis'] = Variable<int>(completedAtMillis.value);
+    }
+    if (startingCapacity.present) {
+      map['starting_capacity'] = Variable<int>(startingCapacity.value);
+    }
     return map;
   }
 
@@ -2796,7 +3024,10 @@ class ActionRunsCompanion extends UpdateCompanion<ActionRun> {
           ..write('actionKey: $actionKey, ')
           ..write('description: $description, ')
           ..write('completed: $completed, ')
-          ..write('shortcutDelta: $shortcutDelta')
+          ..write('shortcutDelta: $shortcutDelta, ')
+          ..write('startedAtMillis: $startedAtMillis, ')
+          ..write('completedAtMillis: $completedAtMillis, ')
+          ..write('startingCapacity: $startingCapacity')
           ..write(')'))
         .toString();
   }
@@ -3147,6 +3378,233 @@ class ActionStepVisitsCompanion extends UpdateCompanion<ActionStepVisit> {
   }
 }
 
+class $ActionPreparationsTable extends ActionPreparations
+    with TableInfo<$ActionPreparationsTable, ActionPreparation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActionPreparationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _actionKeyMeta = const VerificationMeta(
+    'actionKey',
+  );
+  @override
+  late final GeneratedColumn<String> actionKey = GeneratedColumn<String>(
+    'action_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _preparationKeyMeta = const VerificationMeta(
+    'preparationKey',
+  );
+  @override
+  late final GeneratedColumn<String> preparationKey = GeneratedColumn<String>(
+    'preparation_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [actionKey, preparationKey];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'action_preparations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActionPreparation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('action_key')) {
+      context.handle(
+        _actionKeyMeta,
+        actionKey.isAcceptableOrUnknown(data['action_key']!, _actionKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionKeyMeta);
+    }
+    if (data.containsKey('preparation_key')) {
+      context.handle(
+        _preparationKeyMeta,
+        preparationKey.isAcceptableOrUnknown(
+          data['preparation_key']!,
+          _preparationKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_preparationKeyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {actionKey};
+  @override
+  ActionPreparation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActionPreparation(
+      actionKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action_key'],
+      )!,
+      preparationKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}preparation_key'],
+      )!,
+    );
+  }
+
+  @override
+  $ActionPreparationsTable createAlias(String alias) {
+    return $ActionPreparationsTable(attachedDatabase, alias);
+  }
+}
+
+class ActionPreparation extends DataClass
+    implements Insertable<ActionPreparation> {
+  final String actionKey;
+  final String preparationKey;
+  const ActionPreparation({
+    required this.actionKey,
+    required this.preparationKey,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['action_key'] = Variable<String>(actionKey);
+    map['preparation_key'] = Variable<String>(preparationKey);
+    return map;
+  }
+
+  ActionPreparationsCompanion toCompanion(bool nullToAbsent) {
+    return ActionPreparationsCompanion(
+      actionKey: Value(actionKey),
+      preparationKey: Value(preparationKey),
+    );
+  }
+
+  factory ActionPreparation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActionPreparation(
+      actionKey: serializer.fromJson<String>(json['actionKey']),
+      preparationKey: serializer.fromJson<String>(json['preparationKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'actionKey': serializer.toJson<String>(actionKey),
+      'preparationKey': serializer.toJson<String>(preparationKey),
+    };
+  }
+
+  ActionPreparation copyWith({String? actionKey, String? preparationKey}) =>
+      ActionPreparation(
+        actionKey: actionKey ?? this.actionKey,
+        preparationKey: preparationKey ?? this.preparationKey,
+      );
+  ActionPreparation copyWithCompanion(ActionPreparationsCompanion data) {
+    return ActionPreparation(
+      actionKey: data.actionKey.present ? data.actionKey.value : this.actionKey,
+      preparationKey: data.preparationKey.present
+          ? data.preparationKey.value
+          : this.preparationKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionPreparation(')
+          ..write('actionKey: $actionKey, ')
+          ..write('preparationKey: $preparationKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(actionKey, preparationKey);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActionPreparation &&
+          other.actionKey == this.actionKey &&
+          other.preparationKey == this.preparationKey);
+}
+
+class ActionPreparationsCompanion extends UpdateCompanion<ActionPreparation> {
+  final Value<String> actionKey;
+  final Value<String> preparationKey;
+  final Value<int> rowid;
+  const ActionPreparationsCompanion({
+    this.actionKey = const Value.absent(),
+    this.preparationKey = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ActionPreparationsCompanion.insert({
+    required String actionKey,
+    required String preparationKey,
+    this.rowid = const Value.absent(),
+  }) : actionKey = Value(actionKey),
+       preparationKey = Value(preparationKey);
+  static Insertable<ActionPreparation> custom({
+    Expression<String>? actionKey,
+    Expression<String>? preparationKey,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (actionKey != null) 'action_key': actionKey,
+      if (preparationKey != null) 'preparation_key': preparationKey,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ActionPreparationsCompanion copyWith({
+    Value<String>? actionKey,
+    Value<String>? preparationKey,
+    Value<int>? rowid,
+  }) {
+    return ActionPreparationsCompanion(
+      actionKey: actionKey ?? this.actionKey,
+      preparationKey: preparationKey ?? this.preparationKey,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (actionKey.present) {
+      map['action_key'] = Variable<String>(actionKey.value);
+    }
+    if (preparationKey.present) {
+      map['preparation_key'] = Variable<String>(preparationKey.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActionPreparationsCompanion(')
+          ..write('actionKey: $actionKey, ')
+          ..write('preparationKey: $preparationKey, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -3168,6 +3626,8 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $ActionStepVisitsTable actionStepVisits = $ActionStepVisitsTable(
     this,
   );
+  late final $ActionPreparationsTable actionPreparations =
+      $ActionPreparationsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3182,6 +3642,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     actionFollowUps,
     actionRuns,
     actionStepVisits,
+    actionPreparations,
   ];
 }
 
@@ -3991,12 +4452,14 @@ typedef $$AppearancePreferencesTableCreateCompanionBuilder =
       Value<int> id,
       required bool darkMode,
       Value<bool> showCapacityPoints,
+      Value<bool> nuppuIntroduced,
     });
 typedef $$AppearancePreferencesTableUpdateCompanionBuilder =
     AppearancePreferencesCompanion Function({
       Value<int> id,
       Value<bool> darkMode,
       Value<bool> showCapacityPoints,
+      Value<bool> nuppuIntroduced,
     });
 
 class $$AppearancePreferencesTableFilterComposer
@@ -4020,6 +4483,11 @@ class $$AppearancePreferencesTableFilterComposer
 
   ColumnFilters<bool> get showCapacityPoints => $composableBuilder(
     column: $table.showCapacityPoints,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get nuppuIntroduced => $composableBuilder(
+    column: $table.nuppuIntroduced,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4047,6 +4515,11 @@ class $$AppearancePreferencesTableOrderingComposer
     column: $table.showCapacityPoints,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get nuppuIntroduced => $composableBuilder(
+    column: $table.nuppuIntroduced,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppearancePreferencesTableAnnotationComposer
@@ -4066,6 +4539,11 @@ class $$AppearancePreferencesTableAnnotationComposer
 
   GeneratedColumn<bool> get showCapacityPoints => $composableBuilder(
     column: $table.showCapacityPoints,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get nuppuIntroduced => $composableBuilder(
+    column: $table.nuppuIntroduced,
     builder: (column) => column,
   );
 }
@@ -4119,20 +4597,24 @@ class $$AppearancePreferencesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<bool> darkMode = const Value.absent(),
                 Value<bool> showCapacityPoints = const Value.absent(),
+                Value<bool> nuppuIntroduced = const Value.absent(),
               }) => AppearancePreferencesCompanion(
                 id: id,
                 darkMode: darkMode,
                 showCapacityPoints: showCapacityPoints,
+                nuppuIntroduced: nuppuIntroduced,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required bool darkMode,
                 Value<bool> showCapacityPoints = const Value.absent(),
+                Value<bool> nuppuIntroduced = const Value.absent(),
               }) => AppearancePreferencesCompanion.insert(
                 id: id,
                 darkMode: darkMode,
                 showCapacityPoints: showCapacityPoints,
+                nuppuIntroduced: nuppuIntroduced,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4834,6 +5316,9 @@ typedef $$ActionRunsTableCreateCompanionBuilder = ActionRunsCompanion Function({
   required String description,
   Value<bool> completed,
   Value<int?> shortcutDelta,
+  Value<int?> startedAtMillis,
+  Value<int?> completedAtMillis,
+  Value<int?> startingCapacity,
 });
 typedef $$ActionRunsTableUpdateCompanionBuilder = ActionRunsCompanion Function({
   Value<int> id,
@@ -4841,6 +5326,9 @@ typedef $$ActionRunsTableUpdateCompanionBuilder = ActionRunsCompanion Function({
   Value<String> description,
   Value<bool> completed,
   Value<int?> shortcutDelta,
+  Value<int?> startedAtMillis,
+  Value<int?> completedAtMillis,
+  Value<int?> startingCapacity,
 });
 
 final class $$ActionRunsTableReferences
@@ -4903,6 +5391,21 @@ class $$ActionRunsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get startedAtMillis => $composableBuilder(
+    column: $table.startedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completedAtMillis => $composableBuilder(
+    column: $table.completedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startingCapacity => $composableBuilder(
+    column: $table.startingCapacity,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> actionStepVisitsRefs(
     Expression<bool> Function($$ActionStepVisitsTableFilterComposer f) f,
   ) {
@@ -4962,6 +5465,21 @@ class $$ActionRunsTableOrderingComposer
     column: $table.shortcutDelta,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get startedAtMillis => $composableBuilder(
+    column: $table.startedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completedAtMillis => $composableBuilder(
+    column: $table.completedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startingCapacity => $composableBuilder(
+    column: $table.startingCapacity,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ActionRunsTableAnnotationComposer
@@ -4989,6 +5507,21 @@ class $$ActionRunsTableAnnotationComposer
 
   GeneratedColumn<int> get shortcutDelta => $composableBuilder(
     column: $table.shortcutDelta,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get startedAtMillis => $composableBuilder(
+    column: $table.startedAtMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get completedAtMillis => $composableBuilder(
+    column: $table.completedAtMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get startingCapacity => $composableBuilder(
+    column: $table.startingCapacity,
     builder: (column) => column,
   );
 
@@ -5051,12 +5584,18 @@ class $$ActionRunsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<bool> completed = const Value.absent(),
                 Value<int?> shortcutDelta = const Value.absent(),
+                Value<int?> startedAtMillis = const Value.absent(),
+                Value<int?> completedAtMillis = const Value.absent(),
+                Value<int?> startingCapacity = const Value.absent(),
               }) => ActionRunsCompanion(
                 id: id,
                 actionKey: actionKey,
                 description: description,
                 completed: completed,
                 shortcutDelta: shortcutDelta,
+                startedAtMillis: startedAtMillis,
+                completedAtMillis: completedAtMillis,
+                startingCapacity: startingCapacity,
               ),
           createCompanionCallback:
               ({
@@ -5065,12 +5604,18 @@ class $$ActionRunsTableTableManager
                 required String description,
                 Value<bool> completed = const Value.absent(),
                 Value<int?> shortcutDelta = const Value.absent(),
+                Value<int?> startedAtMillis = const Value.absent(),
+                Value<int?> completedAtMillis = const Value.absent(),
+                Value<int?> startingCapacity = const Value.absent(),
               }) => ActionRunsCompanion.insert(
                 id: id,
                 actionKey: actionKey,
                 description: description,
                 completed: completed,
                 shortcutDelta: shortcutDelta,
+                startedAtMillis: startedAtMillis,
+                completedAtMillis: completedAtMillis,
+                startingCapacity: startingCapacity,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -5451,6 +5996,175 @@ typedef $$ActionStepVisitsTableProcessedTableManager =
       ActionStepVisit,
       PrefetchHooks Function({bool runId})
     >;
+typedef $$ActionPreparationsTableCreateCompanionBuilder =
+    ActionPreparationsCompanion Function({
+      required String actionKey,
+      required String preparationKey,
+      Value<int> rowid,
+    });
+typedef $$ActionPreparationsTableUpdateCompanionBuilder =
+    ActionPreparationsCompanion Function({
+      Value<String> actionKey,
+      Value<String> preparationKey,
+      Value<int> rowid,
+    });
+
+class $$ActionPreparationsTableFilterComposer
+    extends Composer<_$LocalDatabase, $ActionPreparationsTable> {
+  $$ActionPreparationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get actionKey => $composableBuilder(
+    column: $table.actionKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get preparationKey => $composableBuilder(
+    column: $table.preparationKey,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActionPreparationsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ActionPreparationsTable> {
+  $$ActionPreparationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get actionKey => $composableBuilder(
+    column: $table.actionKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get preparationKey => $composableBuilder(
+    column: $table.preparationKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActionPreparationsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ActionPreparationsTable> {
+  $$ActionPreparationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get actionKey =>
+      $composableBuilder(column: $table.actionKey, builder: (column) => column);
+
+  GeneratedColumn<String> get preparationKey => $composableBuilder(
+    column: $table.preparationKey,
+    builder: (column) => column,
+  );
+}
+
+class $$ActionPreparationsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ActionPreparationsTable,
+          ActionPreparation,
+          $$ActionPreparationsTableFilterComposer,
+          $$ActionPreparationsTableOrderingComposer,
+          $$ActionPreparationsTableAnnotationComposer,
+          $$ActionPreparationsTableCreateCompanionBuilder,
+          $$ActionPreparationsTableUpdateCompanionBuilder,
+          (
+            ActionPreparation,
+            BaseReferences<
+              _$LocalDatabase,
+              $ActionPreparationsTable,
+              ActionPreparation
+            >,
+          ),
+          ActionPreparation,
+          PrefetchHooks Function()
+        > {
+  $$ActionPreparationsTableTableManager(
+    _$LocalDatabase db,
+    $ActionPreparationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActionPreparationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActionPreparationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActionPreparationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> actionKey = const Value.absent(),
+                Value<String> preparationKey = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActionPreparationsCompanion(
+                actionKey: actionKey,
+                preparationKey: preparationKey,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String actionKey,
+                required String preparationKey,
+                Value<int> rowid = const Value.absent(),
+              }) => ActionPreparationsCompanion.insert(
+                actionKey: actionKey,
+                preparationKey: preparationKey,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActionPreparationsTable, ActionPreparation>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$LocalDatabase,
+                    $ActionPreparationsTable,
+                    ActionPreparation
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActionPreparationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ActionPreparationsTable,
+      ActionPreparation,
+      $$ActionPreparationsTableFilterComposer,
+      $$ActionPreparationsTableOrderingComposer,
+      $$ActionPreparationsTableAnnotationComposer,
+      $$ActionPreparationsTableCreateCompanionBuilder,
+      $$ActionPreparationsTableUpdateCompanionBuilder,
+      (
+        ActionPreparation,
+        BaseReferences<
+          _$LocalDatabase,
+          $ActionPreparationsTable,
+          ActionPreparation
+        >,
+      ),
+      ActionPreparation,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -5473,4 +6187,6 @@ class $LocalDatabaseManager {
       $$ActionRunsTableTableManager(_db, _db.actionRuns);
   $$ActionStepVisitsTableTableManager get actionStepVisits =>
       $$ActionStepVisitsTableTableManager(_db, _db.actionStepVisits);
+  $$ActionPreparationsTableTableManager get actionPreparations =>
+      $$ActionPreparationsTableTableManager(_db, _db.actionPreparations);
 }

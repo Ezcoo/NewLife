@@ -145,6 +145,56 @@ class AppLocalizationsFi extends AppLocalizations {
       'Tilastot kertyvät tästä päivityksestä alkaen. Keskiarvot perustuvat annettuihin arvioihin. Teon kokonaisvaikutus lasketaan loppuun merkityistä teoista ja niiden kirjatuista arvioista.';
 
   @override
+  String get statisticsPreparationTitle =>
+      'Erityisen hyvin toimivat kokonaisuudet';
+
+  @override
+  String get statisticsPreparationEmpty =>
+      'Ei vielä tallennettuja ketjuja tai toistuvia yhteyksiä kirjauksissa.';
+
+  @override
+  String get statisticsPreparationSaved => 'Tallennetut ketjut';
+
+  @override
+  String get statisticsPreparationOverview =>
+      'Näyttää siltä, että tällaiset valinnat ovat erityisen onnistuneita sinun kohdallasi.';
+
+  @override
+  String get statisticsPreparationPossible => 'Mahdolliset yhteydet';
+
+  @override
+  String statisticsPreparationSequence(String first, String rest) {
+    return 'Ensin $first, sitten $rest.';
+  }
+
+  @override
+  String get statisticsPreparationThen => ', sitten ';
+
+  @override
+  String get statisticsHelpfulActions => 'Jaksamista tukeneet teot';
+
+  @override
+  String get statisticsHelpfulActionsDescription =>
+      'Enintään viisi tekoa, joiden kirjattu vaikutus jaksamiseen oli keskimäärin myönteisin. Vertailu perustuu loppuun merkittyihin tekoihin, joille on annettu arvio.';
+
+  @override
+  String get statisticsNoHelpfulActions =>
+      'Vielä ei erotu tekoa, jonka jälkeen jaksaminen olisi keskimäärin kohentunut. Voit jatkaa omaan tahtiisi.';
+
+  @override
+  String statisticsHelpfulActionResult(int positive, int rated) {
+    return 'Jaksaminen koheni $positive/$rated arvioidulla kerralla.';
+  }
+
+  @override
+  String get statisticsHelpfulActionEarly =>
+      'Tämä on havainto yhdeltä kerralta. Voit rauhassa huomata, miltä teko tuntuu muina päivinä.';
+
+  @override
+  String get statisticsHelpfulActionRepeated =>
+      'Teko on keskimäärin liittynyt parempaan jaksamiseen. Voit harkita sitä uudelleen, jos se tuntuu sopivalta.';
+
+  @override
   String get statisticsSharedSteps => 'Yhteiset viisi vaihetta';
 
   @override
@@ -233,6 +283,55 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get capacityRangeHigh => 'Paljon voimavaroja';
+
+  @override
+  String get nuppuIntroduction =>
+      'Hei, olen Nuppu! Aloita kertomalla, paljonko sinulla on tänään voimavaroja. Sydän näyttää arviosi.';
+
+  @override
+  String get nuppuHowItWorks =>
+      'Sen jälkeen voit valita hyvinvointiteon ja kokeilla sitä vaihe kerrallaan. Voit pysähtyä milloin vain. Halutessasi voit kirjata muutokset jaksamisessasi ja katsoa niitä Tilastoissa. Tietosi pysyvät tällä laitteella.';
+
+  @override
+  String get nuppuWelcomeTitle => 'Nuppu';
+
+  @override
+  String get nuppuSayHello => 'Tervehdi Nuppua';
+
+  @override
+  String get nuppuContinue => 'Jatka';
+
+  @override
+  String get nuppuWelcomeBack => 'Mukava nähdä taas!';
+
+  @override
+  String nuppuHelpfulAction(String action) {
+    return 'Teko ”$action” on useamman kerran liittynyt parempaan jaksamiseen. Voit kokeilla sitä uudelleen, jos siltä tuntuu.';
+  }
+
+  @override
+  String get nuppuRecentRecovery =>
+      'Viime kirjauksissa jaksamista on ollut aiempaa enemmän. Voit rauhassa huomata, mikä on auttanut.';
+
+  @override
+  String nuppuCompletedActions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Olet merkinnyt # hyvinvointitekoa tehdyksi. Jokainen niistä on arvokas askel.',
+      one:
+          'Olet merkinnyt yhden hyvinvointiteon tehdyksi. Se on arvokas askel.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nuppuCheckInHighlight =>
+      'Olet pysähtynyt kirjaamaan jaksamistasi. Omaa oloa kannattaa kuunnella rauhassa.';
+
+  @override
+  String get nuppuWelcomeQuiet =>
+      'Voit aloittaa tänään pienestä, jos siltä tuntuu.';
 
   @override
   String get dailySummaryTitle => 'Päiväsi';
@@ -743,6 +842,53 @@ class AppLocalizationsFi extends AppLocalizations {
           'Lähetä luonnos, jos haluat. Voit kertoa yksityiskohdat myöhemmin.',
     });
     return '$_temp0';
+  }
+
+  @override
+  String get selfCareTrash => 'Vie roskat ulos';
+
+  @override
+  String selfCareTrashSteps(String phase) {
+    String _temp0 = intl.Intl.selectLogic(phase, {
+      'start': 'Kuvittele, että katsot, missä roskapussi on.',
+      'imagine': 'Kuvittele, että suljet pussin, viet sen ulos roskikseen ja palaat sisälle.',
+      'tiny': 'Sulje roskapussi paikallaan, jos se on käden ulottuvilla.',
+      'bigger': 'Siirrä suljettu pussi oven lähelle, jos se tuntuu sopivalta.',
+      'other': 'Vie pussi ulkona olevaan roskikseen omaan tahtiisi. Voit jättää sen myös myöhemmäksi.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get preparationTitle => 'Mikä helpottaisi aloittamista?';
+
+  @override
+  String get preparationExplanation =>
+      'Voit valita teon, joka voisi helpottaa tämän teon aloittamista. Voit aina ohittaa sen tai vaihtaa valintaa.';
+
+  @override
+  String get preparationPossibleLink =>
+      'Kirjauksissasi tämä teko on usein edeltänyt onnistunutta suoritusta. Auttaisiko se sinua?';
+
+  @override
+  String get preparationPossibleLinkSmall =>
+      'Tämä teko on aiemmin edeltänyt onnistumisia, mutta kaksi tekoa yhdessä ovat usein vaatineet voimia. Jos haluat kokeilla, aloita pienestä.';
+
+  @override
+  String get preparationRemove => 'Poista aiempi valinta';
+
+  @override
+  String get preparationEdit => 'Muokkaa valmistavaa tekoa';
+
+  @override
+  String get preparationOpen => 'Kokeile ensin';
+
+  @override
+  String get preparationSkip => 'Jatka ilman valmistelua';
+
+  @override
+  String preparationOffer(String action) {
+    return 'Valitsit aiemmin valmistavaksi teoksi: $action. Voit aloittaa pienestä tai jatkaa suoraan.';
   }
 
   @override

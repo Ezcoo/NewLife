@@ -3,10 +3,13 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'action_preparation.dart';
 import 'capacity_points.dart';
 import 'capacity_slider.dart';
 import 'l10n/app_localizations.dart';
 import 'local_database.dart';
+import 'mascot.dart';
+import 'nuppu_welcome.dart';
 import 'suggestion.dart';
 import 'action_statistics.dart';
 
@@ -106,6 +109,9 @@ class _Today extends StatefulWidget {
   State<_Today> createState() => _TodayState();
 }
 
+typedef _OpenAction = ({String description, String planKey});
+typedef _TrackedStep = ({int run, int visit});
+
 class _TodayState extends State<_Today> {
   AppLocalizations get _strings => AppLocalizations.of(context);
 
@@ -120,9 +126,21 @@ class _TodayState extends State<_Today> {
   bool _showPhaseSpending = false;
   bool _skipToCompletion = false;
   bool _resumeChoicePending = false;
-  ({String description, String planKey})? _task;
+  _OpenAction? _task;
+  String? _preparationKey;
+  bool _hidePreparation = false;
+  final _preparationTrail =
+      <
+        ({
+          _OpenAction task,
+          ActionProgress progress,
+          _TrackedStep? tracked,
+          bool resumePending,
+          String? preparationKey,
+        })
+      >[];
   late Future<ActionProgress> _progress;
-  ({int run, int visit})? _trackedStep;
+  _TrackedStep? _trackedStep;
   int? _taskTarget;
   int _taskStart = 0;
   int _creditedRecovery = 0;
@@ -132,6 +150,8 @@ class _TodayState extends State<_Today> {
   int? get _currentHeartValue =>
       _available != null || _remaining > 0 ? _remaining : null;
 
+  Future<NuppuWelcome>? _nuppuWelcome;
+  bool _showNuppuWelcome = true;
   bool _busy = false;
   List<Activity> _activities = [];
   List<Reflection> _history = [];
@@ -160,6 +180,7 @@ class _TodayState extends State<_Today> {
       _showActions = false;
       _actionGroup = null;
       _task = null;
+      _preparationTrail.clear();
       _showPhaseSpending = false;
     }
     _day = day;
@@ -331,6 +352,12 @@ class _TodayState extends State<_Today> {
       key: 'preset:askHelp',
       icon: Icons.volunteer_activism_outlined,
     ),
+    _strings.selfCareTrash: (
+      group: _strings.actionGroupEnvironment,
+      guidance: _strings.selfCareTrashSteps,
+      key: 'preset:trash',
+      icon: Icons.delete_outline,
+    ),
     _strings.selfCarePostpone: (
       group: _strings.actionGroupSupport,
       guidance: _strings.selfCarePostponeSteps,
@@ -361,7 +388,16 @@ class _TodayState extends State<_Today> {
         ],
       ),
     );
-    if (confirmed == true) await _change(_database.eraseLocalData);
+    if (confirmed == true) {
+      await _change(() async {
+        await _database.eraseLocalData();
+        if (!mounted) return;
+        setState(() {
+          _nuppuWelcome = null;
+          _showNuppuWelcome = true;
+        });
+      });
+    }
   }
 
   Future<void> _setQuiet(bool quiet) => _change(
@@ -446,6 +482,17 @@ class _TodayState extends State<_Today> {
     await _change(() => _database.updateCurrentCapacity(day, confirmed));
   }
 
+  Future<void> _dismissNuppuWelcome(NuppuWelcome? welcome) async {
+    if (welcome?.isIntroduction != true) {
+      setState(() => _showNuppuWelcome = false);
+      return;
+    }
+    await _change(() async {
+      await _database.markNuppuIntroduced();
+      if (mounted) setState(() => _showNuppuWelcome = false);
+    });
+  }
+
   Widget _dailyActionSummary() {
     final (:spent, :restored, :hasRecordedAction) = _actionCapacity;
     final start = _available ?? _remaining;
@@ -473,19 +520,12 @@ class _TodayState extends State<_Today> {
         : (_strings.dailyActionsSmallSteps, Icons.favorite_rounded);
 
     final colors = Theme.of(context).colorScheme;
-    Widget comment(String text, IconData icon) => Container(
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.outlineVariant),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    Widget comment(String text, IconData icon) => MascotSpeechBubble(
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
         children: [
-          ExcludeSemantics(child: Icon(icon, size: 24, color: colors.primary)),
-          const SizedBox(width: 8),
-          Flexible(child: Text(text, textAlign: TextAlign.center)),
+          ExcludeSemantics(child: Icon(icon, size: 20, color: colors.primary)),
+          Expanded(child: Text(text)),
         ],
       ),
     );
@@ -512,15 +552,15 @@ class _TodayState extends State<_Today> {
           ),
         ),
         const SizedBox(height: 8),
-        comment(recoveryComment, recoveryIcon),
-        if (hasRecordedAction || spent > 0 || restored > 0) ...[
-          const SizedBox(height: 6),
-          comment(activityComment, activityIcon),
-        ],
-        if (_remaining >= maxCapacityPoints * 3 ~/ 4) ...[
-          const SizedBox(height: 6),
-          comment(_strings.dailyOptionalEffort, Icons.lightbulb_outline),
-        ],
+        MascotConversation(
+          bubbles: [
+            comment(recoveryComment, recoveryIcon),
+            if (hasRecordedAction || spent > 0 || restored > 0)
+              comment(activityComment, activityIcon),
+            if (_remaining >= maxCapacityPoints * 3 ~/ 4)
+              comment(_strings.dailyOptionalEffort, Icons.lightbulb_outline),
+          ],
+        ),
       ],
     );
   }
@@ -544,10 +584,8 @@ class _TodayState extends State<_Today> {
               }
             },
     ),
-    if (_available != null) ...[
-      const SizedBox(height: 16),
-      _dailyActionSummary(),
-    ],
+    const SizedBox(height: 16),
+    _dailyActionSummary(),
     const SizedBox(height: 16),
     FilledButton.icon(
       onPressed: _available == null || _busy
@@ -721,39 +759,248 @@ class _TodayState extends State<_Today> {
   }
 
   void _openTask(String description, Activity? activity) => setState(() {
-    final planKey =
-        _selfCareOptions[description]?.key ?? 'activity:${activity!.id}';
-    _task = (description: description, planKey: planKey);
+    _preparationTrail.clear();
+    _beginTask((
+      description: description,
+      planKey: _selfCareOptions[description]?.key ?? 'activity:${activity!.id}',
+    ));
+  });
+
+  void _beginTask(_OpenAction task) {
+    _task = task;
     _trackedStep = null;
-    _progress = _openTaskProgress();
+    _preparationKey = null;
+    _hidePreparation = false;
     _resumeChoicePending = true;
     _showPhaseSpending = false;
     _skipToCompletion = false;
     _taskTarget = null;
-  });
+    _progress = _openTaskProgress();
+  }
 
   Future<ActionProgress> _openTaskProgress() async {
     final task = _task!;
+    final capacity = _remaining;
+    final startedAt = DateTime.now();
     final progress = await _database.readActionProgress(task.planKey);
-    if (!mounted || _task != task || progress.inProgress) return progress;
+    final preparation = await _database.readPreparation(task.planKey);
+    if (!mounted || _task != task) return progress;
+    _preparationKey = preparation;
+    if (progress.inProgress) return progress;
     final tracked = await _database.trackActionStep(
       actionKey: task.planKey,
       description: task.description,
       step: progress.step,
+      startingCapacity: capacity,
+      startedAt: startedAt,
     );
     if (mounted && _task == task) _trackedStep = tracked;
     return progress;
   }
 
+  Future<void> _choosePreparation() async {
+    final task = _task!;
+    final strings = _strings;
+    final links = await _database.readPreparations();
+    if (!mounted || _task != task) return;
+    final active = _preparationTrail.map((entry) => entry.task.planKey).toSet();
+    final options = [
+      for (final option in _selfCareOptions.entries)
+        if (!active.contains(option.value.key) &&
+            !createsPreparationCycle(links, task.planKey, option.value.key))
+          option,
+    ];
+    final suggested = _preparationKey == null
+        ? _database.suggestPreparation(
+            actionKey: task.planKey,
+            capacity: _remaining,
+            now: DateTime.now(),
+            candidateKeys: {for (final option in options) option.value.key},
+          )
+        : Future<PreparationSuggestion?>.value(null);
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(strings.preparationTitle),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(strings.preparationExplanation),
+          ),
+          FutureBuilder(
+            future: suggested,
+            builder: (context, snapshot) {
+              final suggestion = snapshot.data;
+              final match = options
+                  .where((option) => option.value.key == suggestion?.key)
+                  .firstOrNull;
+              if (match == null) return const SizedBox.shrink();
+              return SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, match.value.key),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.lightbulb_outline),
+                  title: Text(match.key),
+                  subtitle: Text(
+                    suggestion!.startSmall
+                        ? strings.preparationPossibleLinkSmall
+                        : strings.preparationPossibleLink,
+                  ),
+                ),
+              );
+            },
+          ),
+          if (_preparationKey != null)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, ''),
+              child: _MenuLabel(
+                label: strings.preparationRemove,
+                icon: Icons.link_off,
+              ),
+            ),
+          for (final option in options)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, option.value.key),
+              child: _MenuLabel(label: option.key, icon: option.value.icon),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context),
+            child: Text(strings.cancel),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || selected == null || _task != task) return;
+    await _change(() async {
+      final key = selected.isEmpty ? null : selected;
+      await _database.savePreparation(task.planKey, key);
+      if (mounted && _task == task) {
+        setState(() {
+          _preparationKey = key;
+          _hidePreparation = false;
+        });
+      }
+    });
+  }
+
+  List<Widget> _preparationControls(ActionProgress progress) {
+    final option = _selfCareOptions.entries
+        .where((entry) => entry.value.key == _preparationKey)
+        .firstOrNull;
+    final active = _preparationTrail.map((entry) => entry.task.planKey);
+    return [
+      const SizedBox(height: 8),
+      if (option != null &&
+          !_hidePreparation &&
+          option.value.key != _task?.planKey &&
+          !active.contains(option.value.key))
+        _SectionCard(
+          children: [
+            Text(
+              _strings.preparationOffer(option.key),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                      _preparationTrail.add((
+                        task: _task!,
+                        progress: progress,
+                        tracked: _trackedStep,
+                        resumePending: _resumeChoicePending,
+                        preparationKey: _preparationKey,
+                      ));
+                      _beginTask((
+                        description: option.key,
+                        planKey: option.value.key,
+                      ));
+                    }),
+              icon: Icon(option.value.icon),
+              label: Text(_strings.preparationOpen),
+            ),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => _hidePreparation = true),
+              child: Text(_strings.preparationSkip),
+            ),
+          ],
+        ),
+      TextButton.icon(
+        onPressed: _busy ? null : _choosePreparation,
+        icon: const Icon(Icons.link),
+        label: Text(
+          option == null ? _strings.preparationTitle : _strings.preparationEdit,
+        ),
+      ),
+    ];
+  }
+
+  void _leaveTask() {
+    final previous = _preparationTrail.isEmpty
+        ? null
+        : _preparationTrail.removeLast();
+    _task = previous?.task;
+    _trackedStep = previous?.tracked;
+    if (previous != null) {
+      _progress = Future.value(previous.progress);
+      _resumeChoicePending = previous.resumePending;
+      _preparationKey = previous.preparationKey;
+      _hidePreparation = true;
+      _taskTarget = null;
+    }
+  }
+
   Future<void> _openStatistics() async {
     final results = _database.readActionStatistics();
     final dailyHistory = _database.readDailyCapacityHistory();
+    final options = _selfCareOptions;
+    final labels = {
+      for (final option in options.entries) option.value.key: option.key,
+      for (final activity in _activities)
+        'activity:${activity.id}': activity.description,
+    };
+    final candidateKeys = {for (final option in options.values) option.key};
+    final now = DateTime.now();
+    final currentCapacity = _currentHeartValue;
+    final preparations = _database.readPreparations().then((saved) async {
+      final data = await results;
+      final capacity =
+          currentCapacity ?? (await dailyHistory).firstOrNull?.end ?? 50;
+      final targets = {
+        for (final run in data.runs)
+          if (run.startedAtMillis != null &&
+              !saved.containsKey(run.actionKey) &&
+              labels.containsKey(run.actionKey))
+            run.actionKey,
+      };
+      final matches = <String, PreparationSuggestion>{};
+      for (final target in targets) {
+        final suggestion = await _database.suggestPreparation(
+          actionKey: target,
+          capacity: capacity,
+          now: now,
+          candidateKeys: candidateKeys
+              .where((key) => !createsPreparationCycle(saved, target, key))
+              .toSet(),
+        );
+        if (suggestion != null) matches[target] = suggestion;
+      }
+      return (saved: saved, possible: matches);
+    });
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (context) => ActionStatisticsPage(
           results: results,
           dailyHistory: dailyHistory,
           today: _todayKey(),
+          labelsByActionKey: labels,
+          preparations: preparations,
+          iconsByActionKey: {
+            for (final option in options.values) option.key: option.icon,
+          },
         ),
       ),
     );
@@ -807,6 +1054,8 @@ class _TodayState extends State<_Today> {
           step: progress.step,
           runId: restart ? null : _trackedStep?.run,
           resume: !restart,
+          startingCapacity: _remaining,
+          startedAt: DateTime.now(),
         );
       });
       if (mounted && _task == task) {
@@ -953,6 +1202,7 @@ class _TodayState extends State<_Today> {
         ),
       ],
     ),
+    ..._preparationControls(progress),
   ]);
 
   Widget _taskContent(
@@ -1098,6 +1348,7 @@ class _TodayState extends State<_Today> {
             ),
           ],
         ),
+      if (!_showPhaseSpending) ..._preparationControls(progress),
     ]);
   }
 
@@ -1147,10 +1398,22 @@ class _TodayState extends State<_Today> {
         await _database.saveActionProgress(task.planKey, updatedProgress);
         if (!shortcut) await _database.finishTrackedStep(tracked.visit, delta);
         if (completesTask) {
+          final completedAt = DateTime.now();
           await _database.finishTrackedAction(
             tracked.run,
             shortcutDelta: shortcut ? delta : null,
+            completedAt: completedAt,
           );
+          if (_preparationTrail.lastOrNull case final original?
+              when !original.progress.inProgress &&
+                  original.progress.step == 0) {
+            if (original.tracked case final originalStep?) {
+              await _database.markStartedAfterPreparation(
+                originalStep.run,
+                completedAt,
+              );
+            }
+          }
           return null;
         }
         return _database.trackStepVisit(tracked.run, updatedProgress.step);
@@ -1160,8 +1423,7 @@ class _TodayState extends State<_Today> {
           _showPhaseSpending = false;
           _skipToCompletion = false;
           if (nextVisit == null) {
-            _task = null;
-            _trackedStep = null;
+            _leaveTask();
           } else {
             _trackedStep = (run: tracked.run, visit: nextVisit);
             _progress = Future.value(updatedProgress);
@@ -1176,7 +1438,7 @@ class _TodayState extends State<_Today> {
       _showPhaseSpending = false;
       _skipToCompletion = false;
     } else if (_task != null) {
-      _task = null;
+      _leaveTask();
     } else if (_actionGroup != null) {
       _actionGroup = null;
     } else {
@@ -1224,93 +1486,103 @@ class _TodayState extends State<_Today> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_showActions,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && _showActions) _back();
-    },
-    child: Scaffold(
-      appBar: AppBar(
-        leading: _showActions ? BackButton(onPressed: _back) : null,
-        actions: [
-          IconButton(
-            tooltip: widget.darkMode == true
-                ? _strings.useLightMode
-                : _strings.useDarkMode,
-            icon: Icon(
-              widget.darkMode == true
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-            onPressed: _busy || widget.darkMode == null
-                ? null
-                : () => _change(
-                    () => _database.saveDarkMode(widget.darkMode != true),
-                  ),
-          ),
-          if (_task == null)
-            PopupMenuButton<Future<void> Function()>(
-              enabled: !_busy,
-              onSelected: (action) => unawaited(action()),
-              itemBuilder: (context) => [
-                CheckedPopupMenuItem(
-                  checked: widget.showCapacityPoints,
-                  value: () => _change(
-                    () => _database.saveCapacityVisibility(
-                      !widget.showCapacityPoints,
+  Widget build(BuildContext context) {
+    if (_showNuppuWelcome) {
+      return NuppuWelcomeView(
+        welcome: _nuppuWelcome ??= readNuppuWelcome(_database),
+        busy: _busy,
+        onContinue: _dismissNuppuWelcome,
+      );
+    }
+    return PopScope(
+      canPop: !_showActions,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _showActions) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: _showActions ? BackButton(onPressed: _back) : null,
+          actions: [
+            IconButton(
+              tooltip: widget.darkMode == true
+                  ? _strings.useLightMode
+                  : _strings.useDarkMode,
+              icon: Icon(
+                widget.darkMode == true
+                    ? Icons.light_mode_outlined
+                    : Icons.dark_mode_outlined,
+              ),
+              onPressed: _busy || widget.darkMode == null
+                  ? null
+                  : () => _change(
+                      () => _database.saveDarkMode(widget.darkMode != true),
                     ),
+            ),
+            if (_task == null)
+              PopupMenuButton<Future<void> Function()>(
+                enabled: !_busy,
+                onSelected: (action) => unawaited(action()),
+                itemBuilder: (context) => [
+                  CheckedPopupMenuItem(
+                    checked: widget.showCapacityPoints,
+                    value: () => _change(
+                      () => _database.saveCapacityVisibility(
+                        !widget.showCapacityPoints,
+                      ),
+                    ),
+                    child: Text(_strings.showCapacityPoints),
                   ),
-                  child: Text(_strings.showCapacityPoints),
-                ),
-                PopupMenuItem(
-                  value: _openStatistics,
-                  child: _MenuLabel(
-                    label: _strings.statisticsTitle,
-                    icon: Icons.bar_chart_outlined,
-                  ),
-                ),
-                if (!_showActions)
                   PopupMenuItem(
-                    value: _erase,
+                    value: _openStatistics,
                     child: _MenuLabel(
-                      label: _strings.eraseLocalData,
-                      icon: Icons.delete_outline,
+                      label: _strings.statisticsTitle,
+                      icon: Icons.bar_chart_outlined,
                     ),
                   ),
+                  if (!_showActions)
+                    PopupMenuItem(
+                      value: _erase,
+                      child: _MenuLabel(
+                        label: _strings.eraseLocalData,
+                        icon: Icons.delete_outline,
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+        body: FutureBuilder<void>(
+          future: _loaded,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _loaded = _load()),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(_strings.retryOpening),
+                ),
+              );
+            }
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return IndexedStack(
+              index: _task != null ? 2 : (_showActions ? 1 : 0),
+              children: [
+                TickerMode(enabled: !_showActions, child: _checkIn()),
+                TickerMode(
+                  enabled: _showActions && _task == null,
+                  child: _actions(context),
+                ),
+                if (_task case final task?)
+                  _taskView(context, task.description),
               ],
-            ),
-        ],
-      ),
-      body: FutureBuilder<void>(
-        future: _loaded,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: TextButton.icon(
-                onPressed: () => setState(() => _loaded = _load()),
-                icon: const Icon(Icons.refresh),
-                label: Text(_strings.retryOpening),
-              ),
             );
-          }
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return IndexedStack(
-            index: _task != null ? 2 : (_showActions ? 1 : 0),
-            children: [
-              TickerMode(enabled: !_showActions, child: _checkIn()),
-              TickerMode(
-                enabled: _showActions && _task == null,
-                child: _actions(context),
-              ),
-              if (_task case final task?) _taskView(context, task.description),
-            ],
-          );
-        },
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SectionCard extends StatelessWidget {

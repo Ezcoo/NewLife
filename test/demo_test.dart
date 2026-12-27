@@ -42,6 +42,8 @@ void main() {
     final first = await openDemoDatabase(file, today: today);
     try {
       await first.updateCurrentCapacity('2026-12-27', 23);
+      expect(await first.readPreparation('preset:trash'), 'preset:shower');
+      await first.savePreparation('preset:trash', null);
     } finally {
       await first.close();
     }
@@ -50,6 +52,34 @@ void main() {
     addTearDown(reopened.close);
     expect(await reopened.readCapacityBalance('2026-12-27'), 23);
     expect(await reopened.readDay('2027-01-01'), isNull);
+    expect(await reopened.readPreparation('preset:trash'), isNull);
+    expect((await reopened.readActionStatistics()).runs, hasLength(147));
     expect(await reopened.readDailyCapacityHistory(), hasLength(30));
+  });
+  test('shared demo snapshot contains both preparation examples', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'newlife_demo_upgrade_',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final file = await File('demo/newlife_demo.sqlite')
+        .copy('${directory.path}/newlife_demo.sqlite');
+    final database = await openDemoDatabase(
+      file,
+      today: DateTime(2026, 12, 28),
+    );
+    addTearDown(database.close);
+    expect(await database.readDailyCapacityHistory(), hasLength(30));
+    expect((await database.readActionStatistics()).runs, hasLength(147));
+    expect(await database.readPreparation('preset:trash'), 'preset:shower');
+    expect(await database.readPreparation('preset:meal'), isNull);
+    for (final capacity in [0, 25, 50, 75, 100]) {
+      final match = await database.suggestPreparation(
+        actionKey: 'preset:meal',
+        capacity: capacity,
+        now: DateTime.utc(2026, 12, 28),
+        candidateKeys: {'preset:rest', 'preset:shower'},
+      );
+      expect(match?.key, 'preset:rest');
+    }
   });
 }

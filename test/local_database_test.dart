@@ -175,6 +175,74 @@ void main() {
     await database.eraseLocalData();
     expect(await database.readSpentPoints(day), 0);
   });
+  test(
+    'suggests a preparation only after repeated comparable outcomes',
+    () async {
+      final database = LocalDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final now = DateTime.utc(2026, 12, 28);
+      Future<PreparationSuggestion?> suggest(int capacity) =>
+          database.suggestPreparation(
+            actionKey: 'preset:trash',
+            capacity: capacity,
+            now: now,
+            candidateKeys: {'preset:shower'},
+          );
+
+      for (var index = 0; index < 6; index++) {
+        final start = now.subtract(Duration(days: index + 2));
+        if (index.isEven) {
+          final shower = await database.trackActionStep(
+            actionKey: 'preset:shower',
+            description: 'Käy suihkussa',
+            step: 0,
+            startingCapacity: 60,
+            startedAt: start.subtract(const Duration(hours: 1)),
+          );
+          await database.finishTrackedAction(
+            shower.run,
+            shortcutDelta: -50,
+            completedAt: start.subtract(const Duration(minutes: 30)),
+          );
+        }
+        final trash = await database.trackActionStep(
+          actionKey: 'preset:trash',
+          description: 'Vie roskat ulos',
+          step: 0,
+          startingCapacity: 60,
+          startedAt: start,
+        );
+        if (index.isEven) {
+          await database.finishTrackedAction(
+            trash.run,
+            shortcutDelta: -15,
+            completedAt: start.add(const Duration(minutes: 10)),
+          );
+        }
+        if (index < 5) expect(await suggest(60), isNull);
+      }
+      expect(await suggest(60), (
+        key: 'preset:shower',
+        startSmall: true,
+        withCompleted: 3,
+        withAttempts: 3,
+        withoutCompleted: 0,
+        withoutAttempts: 3,
+      ));
+      expect(await suggest(30), isNull);
+      expect(await database.readPreparation('preset:trash'), isNull);
+      await database.savePreparation('preset:trash', 'preset:shower');
+      expect(await database.readPreparation('preset:trash'), 'preset:shower');
+      await database.savePreparation('preset:shower', 'preset:rest');
+      await expectLater(
+        database.savePreparation('preset:rest', 'preset:trash'),
+        throwsArgumentError,
+      );
+      expect(await database.readPreparation('preset:rest'), isNull);
+      await database.eraseLocalData();
+      expect(await database.readPreparation('preset:trash'), isNull);
+    },
+  );
   test('returns the full recorded daily capacity history', () async {
     final database = LocalDatabase(NativeDatabase.memory());
     addTearDown(database.close);
