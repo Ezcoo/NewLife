@@ -11,18 +11,16 @@ import 'package:new_life/nuppu_welcome.dart';
 import 'nuppu_test_support.dart';
 
 void main() {
-  testWidgets('toggles the dark grey theme from the app bar', (tester) async {
+  testWidgets('defaults to dark and shares the theme toggle with Nuppu', (
+    tester,
+  ) async {
     final database = LocalDatabase(NativeDatabase.memory());
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
-    await continuePastNuppu(tester);
 
     final darkToggle = find.byTooltip('Vaihda tummaan tilaan');
-    expect(darkToggle, findsOneWidget);
-    await tester.tap(darkToggle);
-    await tester.pumpAndSettle();
-
     final lightToggle = find.byTooltip('Vaihda vaaleaan tilaan');
+    expect(find.byType(NuppuWelcomeView), findsOneWidget);
     expect(lightToggle, findsOneWidget);
     final darkColors = Theme.of(tester.element(lightToggle)).colorScheme;
     expect(darkColors.brightness, Brightness.dark);
@@ -31,6 +29,12 @@ void main() {
     await tester.tap(lightToggle);
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(darkToggle)).brightness, Brightness.light);
+
+    await continuePastNuppu(tester);
+    expect(Theme.of(tester.element(darkToggle)).brightness, Brightness.light);
+    await tester.tap(darkToggle);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(lightToggle)).brightness, Brightness.dark);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -175,6 +179,8 @@ void main() {
     final typing = tester.widget<Text>(
       find.descendant(of: firstBubble, matching: find.byType(Text)),
     );
+    expect(typing.style?.fontSize, 18);
+    expect(typing.style?.fontWeight, FontWeight.w600);
     final spans = (typing.textSpan! as TextSpan).children!.cast<TextSpan>();
     expect(spans.first.text, isNotEmpty);
     expect(spans.last.text, isNotEmpty);
@@ -223,6 +229,11 @@ void main() {
     expect(find.text('Päiväsi'), findsNothing);
     await continuePastNuppu(tester);
     expect(find.text('Päiväsi'), findsOneWidget);
+    final dailySpeech = tester.widget<Text>(
+      find.text('Voit aloittaa pienestä, jos siltä tuntuu.'),
+    );
+    expect(dailySpeech.style?.fontSize, 16);
+    expect(dailySpeech.style?.fontWeight, FontWeight.w600);
     expect(find.textContaining('Hei, olen Nuppu!'), findsNothing);
     await tester.runAsync(() async {
       expect(await database.hasIntroducedNuppu(), isTrue);

@@ -27,9 +27,11 @@ After changing the database schema, regenerate Drift code with `dart run build_r
 
 Run `flutter run -t lib/demo.dart` and open **Tilastot**. The demo creates its own SQLite database at `new_life_demo/newlife_demo.sqlite` inside the app support directory. It seeds 30 days of sample data on first launch and stores later tester changes in the same file. On Windows, build the demo with `flutter build windows --release -t lib/demo.dart`.
 
+To preview a fresh 30-day sample without changing an existing demo database, run `flutter run -t lib/demo.dart --dart-define=NEWLIFE_FRESH_DEMO=true`. This preview runs in memory and resets on each launch.
+
 To try the preparation flow in the demo, open **Vie roskat ulos** for a saved shower suggestion. In **Syö ateria**, tap **Mikä helpottaisi aloittamista?** to see a suggested rest based on the sample history. The examples are added once to existing demo databases as well.
 
-For direct SQLite inspection or sharing, use [demo/newlife_demo.sqlite](demo/newlife_demo.sqlite). This snapshot contains only synthetic data and ends on 27 December 2026.
+For direct SQLite inspection or sharing, use [demo/newlife_demo.sqlite](demo/newlife_demo.sqlite). The snapshot contains 30 days of synthetic check-ins and action history.
 
 ## Localization
 

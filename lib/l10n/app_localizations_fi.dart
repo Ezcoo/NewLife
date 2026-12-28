@@ -13,6 +13,56 @@ class AppLocalizationsFi extends AppLocalizations {
   String get statisticsTitle => 'Tilastot';
 
   @override
+  String get statisticsHighlightsTitle => 'Tilastopoiminnat';
+
+  @override
+  String get statisticsHighlightsAttemptOrder =>
+      'Kirjatut muutokset arviointijärjestyksessä';
+
+  @override
+  String get statisticsHighlightsFirstAttempt => 'Ensimmäinen arvio';
+
+  @override
+  String get statisticsHighlightsLastAttempt => 'Viimeisin arvio';
+
+  @override
+  String get statisticsHighlightsTrends => 'Myönteiset muutokset';
+
+  @override
+  String get statisticsHighlightsChains => 'Jaksamista tukeneet ketjut';
+
+  @override
+  String get statisticsHighlightsNoTrends =>
+      'Myönteinen suunta voi näkyä selvemmin, kun arvioita kertyy. Voit jatkaa omaan tahtiisi.';
+
+  @override
+  String get statisticsHighlightsNoChains =>
+      'Kirjauksista ei vielä erotu selvästi jaksamista tukenutta ketjua. Saat kokeilla yhtä tekoa kerrallaan.';
+
+  @override
+  String statisticsHighlightTrend(
+    String period,
+    String measure,
+    String description,
+  ) {
+    return '$period tilastossa ”$measure” näkyy $description.';
+  }
+
+  @override
+  String statisticsHighlightAction(
+    String action,
+    String description,
+    int count,
+  ) {
+    return 'Teon ”$action” aikana jaksaminen koheni keskimäärin $description ($count arviota).';
+  }
+
+  @override
+  String statisticsHighlightChain(String chain, String description, int count) {
+    return '$chain. Tämän ketjun aikana jaksaminen koheni keskimäärin $description ($count arviota).';
+  }
+
+  @override
   String get statisticsShowDetails => 'Näytä luvut';
 
   @override
@@ -22,8 +72,23 @@ class AppLocalizationsFi extends AppLocalizations {
   String get statisticsCapacityTrend => 'Jaksaminen ajan mittaan';
 
   @override
-  String get statisticsCapacityTrendRange =>
-      'Kaikki päivät, joilta on tallennettu jaksamisarvio.';
+  String get statisticsRangeWeek => 'Viimeiset 7 päivää';
+
+  @override
+  String get statisticsRangeMonth => 'Viime kuukausi';
+
+  @override
+  String get statisticsRangeHalfYear => 'Viimeiset 6 kk';
+
+  @override
+  String get statisticsRangeYear => 'Viime vuosi';
+
+  @override
+  String get statisticsRangeAll => 'Koko historia';
+
+  @override
+  String get statisticsRangeAvailability =>
+      'Jakson voi valita, kun historia ulottuu sen alkuun ja jaksolta on vähintään kaksi arviota.';
 
   @override
   String get statisticsChangeGroup => 'Päivän vaihtelut';
@@ -39,14 +104,14 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get statisticsTrendNetDescription =>
-      'Viimeisin arvio miinus lähtöarvio. Vihreä kertoo noususta ja punainen laskusta.';
+      'Viimeisin arvio miinus lähtöarvio.';
 
   @override
   String get statisticsTrendActivity => 'Aktiivisuuden taso päivittäin';
 
   @override
   String get statisticsTrendActivityDescription =>
-      'Hyvinvointiteoissa käytetyt ja palautuneet pisteet yhteensä. Suurempi summa näkyy vihreämpänä.';
+      'Hyvinvointiteoissa käytetyt ja palautuneet pisteet yhteensä.';
 
   @override
   String get statisticsTrendStart => 'Jaksaminen päivän alussa';
@@ -79,16 +144,43 @@ class AppLocalizationsFi extends AppLocalizations {
       'Viimeaikaiset arviot ovat pysyneet melko tasaisina. Pienetkin teot ovat arvokkaita.';
 
   @override
-  String get statisticsActivityHigher =>
-      'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa enemmän. Voit silti jatkaa omaan tahtiisi.';
+  String get statisticsTrendPeriodWeek => 'Viimeisen seitsemän päivän aikana';
 
   @override
-  String get statisticsActivityLower =>
-      'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa vähemmän. Rauhallisemmillekin päiville on tilaa.';
+  String get statisticsTrendPeriodMonth => 'Viimeisen kuukauden aikana';
 
   @override
-  String get statisticsActivitySteady =>
-      'Kirjattu voimavarojen käyttö ja palautuminen ovat pysyneet yhteensä melko tasaisina. Voit valita sen, mikä tuntuu sopivalta.';
+  String get statisticsTrendPeriodHalfYear =>
+      'Viimeisten kuuden kuukauden aikana';
+
+  @override
+  String get statisticsTrendPeriodYear => 'Viimeisen vuoden aikana';
+
+  @override
+  String get statisticsTrendPeriodAll => 'Koko tallennetulla jaksolla';
+
+  @override
+  String get statisticsSelectedTrendEarly =>
+      'Suunta hahmottuu, kun tältä jaksolta kertyy lisää kirjauksia.';
+
+  @override
+  String statisticsSelectedTrendHigher(String period) {
+    return '$period suunta on ollut nouseva.';
+  }
+
+  @override
+  String statisticsSelectedTrendLower(String period) {
+    return '$period suunta on ollut laskeva.';
+  }
+
+  @override
+  String statisticsSelectedTrendSteady(String period) {
+    return '$period suunta on ollut melko tasainen.';
+  }
+
+  @override
+  String get statisticsTrendLineLegend =>
+      'Katkoviiva näyttää koko jakson suuntauksen.';
 
   @override
   String get statisticsCompletionHigher =>
@@ -103,14 +195,22 @@ class AppLocalizationsFi extends AppLocalizations {
       'Viime aikoina loppuun edenneiden aloitusten osuus on pysynyt melko samana. Aloittaminenkin on arvokasta.';
 
   @override
-  String statisticsTrendAverage(String points) {
-    return 'Keskiarvo $points pistettä.';
-  }
+  String get statisticsRiseSmall => 'loivaa nousua';
 
   @override
-  String statisticsTrendLatest(String points) {
-    return 'Viimeisin $points pistettä.';
-  }
+  String get statisticsRiseModerate => 'selvää nousua';
+
+  @override
+  String get statisticsRiseLarge => 'voimakasta nousua';
+
+  @override
+  String get statisticsGainSmall => 'hieman';
+
+  @override
+  String get statisticsGainModerate => 'selvästi';
+
+  @override
+  String get statisticsGainLarge => 'paljon';
 
   @override
   String get statisticsDailyCapacity => 'Päivittäinen jaksaminen';
@@ -157,7 +257,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get statisticsPreparationOverview =>
-      'Näyttää siltä, että tällaiset valinnat ovat erityisen onnistuneita sinun kohdallasi.';
+      'Tällaiset valinnat näyttävät parantavan oloasi erityisen paljon.';
 
   @override
   String get statisticsPreparationPossible => 'Mahdolliset yhteydet';
@@ -227,7 +327,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String statisticsCompletion(String percent, int completed, int started) {
-    return 'Valmiiksi $percent ($completed/$started)';
+    return 'Onnistuneiden tekojen osuus kaikista yrityksistä $percent ($completed/$started)';
   }
 
   @override

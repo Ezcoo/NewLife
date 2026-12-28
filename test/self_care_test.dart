@@ -1,8 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:new_life/capacity_trend_plot.dart';
+import 'package:new_life/action_statistics.dart';
 import 'package:new_life/capacity_slider.dart';
-import 'package:new_life/demo.dart' show seedDemoPreparations;
+import 'package:new_life/demo.dart'
+    show openFreshDemoDatabase, seedDemoPreparations;
+import 'package:new_life/l10n/app_localizations.dart';
 import 'package:new_life/local_database.dart';
 import 'package:new_life/main.dart';
 
@@ -135,7 +139,7 @@ void main() {
       );
       expect(find.textContaining('Käytetty'), findsNothing);
       final marker = find
-          .descendant(of: budget, matching: find.byIcon(Icons.circle))
+          .descendant(of: budget, matching: find.byType(RadarPulse))
           .last;
       final initialMarkerX = tester.getCenter(marker).dx;
       expect(find.byType(Slider), findsNothing);
@@ -557,56 +561,53 @@ void main() {
         ),
         findsOneWidget,
       );
-      final menuTooltip = MaterialLocalizations.of(
-        tester.element(find.byType(AppBar)),
-      ).showMenuTooltip;
-      await tester.tap(find.byTooltip(menuTooltip));
+      final statistics = find.widgetWithText(OutlinedButton, 'Tilastot');
+      await tester.ensureVisible(statistics);
+      await tester.tap(statistics);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Tilastot'));
-      await tester.pumpAndSettle();
+      expect(find.text('Hyvinvointiteot').hitTestable(), findsOneWidget);
+      final scrollable = find.byType(Scrollable).first;
       expect(find.text('Jaksaminen ajan mittaan'), findsOneWidget);
       expect(find.text('Päivän vaihtelut'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      for (final (title, average, icon, note) in [
+      for (final (title, icon, note) in [
         (
           'Muutos jaksamisessa päivän aikana',
-          '+2,5',
           Icons.compare_arrows,
-          'Viimeaikaiset arviot ovat olleet matalampia.',
+          'Koko tallennetulla jaksolla suunta on ollut laskeva.',
         ),
         (
           'Aktiivisuuden taso päivittäin',
-          '92,0',
           Icons.swap_vert,
-          'Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa enemmän.',
+          'Koko tallennetulla jaksolla suunta on ollut nouseva.',
         ),
         (
           'Jaksaminen päivän alussa',
-          '71,0',
           Icons.wb_sunny_outlined,
-          'Viimeaikaiset arviot ovat nousseet.',
+          'Koko tallennetulla jaksolla suunta on ollut nouseva.',
         ),
         (
           'Jaksaminen päivän lopussa',
-          '73,5',
           Icons.bedtime_outlined,
-          'Viimeaikaiset arviot ovat olleet matalampia.',
+          'Koko tallennetulla jaksolla suunta on ollut laskeva.',
         ),
       ]) {
         final heading = find.text(title);
+        await tester.scrollUntilVisible(
+          heading.hitTestable(),
+          100,
+          scrollable: scrollable,
+        );
         final chart = find.ancestor(of: heading, matching: find.byType(Card));
-        final averageLabel = find.text('Keskiarvo $average pistettä.');
         expect(
           find.descendant(of: chart, matching: find.byIcon(icon)),
           findsOneWidget,
         );
-        expect(averageLabel, findsNothing);
-        await tester.ensureVisible(heading);
         await tester.tap(heading);
         await tester.pumpAndSettle();
         expect(
-          find.descendant(of: chart, matching: averageLabel),
-          findsOneWidget,
+          find.textContaining(RegExp(r"^(Keskimäärin|Viimeisin arvio):")),
+          findsNothing,
         );
         expect(
           find.descendant(of: chart, matching: find.textContaining(note)),
@@ -621,11 +622,22 @@ void main() {
               ?.fontWeight,
           FontWeight.w600,
         );
+        expect(
+          find.descendant(
+            of: chart,
+            matching: find.text('Katkoviiva näyttää koko jakson suuntauksen.'),
+          ),
+          findsOneWidget,
+        );
         await tester.tap(heading);
         await tester.pumpAndSettle();
       }
       final daily = find.text('Päivittäinen jaksaminen');
-      await tester.ensureVisible(daily);
+      await tester.scrollUntilVisible(
+        daily.hitTestable(),
+        100,
+        scrollable: scrollable,
+      );
       await tester.tap(daily);
       await tester.pumpAndSettle();
       expect(find.text('Päivän alussa: 82'), findsOneWidget);
@@ -636,10 +648,19 @@ void main() {
       await tester.tap(find.byTooltip('Näytä luvut'));
       await tester.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      await tester.tap(find.text('Päivittäinen jaksaminen'));
+      await tester.scrollUntilVisible(
+        daily.hitTestable(),
+        100,
+        scrollable: scrollable,
+      );
+      await tester.tap(daily);
       await tester.pumpAndSettle();
       final helpful = find.text('Jaksamista tukeneet teot');
-      await tester.ensureVisible(helpful);
+      await tester.scrollUntilVisible(
+        helpful.hitTestable(),
+        -100,
+        scrollable: scrollable,
+      );
       await tester.tap(helpful);
       await tester.pumpAndSettle();
       final helpfulCard = find.ancestor(
@@ -805,11 +826,9 @@ void main() {
     await tester.pumpWidget(NewLifeApp(database: database));
     await tester.pumpAndSettle();
     await continuePastNuppu(tester);
-    final menu = MaterialLocalizations.of(tester.element(find.byType(AppBar)))
-        .showMenuTooltip;
-    await tester.tap(find.byTooltip(menu));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tilastot'));
+    final statistics = find.widgetWithText(OutlinedButton, 'Tilastot');
+    await tester.ensureVisible(statistics);
+    await tester.tap(statistics);
     await tester.pumpAndSettle();
 
     final heading = find.text('Erityisen hyvin toimivat kokonaisuudet');
@@ -831,7 +850,7 @@ void main() {
     expect(find.text('Tallennetut ketjut'), findsOneWidget);
     expect(find.text('Mahdolliset yhteydet'), findsOneWidget);
     final overview = find.text(
-      'Näyttää siltä, että tällaiset valinnat ovat erityisen onnistuneita sinun kohdallasi.',
+      'Tällaiset valinnat näyttävät parantavan oloasi erityisen paljon.',
     );
     expect(tester.widget<Text>(overview).style?.fontWeight, FontWeight.w600);
     expect(find.textContaining('4/4 kertaa, muuten 1/4 kertaa'), findsNothing);
@@ -852,6 +871,137 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+  testWidgets('the speech bubble describes only the selected chart range', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ActionStatisticsPage(
+          results: Future.value((
+            runs: <ActionRun>[],
+            visits: <ActionStepVisit>[],
+          )),
+          dailyHistory: Future.value([
+            (day: '2026-12-28', start: 70, end: 70, activity: 0),
+            (day: '2026-12-27', start: 75, end: 75, activity: 0),
+            (day: '2026-11-29', start: 20, end: 20, activity: 0),
+          ]),
+          today: '2026-12-28',
+          iconsByActionKey: const {},
+          labelsByActionKey: const {},
+          preparations: Future.value((
+            saved: <String, String>{},
+            possible: <String, PreparationSuggestion>{},
+          )),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    ChoiceChip preset(String label) =>
+        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label));
+    expect(preset('Koko historia').selected, isTrue);
+    expect(preset('Viimeiset 7 päivää').selected, isFalse);
+    expect(preset('Viimeiset 7 päivää').onSelected, isNotNull);
+    expect(preset('Viime kuukausi').onSelected, isNotNull);
+    expect(preset('Viimeiset 6 kk').onSelected, isNull);
+    expect(preset('Viime vuosi').onSelected, isNull);
+    final title = find.text('Jaksaminen päivän alussa');
+    await tester.scrollUntilVisible(
+      title.hitTestable(),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Koko tallennetulla jaksolla suunta on ollut nouseva.'),
+      findsOneWidget,
+    );
+    final week = find.widgetWithText(ChoiceChip, 'Viimeiset 7 päivää');
+    await tester.scrollUntilVisible(
+      week.hitTestable(),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(week);
+
+    await tester.pumpAndSettle();
+    expect(preset('Viimeiset 7 päivää').selected, isTrue);
+    final card = find.ancestor(of: title, matching: find.byType(Card));
+    final plot = tester.widget<CapacityTrendPlot>(
+      find.descendant(of: card, matching: find.byType(CapacityTrendPlot)),
+    );
+    expect(plot.samples.map((sample) => sample.value), [75, 70]);
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text(
+          'Viimeisen seitsemän päivän aikana suunta on ollut laskeva.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+  testWidgets(
+    'main-screen highlights summarize positive trends, actions and chains',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final database = await tester.runAsync(
+        () => openFreshDemoDatabase(today: DateTime.now()),
+      );
+      await tester.pumpWidget(NewLifeApp(database: database!));
+      await tester.pumpAndSettle();
+      await continuePastNuppu(tester);
+
+      expect(find.widgetWithText(OutlinedButton, 'Tilastot'), findsOneWidget);
+      final highlights = find.widgetWithText(
+        OutlinedButton,
+        'Tilastopoiminnat',
+      );
+      await tester.ensureVisible(highlights);
+      await tester.tap(highlights);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tilastopoiminnat'), findsOneWidget);
+      expect(find.text('Myönteiset muutokset'), findsOneWidget);
+      final plots = find.byType(CapacityTrendPlot);
+      expect(plots, findsWidgets);
+      expect(tester.widget<CapacityTrendPlot>(plots.first).trend, isNotNull);
+      expect(find.textContaining('nousua.'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Jaksamista tukeneet teot'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final action = find.textContaining(
+        'aikana jaksaminen koheni keskimäärin',
+      );
+      expect(action, findsWidgets);
+      final chain = find.text(
+        'Pidä rauhallinen tauko → Syö ateria. Tämän ketjun aikana jaksaminen koheni keskimäärin selvästi (16 arviota).',
+      );
+      await tester.scrollUntilVisible(
+        chain,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(chain, findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
 }
 
 Future<void> _selectAction(

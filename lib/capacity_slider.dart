@@ -552,7 +552,6 @@ class CapacityPointSlider extends StatelessWidget {
           baseline: start,
           currentMarker: current,
           radarPhase: phase,
-          markerOutline: colors.surface,
           maximum: maximum,
           relativeColors: showHeart,
           markerColor: colors.onSurface,
@@ -590,7 +589,14 @@ class CapacityPointSlider extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 2, height: 13, color: colors.onSurface),
+              CustomPaint(
+                painter: _RadarLegendDot(
+                  color: colors.onSurface,
+                  phase: phase,
+                  drawDot: false,
+                ),
+                child: Container(width: 2, height: 13, color: colors.onSurface),
+              ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -688,9 +694,7 @@ class CapacityPointSlider extends StatelessWidget {
       );
     }
 
-    return current != null && !MediaQuery.disableAnimationsOf(context)
-        ? _RadarPulse(builder: content)
-        : content(null);
+    return RadarPulse(builder: (phase, _) => content(phase));
   }
 }
 
@@ -702,7 +706,7 @@ void paintRadarRing(
   Color color,
   double? phase, {
   double scale = 1,
-  double opacity = .5,
+  double opacity = .78,
 }) {
   if (phase == null || phase >= .62) return;
   final progress = phase / .62;
@@ -716,42 +720,99 @@ void paintRadarRing(
   );
 }
 
+void paintCurrentDot(
+  Canvas canvas,
+  Offset center, {
+  double radius = 4.5,
+  Color color = Colors.white,
+}) {
+  canvas.drawCircle(center, radius, Paint()..color = color);
+  canvas.drawCircle(
+    center,
+    radius,
+    Paint()
+      ..color = Colors.black
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1,
+  );
+}
+
 class _RadarLegendDot extends CustomPainter {
-  const _RadarLegendDot({required this.color, required this.phase});
+  const _RadarLegendDot({
+    required this.color,
+    required this.phase,
+    this.drawDot = true,
+  });
 
   final Color color;
   final double? phase;
+  final bool drawDot;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     paintRadarRing(canvas, center, color, phase, scale: .58);
-    canvas.drawCircle(center, 4, Paint()..color = color);
+    if (drawDot) paintCurrentDot(canvas, center);
   }
 
   @override
   bool shouldRepaint(_RadarLegendDot oldDelegate) =>
-      color != oldDelegate.color || phase != oldDelegate.phase;
+      color != oldDelegate.color ||
+      phase != oldDelegate.phase ||
+      drawDot != oldDelegate.drawDot;
 }
 
-class _RadarPulse extends StatefulWidget {
-  const _RadarPulse({required this.builder});
+class RadarPulse extends StatefulWidget {
+  const RadarPulse({
+    super.key,
+    required this.builder,
+    this.child,
+    this.duration = const Duration(milliseconds: 1612),
+    this.interval = radarPulseDuration,
+    this.startImmediately = false,
+  });
 
-  final Widget Function(double) builder;
+  final Widget Function(double?, Widget?) builder;
+  final Widget? child;
+  final Duration duration;
+  final Duration interval;
+  final bool startImmediately;
 
   @override
-  State<_RadarPulse> createState() => _RadarPulseState();
+  State<RadarPulse> createState() => _RadarPulseState();
 }
 
-class _RadarPulseState extends State<_RadarPulse>
+class _RadarPulseState extends State<RadarPulse>
     with SingleTickerProviderStateMixin {
   late final _pulse = AnimationController(
     vsync: this,
-    duration: radarPulseDuration,
-  )..repeat();
+    duration: widget.duration,
+    value: 1,
+  );
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled) {
+      if (_timer == null) {
+        if (widget.startImmediately) _pulse.forward(from: 0);
+        _timer = Timer.periodic(
+          widget.interval,
+          (_) => _pulse.forward(from: 0),
+        );
+      }
+    } else {
+      _timer?.cancel();
+      _timer = null;
+      _pulse.value = 1;
+    }
+  }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _pulse.dispose();
     super.dispose();
   }
@@ -759,11 +820,13 @@ class _RadarPulseState extends State<_RadarPulse>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _pulse,
-    builder: (context, _) => widget.builder(_pulse.value),
+    child: widget.child,
+    builder: (context, child) =>
+        widget.builder(_pulse.value == 1 ? null : _pulse.value * .62, child),
   );
 }
 
-class CapacityBudgetIndicator extends StatefulWidget {
+class CapacityBudgetIndicator extends StatelessWidget {
   const CapacityBudgetIndicator({
     super.key,
     required this.remaining,
@@ -774,56 +837,28 @@ class CapacityBudgetIndicator extends StatefulWidget {
   final int produced;
 
   @override
-  State<CapacityBudgetIndicator> createState() =>
-      _CapacityBudgetIndicatorState();
-}
-
-class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
-    with SingleTickerProviderStateMixin {
-  late final _sweep = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 840),
-  );
-  Timer? _timer;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible && !reduceMotion) {
-      _timer ??= Timer.periodic(
-        const Duration(seconds: 7),
-        (_) => _sweep.forward(from: 0),
-      );
-    } else {
-      _timer?.cancel();
-      _timer = null;
-      _sweep.reset();
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _sweep.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final remaining = widget.remaining;
-    final produced = widget.produced;
     const maximum = maxCapacityPoints;
     final strings = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     const markSize = 14.0;
-    const producedMark = Icon(Icons.add_circle_outline, size: markSize);
-    final balanceMark = Icon(
-      Icons.circle,
-      size: markSize,
-      color: colors.onSurface,
+    final producedMark = RadarPulse(
+      child: const Icon(Icons.add_circle_outline, size: markSize),
+      builder: (phase, child) => CustomPaint(
+        painter: _RadarLegendDot(
+          color: colors.onSurface,
+          phase: phase,
+          drawDot: false,
+        ),
+        child: child,
+      ),
+    );
+    final balanceMark = RadarPulse(
+      builder: (phase, _) => CustomPaint(
+        size: const Size.square(markSize),
+        painter: _RadarLegendDot(color: colors.onSurface, phase: phase),
+      ),
     );
     return Column(
       children: [
@@ -841,6 +876,7 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
         SizedBox(
           height: 22,
           child: Stack(
+            clipBehavior: Clip.none,
             children: [
               const PositionedDirectional(
                 start: markSize / 2,
@@ -859,7 +895,7 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
                   2 * remaining / maximum - 1,
                   -1,
                 ),
-                child: _sweepingMark(balanceMark),
+                child: balanceMark,
               ),
             ],
           ),
@@ -878,31 +914,7 @@ class _CapacityBudgetIndicatorState extends State<CapacityBudgetIndicator>
     );
   }
 
-  Widget _sweepingMark(Icon marker) => AnimatedBuilder(
-    animation: _sweep,
-    child: marker,
-    builder: (context, child) {
-      final progress = _sweep.value;
-      if (progress == 0 || progress == 1) return child!;
-      final center = -3 + 6 * progress;
-      return ShaderMask(
-        blendMode: BlendMode.srcATop,
-        shaderCallback: (bounds) => LinearGradient(
-          begin: Alignment(center - 1, -.65),
-          end: Alignment(center + 1, .65),
-          colors: const [
-            Colors.transparent,
-            Color(0x66fff6d8),
-            Colors.transparent,
-          ],
-          stops: const [.2, .5, .8],
-        ).createShader(bounds),
-        child: child,
-      );
-    },
-  );
-
-  Widget _legendEntry(Icon marker, String label) => Row(
+  Widget _legendEntry(Widget marker, String label) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       marker,
@@ -917,7 +929,6 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
     required this.baseline,
     required this.currentMarker,
     required this.radarPhase,
-    required this.markerOutline,
     required this.maximum,
     required this.relativeColors,
     required this.markerColor,
@@ -928,7 +939,6 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
   final int? baseline;
   final int? currentMarker;
   final double? radarPhase;
-  final Color markerOutline;
   final int maximum;
   final bool relativeColors;
   final Color markerColor;
@@ -1014,6 +1024,14 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
         : active.right - active.width * fraction;
     if (start != null) {
       final x = markerX(fraction);
+      if (start != currentMarker) {
+        paintRadarRing(
+          context.canvas,
+          Offset(x, full.center.dy),
+          markerColor,
+          radarPhase,
+        );
+      }
       context.canvas.drawLine(
         Offset(x, full.top - 10),
         Offset(x, full.bottom + 10),
@@ -1025,8 +1043,15 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
     if (currentMarker case final current? when maximum > 0) {
       final center = Offset(markerX(current / maximum), full.center.dy);
       paintRadarRing(context.canvas, center, markerColor, radarPhase);
-      context.canvas.drawCircle(center, 5.5, Paint()..color = markerOutline);
-      context.canvas.drawCircle(center, 4, Paint()..color = markerColor);
+      paintCurrentDot(context.canvas, center);
+    } else {
+      paintRadarRing(
+        context.canvas,
+        thumbCenter,
+        markerColor,
+        radarPhase,
+        scale: 1.3,
+      );
     }
   }
 

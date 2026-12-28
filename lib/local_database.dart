@@ -40,6 +40,8 @@ class DailyChoices extends Table {
   Set<Column> get primaryKey => {day};
 }
 
+const defaultDarkMode = true;
+
 class AppearancePreferences extends Table {
   IntColumn get id => integer().customConstraint('NOT NULL CHECK (id = 1)')();
   BoolColumn get darkMode => boolean()();
@@ -363,8 +365,9 @@ class LocalDatabase extends _$LocalDatabase {
   Stream<AppearancePreference?> watchAppearance() =>
       select(appearancePreferences).watchSingleOrNull();
 
-  Stream<bool> watchDarkMode() =>
-      watchAppearance().map((preference) => preference?.darkMode ?? false);
+  Stream<bool> watchDarkMode() => watchAppearance().map(
+    (preference) => preference?.darkMode ?? defaultDarkMode,
+  );
 
   Future<void> saveCapacityVisibility(bool show) async {
     await transaction(() async {
@@ -375,7 +378,7 @@ class LocalDatabase extends _$LocalDatabase {
         await into(appearancePreferences).insert(
           AppearancePreferencesCompanion.insert(
             id: const Value(1),
-            darkMode: false,
+            darkMode: defaultDarkMode,
             showCapacityPoints: Value(show),
           ),
         );
@@ -397,7 +400,7 @@ class LocalDatabase extends _$LocalDatabase {
       await into(appearancePreferences).insert(
         AppearancePreferencesCompanion.insert(
           id: const Value(1),
-          darkMode: false,
+          darkMode: defaultDarkMode,
           nuppuIntroduced: const Value(true),
         ),
       );
@@ -677,7 +680,7 @@ class LocalDatabase extends _$LocalDatabase {
             .get();
     if (attempts.length < 6) return null;
 
-    final window = const Duration(hours: 4).inMilliseconds;
+    final window = preparationWindow.inMilliseconds;
     final earlierActions =
         await (select(actionRuns)
               ..where(

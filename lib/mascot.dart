@@ -1,18 +1,23 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
 
 class NuppuMascot extends StatelessWidget {
-  const NuppuMascot({super.key, this.size = 46});
+  const NuppuMascot({super.key, this.size = 46, this.speech});
 
   final double size;
+  final AnimationController? speech;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size.square(size), painter: _NuppuPainter()),
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _NuppuPainter(speech: speech),
+    ),
   );
 }
 
@@ -99,31 +104,190 @@ class _AnimatedNuppuMascotState extends State<AnimatedNuppuMascot>
   }
 }
 
-class MascotConversation extends StatelessWidget {
+class MascotMessage {
+  const MascotMessage(this.text, {this.icon});
+
+  final String text;
+  final IconData? icon;
+}
+
+class MascotConversation extends StatefulWidget {
   const MascotConversation({
     super.key,
-    required this.bubbles,
+    required this.messages,
     this.mascotSize = 46,
+    this.mascotAbove = false,
   });
 
-  final List<Widget> bubbles;
+  final List<MascotMessage> messages;
   final double mascotSize;
+  final bool mascotAbove;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 4,
-    children: [
-      NuppuMascot(size: mascotSize),
-      Expanded(
-        child: Column(
+  State<MascotConversation> createState() => _MascotConversationState();
+}
+
+class _MascotConversationState extends State<MascotConversation>
+    with SingleTickerProviderStateMixin {
+  late final _typing = AnimationController(vsync: this);
+  late List<List<String>> _letters;
+  late int _total;
+  bool _showImmediately = false;
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _setMessages();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _showImmediately =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    _visible = TickerMode.valuesOf(context).enabled;
+    _syncTyping();
+  }
+
+  @override
+  void didUpdateWidget(MascotConversation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (listEquals(
+      widget.messages.map((message) => message.text).toList(),
+      oldWidget.messages.map((message) => message.text).toList(),
+    )) {
+      return;
+    }
+    _setMessages();
+    _typing.reset();
+    _syncTyping();
+  }
+
+  void _syncTyping() {
+    if (_showImmediately) {
+      _typing.value = 1;
+    } else if (!_visible) {
+      _typing.stop();
+    } else if (!_typing.isCompleted && !_typing.isAnimating) {
+      _typing.forward();
+    }
+  }
+
+  void _setMessages() {
+    _letters = [
+      for (final message in widget.messages) message.text.characters.toList(),
+    ];
+    _total = _letters.fold(0, (total, message) => total + message.length);
+    _typing.duration = Duration(milliseconds: _total * 24);
+  }
+
+  @override
+  void dispose() {
+    _typing.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final speech = _showImmediately ? null : _typing;
+    final bubbles = AnimatedBuilder(
+      animation: _typing,
+      builder: (context, _) {
+        var remaining = (_typing.value * _total).floor();
+        final children = <Widget>[];
+        for (final (index, letters) in _letters.indexed) {
+          children.add(
+            _bubble(
+              context,
+              index,
+              letters,
+              remaining.clamp(0, letters.length),
+            ),
+          );
+          remaining -= letters.length;
+        }
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 6,
-          children: bubbles,
-        ),
+          spacing: 8,
+          children: children,
+        );
+      },
+    );
+    if (widget.mascotAbove) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Center(
+            child: AnimatedNuppuMascot(size: widget.mascotSize, speech: speech),
+          ),
+          bubbles,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        NuppuMascot(size: widget.mascotSize, speech: speech),
+        Expanded(child: bubbles),
+      ],
+    );
+  }
+
+  Widget _bubble(
+    BuildContext context,
+    int index,
+    List<String> letters,
+    int visible,
+  ) {
+    final message = widget.messages[index];
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyLarge?.copyWith(
+      fontSize: widget.mascotAbove ? 18 : 16,
+      fontWeight: FontWeight.w600,
+    );
+    final text = visible == letters.length
+        ? Text(message.text, style: style)
+        : Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: letters.take(visible).join()),
+                TextSpan(
+                  text: letters.skip(visible).join(),
+                  style: const TextStyle(color: Colors.transparent),
+                ),
+              ],
+            ),
+            style: style,
+            semanticsLabel: message.text,
+          );
+    return Opacity(
+      opacity: visible == 0 ? 0 : 1,
+      child: MascotSpeechBubble(
+        tail: widget.mascotAbove
+            ? (index == 0 ? MascotBubbleTail.top : MascotBubbleTail.none)
+            : MascotBubbleTail.leading,
+        child: message.icon == null
+            ? text
+            : Row(
+                spacing: 8,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      message.icon,
+                      size: 20,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  Expanded(child: text),
+                ],
+              ),
       ),
-    ],
-  );
+    );
+  }
 }
 
 enum MascotBubbleTail { leading, top, none }

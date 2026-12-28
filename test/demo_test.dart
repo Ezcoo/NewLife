@@ -9,9 +9,11 @@ void main() {
   test(
     'demo history covers 30 days with varied ratings and completion',
     () async {
-      final database = LocalDatabase(NativeDatabase.memory());
+      final database = await openFreshDemoDatabase(
+        today: DateTime(2026, 12, 27),
+      );
       addTearDown(database.close);
-      await seedDemoHistory(database, today: DateTime(2026, 12, 27));
+      expect(await database.readPreparation('preset:trash'), 'preset:shower');
 
       final days = await database.readDailyCapacityHistory();
       expect(days, hasLength(30));
@@ -63,12 +65,11 @@ void main() {
     addTearDown(() => directory.delete(recursive: true));
     final file = await File('demo/newlife_demo.sqlite')
         .copy('${directory.path}/newlife_demo.sqlite');
-    final database = await openDemoDatabase(
-      file,
-      today: DateTime(2026, 12, 28),
-    );
+    final database = LocalDatabase(NativeDatabase(file));
     addTearDown(database.close);
-    expect(await database.readDailyCapacityHistory(), hasLength(30));
+    final days = await database.readDailyCapacityHistory();
+    expect(days, hasLength(30));
+    final snapshotDate = DateTime.parse('${days.first.day}T23:59:00Z');
     expect((await database.readActionStatistics()).runs, hasLength(147));
     expect(await database.readPreparation('preset:trash'), 'preset:shower');
     expect(await database.readPreparation('preset:meal'), isNull);
@@ -76,7 +77,7 @@ void main() {
       final match = await database.suggestPreparation(
         actionKey: 'preset:meal',
         capacity: capacity,
-        now: DateTime.utc(2026, 12, 28),
+        now: snapshotDate,
         candidateKeys: {'preset:rest', 'preset:shower'},
       );
       expect(match?.key, 'preset:rest');

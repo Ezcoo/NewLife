@@ -11,6 +11,7 @@ import 'local_database.dart';
 import 'mascot.dart';
 import 'nuppu_welcome.dart';
 import 'suggestion.dart';
+import 'statistics_highlights.dart';
 import 'action_statistics.dart';
 
 void main() {
@@ -80,14 +81,14 @@ class _NewLifeAppState extends State<NewLifeApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       theme: _lightTheme,
       darkTheme: _darkTheme,
-      themeMode: appearance.data?.darkMode == true
+      themeMode: (appearance.data?.darkMode ?? defaultDarkMode)
           ? ThemeMode.dark
           : ThemeMode.light,
       home: _Today(
         database: widget.database,
         darkMode: appearance.connectionState == ConnectionState.waiting
             ? null
-            : appearance.data?.darkMode ?? false,
+            : appearance.data?.darkMode ?? defaultDarkMode,
         showCapacityPoints: appearance.data?.showCapacityPoints ?? false,
       ),
     ),
@@ -520,16 +521,6 @@ class _TodayState extends State<_Today> {
         : (_strings.dailyActionsSmallSteps, Icons.favorite_rounded);
 
     final colors = Theme.of(context).colorScheme;
-    Widget comment(String text, IconData icon) => MascotSpeechBubble(
-      child: Row(
-        spacing: 8,
-        children: [
-          ExcludeSemantics(child: Icon(icon, size: 20, color: colors.primary)),
-          Expanded(child: Text(text)),
-        ],
-      ),
-    );
-
     return _SectionCard(
       children: [
         Semantics(
@@ -553,12 +544,15 @@ class _TodayState extends State<_Today> {
         ),
         const SizedBox(height: 8),
         MascotConversation(
-          bubbles: [
-            comment(recoveryComment, recoveryIcon),
+          messages: [
+            MascotMessage(recoveryComment, icon: recoveryIcon),
             if (hasRecordedAction || spent > 0 || restored > 0)
-              comment(activityComment, activityIcon),
+              MascotMessage(activityComment, icon: activityIcon),
             if (_remaining >= maxCapacityPoints * 3 ~/ 4)
-              comment(_strings.dailyOptionalEffort, Icons.lightbulb_outline),
+              MascotMessage(
+                _strings.dailyOptionalEffort,
+                icon: Icons.lightbulb_outline,
+              ),
           ],
         ),
       ],
@@ -599,6 +593,24 @@ class _TodayState extends State<_Today> {
             }),
       icon: const Icon(Icons.volunteer_activism_outlined),
       label: Text(_strings.openActions),
+    ),
+    const SizedBox(height: 8),
+    Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _openStatistics,
+          icon: const Icon(Icons.bar_chart_outlined),
+          label: Text(_strings.statisticsTitle),
+        ),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _openHighlights,
+          icon: const Icon(Icons.auto_awesome_outlined),
+          label: Text(_strings.statisticsHighlightsTitle),
+        ),
+      ],
     ),
   ]);
 
@@ -951,6 +963,15 @@ class _TodayState extends State<_Today> {
       _hidePreparation = true;
       _taskTarget = null;
     }
+  }
+
+  Future<void> _openHighlights() async {
+    final highlights = readStatisticsHighlights(_database, _todayKey());
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => StatisticsHighlightsPage(highlights: highlights),
+      ),
+    );
   }
 
   Future<void> _openStatistics() async {
@@ -1478,6 +1499,19 @@ class _TodayState extends State<_Today> {
     }
   }
 
+  Widget _themeToggle() {
+    final darkMode = widget.darkMode ?? defaultDarkMode;
+    return IconButton(
+      tooltip: darkMode ? _strings.useLightMode : _strings.useDarkMode,
+      icon: Icon(
+        darkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+      ),
+      onPressed: _busy || widget.darkMode == null
+          ? null
+          : () => _change(() => _database.saveDarkMode(!darkMode)),
+    );
+  }
+
   @override
   void dispose() {
     _clock.cancel();
@@ -1492,6 +1526,7 @@ class _TodayState extends State<_Today> {
         welcome: _nuppuWelcome ??= readNuppuWelcome(_database),
         busy: _busy,
         onContinue: _dismissNuppuWelcome,
+        themeToggle: _themeToggle(),
       );
     }
     return PopScope(
@@ -1503,21 +1538,7 @@ class _TodayState extends State<_Today> {
         appBar: AppBar(
           leading: _showActions ? BackButton(onPressed: _back) : null,
           actions: [
-            IconButton(
-              tooltip: widget.darkMode == true
-                  ? _strings.useLightMode
-                  : _strings.useDarkMode,
-              icon: Icon(
-                widget.darkMode == true
-                    ? Icons.light_mode_outlined
-                    : Icons.dark_mode_outlined,
-              ),
-              onPressed: _busy || widget.darkMode == null
-                  ? null
-                  : () => _change(
-                      () => _database.saveDarkMode(widget.darkMode != true),
-                    ),
-            ),
+            _themeToggle(),
             if (_task == null)
               PopupMenuButton<Future<void> Function()>(
                 enabled: !_busy,
@@ -1532,13 +1553,14 @@ class _TodayState extends State<_Today> {
                     ),
                     child: Text(_strings.showCapacityPoints),
                   ),
-                  PopupMenuItem(
-                    value: _openStatistics,
-                    child: _MenuLabel(
-                      label: _strings.statisticsTitle,
-                      icon: Icons.bar_chart_outlined,
+                  if (_showActions)
+                    PopupMenuItem(
+                      value: _openStatistics,
+                      child: _MenuLabel(
+                        label: _strings.statisticsTitle,
+                        icon: Icons.bar_chart_outlined,
+                      ),
                     ),
-                  ),
                   if (!_showActions)
                     PopupMenuItem(
                       value: _erase,

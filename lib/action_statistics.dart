@@ -1,16 +1,18 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui show Gradient;
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'action_preparation.dart';
 import 'capacity_points.dart';
-import 'capacity_slider.dart'
-    show capacityColor, paintRadarRing, radarPulseDuration;
+import 'capacity_statistics.dart';
+import 'capacity_trend_plot.dart';
+import 'capacity_slider.dart' show capacityColor;
 import 'l10n/app_localizations.dart';
 import 'local_database.dart';
 import 'mascot.dart';
+
+export 'capacity_trend_plot.dart' show CapacitySeriesPainter;
 
 class ActionStatisticsPage extends StatefulWidget {
   const ActionStatisticsPage({
@@ -39,10 +41,12 @@ class ActionStatisticsPage extends StatefulWidget {
 
 class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
   bool _showCharts = true;
+  StatisticsRange _range = StatisticsRange.all;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final iconColor = Theme.of(context).colorScheme.primary;
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.statisticsTitle),
@@ -52,7 +56,10 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
                 ? strings.statisticsShowDetails
                 : strings.statisticsShowCharts,
             onPressed: () => setState(() => _showCharts = !_showCharts),
-            icon: Icon(_showCharts ? Icons.list_alt : Icons.bar_chart_outlined),
+            icon: Icon(
+              _showCharts ? Icons.list_alt : Icons.bar_chart_outlined,
+              color: iconColor,
+            ),
           ),
         ],
       ),
@@ -103,17 +110,6 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  _CapacityTrends(
-                    history: widget.dailyHistory,
-                    chart: _showCharts,
-                  ),
-                  const SizedBox(height: 12),
-                  _DailyCapacityHistory(
-                    history: widget.dailyHistory,
-                    today: widget.today,
-                    chart: _showCharts,
-                  ),
-                  const SizedBox(height: 16),
                   Text(
                     strings.statisticsActionsGroup,
                     style: Theme.of(context).textTheme.titleLarge,
@@ -129,11 +125,6 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
                   if (data.runs.isEmpty)
                     Text(strings.statisticsEmpty, textAlign: TextAlign.center)
                   else ...[
-                    Text(
-                      strings.statisticsExplanation,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
                     _HelpfulActionsCard(
                       actions: helpfulActions,
                       chart: _showCharts,
@@ -141,11 +132,30 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
                     const SizedBox(height: 8),
                     Card.outlined(
                       child: ExpansionTile(
-                        leading: const Icon(Icons.format_list_numbered),
+                        leading: Icon(
+                          Icons.format_list_numbered,
+                          color: iconColor,
+                        ),
                         title: Text(strings.statisticsSharedSteps),
                         children: _stepStatistics(context, data.visits),
                       ),
                     ),
+                  ],
+                  const SizedBox(height: 16),
+                  _CapacityTrends(
+                    history: widget.dailyHistory,
+                    chart: _showCharts,
+                    today: widget.today,
+                    range: _range,
+                    onRangeChanged: (range) => setState(() => _range = range),
+                  ),
+                  const SizedBox(height: 12),
+                  _DailyCapacityHistory(
+                    history: widget.dailyHistory,
+                    today: widget.today,
+                    chart: _showCharts,
+                  ),
+                  if (runsByAction.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Text(
                       strings.statisticsPerAction,
@@ -157,6 +167,7 @@ class _ActionStatisticsPageState extends State<ActionStatisticsPage> {
                           leading: Icon(
                             widget.iconsByActionKey[runs.key] ??
                                 Icons.favorite_border,
+                            color: iconColor,
                           ),
                           title: Text(runs.value.last.description),
                           children: [
@@ -327,7 +338,20 @@ class _PreparationStatisticsCard extends StatelessWidget {
             names.first,
             names.skip(1).join(strings.statisticsPreparationThen),
           );
-          if (!chart) return Text(names.join(' → '), semanticsLabel: spoken);
+          const bold = TextStyle(fontWeight: FontWeight.bold);
+          if (!chart) {
+            return Text.rich(
+              TextSpan(
+                children: [
+                  for (final (index, name) in names.indexed) ...[
+                    if (index > 0) const TextSpan(text: ' → '),
+                    TextSpan(text: name, style: bold),
+                  ],
+                ],
+              ),
+              semanticsLabel: spoken,
+            );
+          }
           return Semantics(
             label: spoken,
             excludeSemantics: true,
@@ -341,13 +365,19 @@ class _PreparationStatisticsCard extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 6,
                     children: [
-                      if (index > 0) const Icon(Icons.arrow_forward, size: 16),
+                      if (index > 0)
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       Chip(
                         avatar: Icon(
                           icons[key] ?? Icons.favorite_border,
                           size: 18,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
-                        label: Text(labels[key] ?? key),
+                        label: Text(labels[key] ?? key, style: bold),
                       ),
                     ],
                   ),
@@ -358,7 +388,10 @@ class _PreparationStatisticsCard extends StatelessWidget {
 
         return Card.outlined(
           child: ExpansionTile(
-            leading: const Icon(Icons.account_tree_outlined),
+            leading: Icon(
+              Icons.account_tree_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             title: Text(strings.statisticsPreparationTitle),
             children: [
               Padding(
@@ -561,96 +594,40 @@ Color _changeColor(ColorScheme colors, double change) {
   )!;
 }
 
-enum _CapacitySeries {
-  net,
-  activity,
-  start,
-  end;
-
-  int value(DailyCapacitySample day) => switch (this) {
-    net => day.end - day.start,
-    activity => day.activity,
-    start => day.start,
-    end => day.end,
-  };
-
-  IconData get icon => switch (this) {
-    net => Icons.compare_arrows,
-    activity => Icons.swap_vert,
-    start => Icons.wb_sunny_outlined,
-    end => Icons.bedtime_outlined,
-  };
-
-  (String, String) labels(AppLocalizations strings) => switch (this) {
-    net => (strings.statisticsTrendNet, strings.statisticsTrendNetDescription),
-    activity => (
-      strings.statisticsTrendActivity,
-      strings.statisticsTrendActivityDescription,
-    ),
-    start => (
-      strings.statisticsTrendStart,
-      strings.statisticsTrendStartDescription,
-    ),
-    end => (strings.statisticsTrendEnd, strings.statisticsTrendEndDescription),
-  };
-}
-
-class _CapacityTrends extends StatefulWidget {
-  const _CapacityTrends({required this.history, required this.chart});
+class _CapacityTrends extends StatelessWidget {
+  const _CapacityTrends({
+    required this.history,
+    required this.chart,
+    required this.today,
+    required this.range,
+    required this.onRangeChanged,
+  });
 
   final Future<List<DailyCapacitySample>> history;
   final bool chart;
-
-  @override
-  State<_CapacityTrends> createState() => _CapacityTrendsState();
-}
-
-class _CapacityTrendsState extends State<_CapacityTrends>
-    with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: radarPulseDuration,
-  );
-  bool _reduceMotion = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
-    _syncPulse();
-  }
-
-  @override
-  void didUpdateWidget(_CapacityTrends oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.chart != oldWidget.chart) _syncPulse();
-  }
-
-  void _syncPulse() {
-    if (widget.chart && !_reduceMotion) {
-      if (!_pulse.isAnimating) _pulse.repeat();
-    } else {
-      _pulse.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
+  final String today;
+  final StatisticsRange range;
+  final ValueChanged<StatisticsRange> onRangeChanged;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     return FutureBuilder(
-      future: widget.history,
+      future: history,
       builder: (context, snapshot) {
         if (snapshot.hasError) return Text(strings.statisticsLoadError);
         final data = snapshot.data;
         if (data == null) return const LinearProgressIndicator();
-        if (data.isEmpty) return Text(strings.statisticsNoDailyCapacity);
-        final days = data.reversed.toList();
+        final history = recordedCapacityThrough(data, today);
+        if (history.isEmpty) return Text(strings.statisticsNoDailyCapacity);
+        final todayDate = DateTime.parse('${today}T00:00:00Z');
+        final cutoffs = {
+          for (final range in StatisticsRange.values)
+            range: range.firstDay(todayDate),
+        };
+        bool hasData(String? cutoff) =>
+            hasEnoughCapacityHistory(history, cutoff);
+        final days = capacityInRange(history, cutoffs[range]);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
@@ -659,15 +636,35 @@ class _CapacityTrendsState extends State<_CapacityTrends>
               strings.statisticsCapacityTrend,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            Text(strings.statisticsCapacityTrendRange),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final option in StatisticsRange.values)
+                  ChoiceChip(
+                    label: Text(option.label(strings)),
+                    selected: option == range,
+                    onSelected: hasData(cutoffs[option])
+                        ? (selected) {
+                            if (selected) onRangeChanged(option);
+                          }
+                        : null,
+                  ),
+              ],
+            ),
+            if (cutoffs.values.any((cutoff) => !hasData(cutoff)))
+              Text(
+                strings.statisticsRangeAvailability,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             for (final (label, seriesGroup) in [
               (
                 strings.statisticsChangeGroup,
-                [_CapacitySeries.net, _CapacitySeries.activity],
+                [CapacitySeries.net, CapacitySeries.activity],
               ),
               (
                 strings.statisticsLevelsGroup,
-                [_CapacitySeries.start, _CapacitySeries.end],
+                [CapacitySeries.start, CapacitySeries.end],
               ),
             ]) ...[
               Padding(
@@ -680,9 +677,9 @@ class _CapacityTrendsState extends State<_CapacityTrends>
               for (final series in seriesGroup)
                 _CapacityTrendCard(
                   days: days,
+                  range: range,
                   series: series,
-                  chart: widget.chart,
-                  pulse: _reduceMotion ? null : _pulse,
+                  chart: chart,
                 ),
             ],
           ],
@@ -695,15 +692,15 @@ class _CapacityTrendsState extends State<_CapacityTrends>
 class _CapacityTrendCard extends StatelessWidget {
   const _CapacityTrendCard({
     required this.days,
+    required this.range,
     required this.series,
     required this.chart,
-    required this.pulse,
   });
 
   final List<DailyCapacitySample> days;
-  final _CapacitySeries series;
+  final StatisticsRange range;
+  final CapacitySeries series;
   final bool chart;
-  final Animation<double>? pulse;
 
   @override
   Widget build(BuildContext context) {
@@ -711,29 +708,20 @@ class _CapacityTrendCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final (title, description) = series.labels(strings);
     final date = DateFormat.yMMMd(strings.localeName);
-    final format = NumberFormat.decimalPatternDigits(
-      locale: strings.localeName,
-      decimalDigits: 1,
-    );
-    final values = days.map(series.value).toList();
-    final change = _recentChange(values);
-    final trendNote = series == _CapacitySeries.activity
-        ? switch (change) {
-            null => strings.statisticsTrendEarly,
-            >= 1 => strings.statisticsActivityHigher,
-            <= -1 => strings.statisticsActivityLower,
-            _ => strings.statisticsActivitySteady,
-          }
-        : _capacityTrendNote(strings, change);
-    final average =
-        values.fold(0, (total, value) => total + value) / values.length;
-    final min = series == _CapacitySeries.net ? -maxCapacityPoints : 0;
-    final max = series == _CapacitySeries.activity
-        ? values.fold(maxCapacityPoints, math.max)
-        : maxCapacityPoints;
-    String number(double value) => series == _CapacitySeries.net
-        ? _formatChange(value, format)
-        : format.format(value);
+    final samples = [
+      for (final day in days)
+        (day: calendarDay(day.day), value: series.value(day)),
+    ];
+    final overall = fitTrend(samples);
+    final period = range.trendPeriod(strings);
+    final trendNote = switch (overall == null
+        ? null
+        : overall.end - overall.start) {
+      null => strings.statisticsSelectedTrendEarly,
+      >= 1 => strings.statisticsSelectedTrendHigher(period),
+      <= -1 => strings.statisticsSelectedTrendLower(period),
+      _ => strings.statisticsSelectedTrendSteady(period),
+    };
     return Card.outlined(
       child: ExpansionTile(
         leading: Icon(series.icon, color: colors.primary),
@@ -750,80 +738,16 @@ class _CapacityTrendCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: colors.onSurfaceVariant),
                 ),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 4,
-                  children: [
-                    Text(strings.statisticsTrendAverage(number(average))),
-                    Text(
-                      strings.statisticsTrendLatest(
-                        number(values.last.toDouble()),
-                      ),
-                    ),
-                  ],
-                ),
-                if (chart) ...[
-                  Row(
-                    children: [
-                      SizedBox(
-                        height: 118,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(min < 0 ? '+$max' : '$max'),
-                            if (min < 0) const Text('0'),
-                            Text('$min'),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 118,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: _CapacitySeriesPainter(
-                                    days,
-                                    values,
-                                    min,
-                                    max,
-                                    series,
-                                    colors,
-                                  ),
-                                ),
-                              ),
-                              if (pulse case final animation?)
-                                CustomPaint(
-                                  painter: _CapacityEndpointPulse(
-                                    animation: animation,
-                                    singleDay: days.length == 1,
-                                    position: (values.last - min) / (max - min),
-                                    color: _CapacitySeriesPainter.seriesColor(
-                                      series,
-                                      max,
-                                      values.last.toDouble(),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                if (chart)
+                  CapacityTrendPlot(
+                    samples: samples,
+                    series: series,
+                    trend: overall,
+                    firstLabel: date.format(DateTime.parse(days.first.day)),
+                    lastLabel: days.length > 1
+                        ? date.format(DateTime.parse(days.last.day))
+                        : null,
                   ),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 12,
-                    children: [
-                      Text(date.format(DateTime.parse(days.first.day))),
-                      if (days.length > 1)
-                        Text(date.format(DateTime.parse(days.last.day))),
-                    ],
-                  ),
-                ],
                 _TrendNote(trendNote),
               ],
             ),
@@ -840,156 +764,8 @@ class _TrendNote extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => MascotConversation(
-    mascotSize: 36,
-    bubbles: [
-      MascotSpeechBubble(
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
-    ],
-  );
-}
-
-class _CapacitySeriesPainter extends CustomPainter {
-  _CapacitySeriesPainter(
-    this.days,
-    this.values,
-    this.min,
-    this.max,
-    this.series,
-    this.colors,
-  );
-
-  final List<DailyCapacitySample> days;
-  final List<int> values;
-  final int min;
-  final int max;
-  final _CapacitySeries series;
-  final ColorScheme colors;
-
-  static Color seriesColor(_CapacitySeries series, int max, double value) =>
-      switch (series) {
-        _CapacitySeries.net => capacityColor(
-          ((value + maxCapacityPoints) / 2).round(),
-        ),
-        _CapacitySeries.activity => capacityColor(
-          (value / max * maxCapacityPoints).round(),
-        ),
-        _ => capacityColor(value.round()),
-      };
-
-  Color _color(double value) => seriesColor(series, max, value);
-
-  static Rect chartRect(Size size) =>
-      Rect.fromLTWH(4, 17, math.max(0, size.width - 21), size.height - 34);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final chart = chartRect(size);
-    final dates = [
-      for (final day in days) DateTime.parse('${day.day}T00:00:00Z'),
-    ];
-    final duration = dates.last.difference(dates.first).inDays;
-    Offset position(int index) {
-      final time = duration == 0
-          ? .5
-          : dates[index].difference(dates.first).inDays / duration;
-      return Offset(
-        chart.left + chart.width * time,
-        chart.bottom - chart.height * (values[index] - min) / (max - min),
-      );
-    }
-
-    final grid = Paint()..color = colors.outlineVariant;
-    for (final fraction in [0.0, .5, 1.0]) {
-      final y = chart.top + chart.height * fraction;
-      canvas.drawLine(Offset(chart.left, y), Offset(chart.right, y), grid);
-    }
-    final stroke = Paint()
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    void drawSegment(Offset from, Offset to, int a, int b) {
-      if (from == to) return;
-      const stops = [0.0, .25, .5, .75, 1.0];
-      stroke.shader = ui.Gradient.linear(from, to, [
-        for (final stop in stops) _color(a + (b - a) * stop),
-      ], stops);
-      canvas.drawLine(from, to, stroke);
-    }
-
-    for (var index = 1; index < values.length; index++) {
-      final a = values[index - 1];
-      final b = values[index];
-      final from = position(index - 1);
-      final to = position(index);
-      if (series == _CapacitySeries.net && a * b < 0) {
-        final zero = Offset.lerp(from, to, a / (a - b))!;
-        drawSegment(from, zero, a, 0);
-        drawSegment(zero, to, 0, b);
-      } else {
-        drawSegment(from, to, a, b);
-      }
-    }
-    stroke.shader = null;
-    for (var index = 0; index < values.length; index++) {
-      canvas.drawCircle(
-        position(index),
-        index == values.length - 1 ? 4 : 3,
-        stroke..color = _color(values[index].toDouble()),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CapacitySeriesPainter oldDelegate) =>
-      days != oldDelegate.days ||
-      values != oldDelegate.values ||
-      min != oldDelegate.min ||
-      max != oldDelegate.max ||
-      series != oldDelegate.series ||
-      colors != oldDelegate.colors;
-}
-
-class _CapacityEndpointPulse extends CustomPainter {
-  _CapacityEndpointPulse({
-    required this.animation,
-    required this.singleDay,
-    required this.position,
-    required this.color,
-  }) : super(repaint: animation);
-
-  final Animation<double> animation;
-  final bool singleDay;
-  final double position;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final chart = _CapacitySeriesPainter.chartRect(size);
-    final point = Offset(
-      singleDay ? chart.center.dx : chart.right,
-      chart.bottom - chart.height * position,
-    );
-    paintRadarRing(
-      canvas,
-      point,
-      color,
-      animation.value,
-      scale: .95,
-      opacity: .8,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CapacityEndpointPulse oldDelegate) =>
-      animation != oldDelegate.animation ||
-      singleDay != oldDelegate.singleDay ||
-      position != oldDelegate.position ||
-      color != oldDelegate.color;
+  Widget build(BuildContext context) =>
+      MascotConversation(mascotSize: 36, messages: [MascotMessage(text)]);
 }
 
 class _SignedCapacityBar extends StatelessWidget {
@@ -1085,7 +861,10 @@ class _DailyCapacityHistory extends StatelessWidget {
     final date = DateFormat.yMMMd(strings.localeName);
     return Card.outlined(
       child: ExpansionTile(
-        leading: const Icon(Icons.calendar_today_outlined),
+        leading: Icon(
+          Icons.calendar_today_outlined,
+          color: Theme.of(context).colorScheme.primary,
+        ),
         title: Text(strings.statisticsDailyCapacity),
         subtitle: Text(strings.statisticsDailyCapacityRange),
         children: [

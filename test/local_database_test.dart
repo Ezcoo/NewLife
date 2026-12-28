@@ -85,7 +85,7 @@ void main() {
       await database.eraseLocalData();
       await database.close();
       database = LocalDatabase(NativeDatabase(file));
-      expect(await database.watchDarkMode().first, isFalse);
+      expect(await database.watchDarkMode().first, isTrue);
       final erasedProgress = await database.readActionProgress('preset:rest');
       expect(erasedProgress.step, 0);
       expect(erasedProgress.legacyExtraSteps, isEmpty);

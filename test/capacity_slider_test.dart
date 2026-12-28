@@ -1,9 +1,34 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:new_life/capacity_slider.dart';
+import 'package:new_life/capacity_statistics.dart';
+import 'package:new_life/capacity_trend_plot.dart';
 import 'package:new_life/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('the chart renders its moving trend glow with motion enabled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CapacityTrendPlot(
+            samples: [(day: 1, value: 40), (day: 2, value: 60)],
+            series: CapacitySeries.start,
+            trend: (start: 40, end: 60),
+            firstLabel: '1',
+            lastLabel: '2',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 2500));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('heart effects appear at both ends when motion is enabled', (
     tester,
   ) async {
@@ -211,7 +236,7 @@ void main() {
     expect(face, findsOneWidget);
   });
   testWidgets(
-    'the budget marker sweeps occasionally and respects reduced motion',
+    'the budget marker pulses periodically and respects reduced motion',
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -220,14 +245,17 @@ void main() {
           home: Scaffold(body: CapacityBudgetIndicator(remaining: 40)),
         ),
       );
-      final sweep = find.byType(ShaderMask);
-      await tester.pump(const Duration(seconds: 6));
-      expect(sweep, findsNothing);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(milliseconds: 420));
-      expect(sweep, findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 420));
-      expect(sweep, findsNothing);
+      final marker = find.descendant(
+        of: find.byType(RadarPulse).last,
+        matching: find.byType(CustomPaint),
+      );
+      CustomPainter painter() => tester.widget<CustomPaint>(marker).painter!;
+      final idle = painter();
+      await tester.pump(radarPulseDuration);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(painter().shouldRepaint(idle), isTrue);
+      await tester.pump(const Duration(milliseconds: 1400));
+      expect(painter().shouldRepaint(idle), isFalse);
 
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
@@ -235,9 +263,9 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
       await tester.pump();
-      await tester.pump(const Duration(seconds: 7));
-      await tester.pump(const Duration(milliseconds: 420));
-      expect(sweep, findsNothing);
+      await tester.pump(radarPulseDuration);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(painter().shouldRepaint(idle), isFalse);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

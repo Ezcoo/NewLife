@@ -1,17 +1,54 @@
 {
   "@@locale": "fi",
   "statisticsTitle": "Tilastot",
+  "statisticsHighlightsTitle": "Tilastopoiminnat",
+  "statisticsHighlightsAttemptOrder": "Kirjatut muutokset arviointijärjestyksessä",
+  "statisticsHighlightsFirstAttempt": "Ensimmäinen arvio",
+  "statisticsHighlightsLastAttempt": "Viimeisin arvio",
+  "statisticsHighlightsTrends": "Myönteiset muutokset",
+  "statisticsHighlightsChains": "Jaksamista tukeneet ketjut",
+  "statisticsHighlightsNoTrends": "Myönteinen suunta voi näkyä selvemmin, kun arvioita kertyy. Voit jatkaa omaan tahtiisi.",
+  "statisticsHighlightsNoChains": "Kirjauksista ei vielä erotu selvästi jaksamista tukenutta ketjua. Saat kokeilla yhtä tekoa kerrallaan.",
+  "statisticsHighlightTrend": "{period} tilastossa ”{measure}” näkyy {description}.",
+  "@statisticsHighlightTrend": {
+    "placeholders": {
+      "period": {"type": "String"},
+      "measure": {"type": "String"},
+      "description": {"type": "String"}
+    }
+  },
+  "statisticsHighlightAction": "Teon ”{action}” aikana jaksaminen koheni keskimäärin {description} ({count} arviota).",
+  "@statisticsHighlightAction": {
+    "placeholders": {
+      "action": {"type": "String"},
+      "description": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "statisticsHighlightChain": "{chain}. Tämän ketjun aikana jaksaminen koheni keskimäärin {description} ({count} arviota).",
+  "@statisticsHighlightChain": {
+    "placeholders": {
+      "chain": {"type": "String"},
+      "description": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
   "statisticsShowDetails": "Näytä luvut",
   "statisticsShowCharts": "Näytä kuvaajat",
   "statisticsCapacityTrend": "Jaksaminen ajan mittaan",
-  "statisticsCapacityTrendRange": "Kaikki päivät, joilta on tallennettu jaksamisarvio.",
+  "statisticsRangeWeek": "Viimeiset 7 päivää",
+  "statisticsRangeMonth": "Viime kuukausi",
+  "statisticsRangeHalfYear": "Viimeiset 6 kk",
+  "statisticsRangeYear": "Viime vuosi",
+  "statisticsRangeAll": "Koko historia",
+  "statisticsRangeAvailability": "Jakson voi valita, kun historia ulottuu sen alkuun ja jaksolta on vähintään kaksi arviota.",
   "statisticsChangeGroup": "Päivän vaihtelut",
   "statisticsLevelsGroup": "Päivän alku ja loppu",
   "statisticsActionsGroup": "Hyvinvointiteot",
   "statisticsTrendNet": "Muutos jaksamisessa päivän aikana",
-  "statisticsTrendNetDescription": "Viimeisin arvio miinus lähtöarvio. Vihreä kertoo noususta ja punainen laskusta.",
+  "statisticsTrendNetDescription": "Viimeisin arvio miinus lähtöarvio.",
   "statisticsTrendActivity": "Aktiivisuuden taso päivittäin",
-  "statisticsTrendActivityDescription": "Hyvinvointiteoissa käytetyt ja palautuneet pisteet yhteensä. Suurempi summa näkyy vihreämpänä.",
+  "statisticsTrendActivityDescription": "Hyvinvointiteoissa käytetyt ja palautuneet pisteet yhteensä.",
   "statisticsTrendStart": "Jaksaminen päivän alussa",
   "statisticsTrendStartDescription": "Kunkin päivän ensimmäinen tallennettu jaksamisarvio.",
   "statisticsTrendEnd": "Jaksaminen päivän lopussa",
@@ -20,16 +57,46 @@
   "statisticsTrendHigher": "Viimeaikaiset arviot ovat nousseet. Voit rauhassa huomata, mikä tuntui auttavan.",
   "statisticsTrendLower": "Viimeaikaiset arviot ovat olleet matalampia. Saat keventää ja levätä, jos siltä tuntuu.",
   "statisticsTrendSteady": "Viimeaikaiset arviot ovat pysyneet melko tasaisina. Pienetkin teot ovat arvokkaita.",
-  "statisticsActivityHigher": "Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa enemmän. Voit silti jatkaa omaan tahtiisi.",
-  "statisticsActivityLower": "Viime kirjauksissa voimavaroja on käytetty ja saatu takaisin yhteensä aiempaa vähemmän. Rauhallisemmillekin päiville on tilaa.",
-  "statisticsActivitySteady": "Kirjattu voimavarojen käyttö ja palautuminen ovat pysyneet yhteensä melko tasaisina. Voit valita sen, mikä tuntuu sopivalta.",
+  "statisticsTrendPeriodWeek": "Viimeisen seitsemän päivän aikana",
+  "statisticsTrendPeriodMonth": "Viimeisen kuukauden aikana",
+  "statisticsTrendPeriodHalfYear": "Viimeisten kuuden kuukauden aikana",
+  "statisticsTrendPeriodYear": "Viimeisen vuoden aikana",
+  "statisticsTrendPeriodAll": "Koko tallennetulla jaksolla",
+  "statisticsSelectedTrendEarly": "Suunta hahmottuu, kun tältä jaksolta kertyy lisää kirjauksia.",
+  "statisticsSelectedTrendHigher": "{period} suunta on ollut nouseva.",
+  "@statisticsSelectedTrendHigher": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "statisticsSelectedTrendLower": "{period} suunta on ollut laskeva.",
+  "@statisticsSelectedTrendLower": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "statisticsSelectedTrendSteady": "{period} suunta on ollut melko tasainen.",
+  "@statisticsSelectedTrendSteady": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "statisticsTrendLineLegend": "Katkoviiva näyttää koko jakson suuntauksen.",
   "statisticsCompletionHigher": "Viime aikoina suurempi osa aloituksista on edennyt loppuun. Voit iloita pienistäkin askelista.",
   "statisticsCompletionLower": "Viime aikoina osa aloituksista on jäänyt aiempaa useammin kesken. On hyvä pysähtyä, kun siltä tuntuu.",
   "statisticsCompletionSteady": "Viime aikoina loppuun edenneiden aloitusten osuus on pysynyt melko samana. Aloittaminenkin on arvokasta.",
-  "statisticsTrendAverage": "Keskiarvo {points} pistettä.",
-  "@statisticsTrendAverage": {"placeholders": {"points": {"type": "String"}}},
-  "statisticsTrendLatest": "Viimeisin {points} pistettä.",
-  "@statisticsTrendLatest": {"placeholders": {"points": {"type": "String"}}},
+  "statisticsRiseSmall": "loivaa nousua",
+  "statisticsRiseModerate": "selvää nousua",
+  "statisticsRiseLarge": "voimakasta nousua",
+  "statisticsGainSmall": "hieman",
+  "statisticsGainModerate": "selvästi",
+  "statisticsGainLarge": "paljon",
   "statisticsDailyCapacity": "Päivittäinen jaksaminen",
   "statisticsDailyCapacityRange": "Viimeiset seitsemän päivää, joilta on arvio",
   "statisticsNoDailyCapacity": "Ei vielä tallennettuja jaksamisarvioita.",
@@ -47,7 +114,7 @@
   "statisticsPreparationTitle": "Erityisen hyvin toimivat kokonaisuudet",
   "statisticsPreparationEmpty": "Ei vielä tallennettuja ketjuja tai toistuvia yhteyksiä kirjauksissa.",
   "statisticsPreparationSaved": "Tallennetut ketjut",
-  "statisticsPreparationOverview": "Näyttää siltä, että tällaiset valinnat ovat erityisen onnistuneita sinun kohdallasi.",
+  "statisticsPreparationOverview": "Tällaiset valinnat näyttävät parantavan oloasi erityisen paljon.",
   "statisticsPreparationPossible": "Mahdolliset yhteydet",
   "statisticsPreparationSequence": "Ensin {first}, sitten {rest}.",
   "@statisticsPreparationSequence": {"placeholders": {"first": {"type": "String"}, "rest": {"type": "String"}}},
@@ -74,7 +141,7 @@
   "statisticsStepFull": "5. Kokeile koko tekoa",
   "statisticsNoAttempts": "Ei vielä aloituksia.",
   "statisticsNoRatings": "Ei vielä arvioita voimavarojen muutoksesta.",
-  "statisticsCompletion": "Valmiiksi {percent} ({completed}/{started})",
+  "statisticsCompletion": "Onnistuneiden tekojen osuus kaikista yrityksistä {percent} ({completed}/{started})",
   "statisticsAverageNet": "Keskimääräinen muutos {points} pistettä.",
   "statisticsRatingCount": "Arvioita keskiarvossa {count}",
   "@statisticsCompletion": {
