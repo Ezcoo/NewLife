@@ -13,12 +13,32 @@ import 'main.dart' show NewLifeApp;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final today = DateTime.now();
+  const fresh = bool.fromEnvironment('NEWLIFE_FRESH_DEMO');
+  final database = fresh
+      ? await openFreshDemoDatabase(today: today)
+      : await _openInstalledDemo(today);
+  runApp(NewLifeApp(database: database));
+}
+
+Future<LocalDatabase> _openInstalledDemo(DateTime today) async {
   final support = await getApplicationSupportDirectory();
   final file = File(
     path.join(support.path, 'new_life_demo', 'newlife_demo.sqlite'),
   );
-  final database = await openDemoDatabase(file, today: DateTime.now());
-  runApp(NewLifeApp(database: database));
+  return openDemoDatabase(file, today: today);
+}
+
+Future<LocalDatabase> openFreshDemoDatabase({required DateTime today}) async {
+  final database = LocalDatabase(NativeDatabase.memory());
+  try {
+    await seedDemoHistory(database, today: today);
+    await seedDemoPreparations(database, today: today);
+    return database;
+  } catch (_) {
+    await database.close();
+    rethrow;
+  }
 }
 
 Future<LocalDatabase> openDemoDatabase(
