@@ -369,6 +369,60 @@ abstract class AppLocalizations {
   /// **'{period} suunta on ollut melko tasainen.'**
   String statisticsSelectedTrendSteady(String period);
 
+  /// No description provided for @statisticsLevelNetLower.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksamista oli päivän lopussa keskimäärin vähemmän kuin aamulla. Palautumiselle saa antaa tilaa.'**
+  String get statisticsLevelNetLower;
+
+  /// No description provided for @statisticsLevelNetHigher.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksamista oli päivän lopussa keskimäärin enemmän kuin aamulla.'**
+  String get statisticsLevelNetHigher;
+
+  /// No description provided for @statisticsLevelNetSteady.
+  ///
+  /// In fi, this message translates to:
+  /// **'Aamun ja illan jaksamisarviot olivat keskimäärin lähellä toisiaan.'**
+  String get statisticsLevelNetSteady;
+
+  /// No description provided for @statisticsLevelActivityLow.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kirjattua aktiivisuutta oli melko vähän. Rauhallisetkin päivät ovat arvokkaita.'**
+  String get statisticsLevelActivityLow;
+
+  /// No description provided for @statisticsLevelActivityModerate.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kirjattu aktiivisuus oli tällä jaksolla keskimäärin kohtalaista.'**
+  String get statisticsLevelActivityModerate;
+
+  /// No description provided for @statisticsLevelActivityHigh.
+  ///
+  /// In fi, this message translates to:
+  /// **'Kirjattua aktiivisuutta oli tällä jaksolla keskimäärin runsaasti.'**
+  String get statisticsLevelActivityHigh;
+
+  /// No description provided for @statisticsLevelCapacityLow.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksamisarviot olivat keskimäärin melko matalia. Voit edetä omaan tahtiisi.'**
+  String get statisticsLevelCapacityLow;
+
+  /// No description provided for @statisticsLevelCapacityModerate.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksamisarviot olivat keskimäärin asteikon keskivaiheilla.'**
+  String get statisticsLevelCapacityModerate;
+
+  /// No description provided for @statisticsLevelCapacityHigh.
+  ///
+  /// In fi, this message translates to:
+  /// **'Jaksamisarviot olivat keskimäärin asteikon yläpäässä.'**
+  String get statisticsLevelCapacityHigh;
+
   /// No description provided for @statisticsTrendLineLegend.
   ///
   /// In fi, this message translates to:
@@ -618,7 +672,7 @@ abstract class AppLocalizations {
   /// No description provided for @statisticsCompletion.
   ///
   /// In fi, this message translates to:
-  /// **'Onnistuneiden tekojen osuus kaikista yrityksistä {percent} ({completed}/{started})'**
+  /// **'Onnistuneiden tekojen osuus: {percent} ({completed}/{started})'**
   String statisticsCompletion(String percent, int completed, int started);
 
   /// No description provided for @statisticsAverageNet.
@@ -1383,17 +1437,41 @@ abstract class AppLocalizations {
   /// **'{phase, select, start{Kuvittele, että katsot, missä roskapussi on.} imagine{Kuvittele, että suljet pussin, viet sen ulos roskikseen ja palaat sisälle.} tiny{Sulje roskapussi paikallaan, jos se on käden ulottuvilla.} bigger{Siirrä suljettu pussi oven lähelle, jos se tuntuu sopivalta.} other{Vie pussi ulkona olevaan roskikseen omaan tahtiisi. Voit jättää sen myös myöhemmäksi.}}'**
   String selfCareTrashSteps(String phase);
 
+  /// No description provided for @preparationForAction.
+  ///
+  /// In fi, this message translates to:
+  /// **'Valitse, mikä helpottaisi teon ”{action}” aloittamista.'**
+  String preparationForAction(String action);
+
+  /// No description provided for @preparationAdd.
+  ///
+  /// In fi, this message translates to:
+  /// **'Lisää valmistava teko'**
+  String get preparationAdd;
+
+  /// No description provided for @preparationNoOptions.
+  ///
+  /// In fi, this message translates to:
+  /// **'Ketjuun ei voi lisätä enempää tekoja.'**
+  String get preparationNoOptions;
+
+  /// No description provided for @preparationReset.
+  ///
+  /// In fi, this message translates to:
+  /// **'Nollaa ketju'**
+  String get preparationReset;
+
+  /// No description provided for @preparationSave.
+  ///
+  /// In fi, this message translates to:
+  /// **'Tallenna ketju'**
+  String get preparationSave;
+
   /// No description provided for @preparationTitle.
   ///
   /// In fi, this message translates to:
   /// **'Mikä helpottaisi aloittamista?'**
   String get preparationTitle;
-
-  /// No description provided for @preparationExplanation.
-  ///
-  /// In fi, this message translates to:
-  /// **'Voit valita teon, joka voisi helpottaa tämän teon aloittamista. Voit aina ohittaa sen tai vaihtaa valintaa.'**
-  String get preparationExplanation;
 
   /// No description provided for @preparationPossibleLink.
   ///
@@ -1406,12 +1484,6 @@ abstract class AppLocalizations {
   /// In fi, this message translates to:
   /// **'Tämä teko on aiemmin edeltänyt onnistumisia, mutta kaksi tekoa yhdessä ovat usein vaatineet voimia. Jos haluat kokeilla, aloita pienestä.'**
   String get preparationPossibleLinkSmall;
-
-  /// No description provided for @preparationRemove.
-  ///
-  /// In fi, this message translates to:
-  /// **'Poista aiempi valinta'**
-  String get preparationRemove;
 
   /// No description provided for @preparationEdit.
   ///

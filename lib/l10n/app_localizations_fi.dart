@@ -179,6 +179,42 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get statisticsLevelNetLower =>
+      'Jaksamista oli päivän lopussa keskimäärin vähemmän kuin aamulla. Palautumiselle saa antaa tilaa.';
+
+  @override
+  String get statisticsLevelNetHigher =>
+      'Jaksamista oli päivän lopussa keskimäärin enemmän kuin aamulla.';
+
+  @override
+  String get statisticsLevelNetSteady =>
+      'Aamun ja illan jaksamisarviot olivat keskimäärin lähellä toisiaan.';
+
+  @override
+  String get statisticsLevelActivityLow =>
+      'Kirjattua aktiivisuutta oli melko vähän. Rauhallisetkin päivät ovat arvokkaita.';
+
+  @override
+  String get statisticsLevelActivityModerate =>
+      'Kirjattu aktiivisuus oli tällä jaksolla keskimäärin kohtalaista.';
+
+  @override
+  String get statisticsLevelActivityHigh =>
+      'Kirjattua aktiivisuutta oli tällä jaksolla keskimäärin runsaasti.';
+
+  @override
+  String get statisticsLevelCapacityLow =>
+      'Jaksamisarviot olivat keskimäärin melko matalia. Voit edetä omaan tahtiisi.';
+
+  @override
+  String get statisticsLevelCapacityModerate =>
+      'Jaksamisarviot olivat keskimäärin asteikon keskivaiheilla.';
+
+  @override
+  String get statisticsLevelCapacityHigh =>
+      'Jaksamisarviot olivat keskimäärin asteikon yläpäässä.';
+
+  @override
   String get statisticsTrendLineLegend =>
       'Katkoviiva näyttää koko jakson suuntauksen.';
 
@@ -327,7 +363,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String statisticsCompletion(String percent, int completed, int started) {
-    return 'Onnistuneiden tekojen osuus kaikista yrityksistä $percent ($completed/$started)';
+    return 'Onnistuneiden tekojen osuus: $percent ($completed/$started)';
   }
 
   @override
@@ -960,11 +996,24 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get preparationTitle => 'Mikä helpottaisi aloittamista?';
+  String preparationForAction(String action) {
+    return 'Valitse, mikä helpottaisi teon ”$action” aloittamista.';
+  }
 
   @override
-  String get preparationExplanation =>
-      'Voit valita teon, joka voisi helpottaa tämän teon aloittamista. Voit aina ohittaa sen tai vaihtaa valintaa.';
+  String get preparationAdd => 'Lisää valmistava teko';
+
+  @override
+  String get preparationNoOptions => 'Ketjuun ei voi lisätä enempää tekoja.';
+
+  @override
+  String get preparationReset => 'Nollaa ketju';
+
+  @override
+  String get preparationSave => 'Tallenna ketju';
+
+  @override
+  String get preparationTitle => 'Mikä helpottaisi aloittamista?';
 
   @override
   String get preparationPossibleLink =>
@@ -973,9 +1022,6 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get preparationPossibleLinkSmall =>
       'Tämä teko on aiemmin edeltänyt onnistumisia, mutta kaksi tekoa yhdessä ovat usein vaatineet voimia. Jos haluat kokeilla, aloita pienestä.';
-
-  @override
-  String get preparationRemove => 'Poista aiempi valinta';
 
   @override
   String get preparationEdit => 'Muokkaa valmistavaa tekoa';

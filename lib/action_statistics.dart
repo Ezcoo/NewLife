@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui show TextDirection;
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +8,7 @@ import 'action_preparation.dart';
 import 'capacity_points.dart';
 import 'capacity_statistics.dart';
 import 'capacity_trend_plot.dart';
-import 'capacity_slider.dart' show capacityColor;
+import 'capacity_slider.dart' show RadarPulse, capacityColor;
 import 'l10n/app_localizations.dart';
 import 'local_database.dart';
 import 'mascot.dart';
@@ -339,49 +340,55 @@ class _PreparationStatisticsCard extends StatelessWidget {
             names.skip(1).join(strings.statisticsPreparationThen),
           );
           const bold = TextStyle(fontWeight: FontWeight.bold);
+          Widget frame(Widget child) => Card.outlined(
+            margin: EdgeInsets.zero,
+            color: theme.colorScheme.surfaceContainerLow,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: child,
+            ),
+          );
           if (!chart) {
-            return Text.rich(
-              TextSpan(
-                children: [
-                  for (final (index, name) in names.indexed) ...[
-                    if (index > 0) const TextSpan(text: ' → '),
-                    TextSpan(text: name, style: bold),
+            return frame(
+              Text.rich(
+                TextSpan(
+                  children: [
+                    for (final (index, name) in names.indexed) ...[
+                      if (index > 0) const TextSpan(text: ' → '),
+                      TextSpan(text: name, style: bold),
+                    ],
                   ],
-                ],
+                ),
+                semanticsLabel: spoken,
               ),
-              semanticsLabel: spoken,
             );
           }
-          return Semantics(
-            label: spoken,
-            excludeSemantics: true,
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final (index, key) in path.indexed)
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    children: [
-                      if (index > 0)
-                        Icon(
-                          Icons.arrow_forward,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      Chip(
-                        avatar: Icon(
-                          icons[key] ?? Icons.favorite_border,
-                          size: 18,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        label: Text(labels[key] ?? key, style: bold),
+          final chainDuration = _ChainStep.duration * path.length;
+          return frame(
+            Semantics(
+              label: spoken,
+              excludeSemantics: true,
+              child: RadarPulse(
+                duration: chainDuration,
+                interval: chainDuration + const Duration(milliseconds: 1700),
+                startImmediately: true,
+                builder: (phase, _) => Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 8,
+                  children: [
+                    for (final (index, key) in path.indexed)
+                      _ChainStep(
+                        name: labels[key] ?? key,
+                        icon: icons[key] ?? Icons.favorite_border,
+                        showArrow: index > 0,
+                        phase: phase == null
+                            ? -1
+                            : phase / .62 * path.length - index,
                       ),
-                    ],
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           );
         }
@@ -432,6 +439,86 @@ class _PreparationStatisticsCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _ChainStep extends StatelessWidget {
+  const _ChainStep({
+    required this.name,
+    required this.icon,
+    required this.showArrow,
+    required this.phase,
+  });
+
+  static const duration = Duration(milliseconds: 1100);
+
+  final String name;
+  final IconData icon;
+  final bool showArrow;
+  final double phase;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final chipProgress = phase.clamp(0.0, 1.0);
+    final arrowProgress = ((phase + .70) / 1.40).clamp(0.0, 1.0);
+    final glow = (1 - math.cos(2 * math.pi * chipProgress)) / 2;
+    final arrowGlow =
+        Curves.easeInOutSine.transform((arrowProgress / .38).clamp(0.0, 1.0)) *
+        Curves.easeInOutSine.transform(
+          ((1 - arrowProgress) / .38).clamp(0.0, 1.0),
+        );
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [
+        if (showArrow)
+          SizedBox(
+            width: 25,
+            height: 24,
+            child: Icon(
+              Icons.arrow_forward,
+              size: 20,
+              color: Color.lerp(
+                colors.primary,
+                Color.lerp(colors.primary, Colors.white, .9)!,
+                arrowGlow,
+              ),
+              shadows: [
+                if (arrowGlow > .01) ...[
+                  Shadow(
+                    color: Colors.white.withValues(alpha: .88 * arrowGlow),
+                    blurRadius: 9,
+                  ),
+                  Shadow(
+                    color: colors.primary.withValues(alpha: arrowGlow),
+                    blurRadius: 17,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        Chip(
+          backgroundColor: glow > .01
+              ? colors.primary.withValues(alpha: .14 * glow)
+              : null,
+          side: glow > .01
+              ? BorderSide(
+                  color: Color.lerp(
+                    colors.outlineVariant,
+                    colors.primary,
+                    .40 * glow,
+                  )!,
+                )
+              : null,
+          avatar: Icon(icon, size: 18, color: colors.primary),
+          label: Text(
+            name,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -748,7 +835,9 @@ class _CapacityTrendCard extends StatelessWidget {
                         ? date.format(DateTime.parse(days.last.day))
                         : null,
                   ),
-                _TrendNote(trendNote),
+                _TrendNote(
+                  '$trendNote ${series.describeLevel(strings, samples)}',
+                ),
               ],
             ),
           ),
@@ -826,10 +915,13 @@ class _SignedCapacityBar extends StatelessWidget {
                         width: width,
                         top: 2,
                         bottom: 2,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: _changeColor(colors, change),
-                            borderRadius: BorderRadius.circular(4),
+                        child: _BarGlow(
+                          fromRight: change < 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: _changeColor(colors, change),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
                         ),
                       ),
@@ -938,13 +1030,92 @@ class _StatisticBar extends StatelessWidget {
       Text(label),
       if (showBar)
         ExcludeSemantics(
-          child: LinearProgressIndicator(
-            value: fraction.clamp(0, 1),
-            minHeight: 8,
-            color: color,
-            borderRadius: BorderRadius.circular(4),
+          child: _BarGlow(
+            fraction: fraction.clamp(0, 1),
+            fromRight: Directionality.of(context) == ui.TextDirection.rtl,
+            child: LinearProgressIndicator(
+              value: fraction.clamp(0, 1),
+              minHeight: 8,
+              color: color,
+              borderRadius: BorderRadius.circular(4),
+            ),
           ),
         ),
     ],
   );
+}
+
+class _BarGlow extends StatelessWidget {
+  const _BarGlow({
+    required this.child,
+    this.fraction = 1,
+    this.fromRight = false,
+  });
+
+  final Widget child;
+  final double fraction;
+  final bool fromRight;
+
+  @override
+  Widget build(BuildContext context) {
+    if (fraction == 0) return child;
+    return RadarPulse(
+      duration: const Duration(milliseconds: 2400),
+      interval: const Duration(milliseconds: 4300),
+      startImmediately: true,
+      child: child,
+      builder: (phase, child) => CustomPaint(
+        foregroundPainter: phase == null
+            ? null
+            : _BarGlowPainter(fraction, fromRight, phase / .62),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _BarGlowPainter extends CustomPainter {
+  const _BarGlowPainter(this.fraction, this.fromRight, this.progress);
+
+  final double fraction;
+  final bool fromRight;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width * fraction;
+    if (width <= 0 || size.height <= 0) return;
+    final fill = Rect.fromLTWH(
+      fromRight ? size.width - width : 0,
+      0,
+      width,
+      size.height,
+    );
+    const halfWidth = .65;
+    final travel = Curves.easeInOutSine.transform(progress);
+    final direction = fromRight ? 1 - travel : travel;
+    final center = (direction * 2 - 1) * (1 + halfWidth);
+    final glow = LinearGradient(
+      begin: Alignment(center - halfWidth, 0),
+      end: Alignment(center + halfWidth, 0),
+      colors: const [
+        Colors.transparent,
+        Color(0x33ffffff),
+        Color(0x99ffffff),
+        Color(0x33ffffff),
+        Colors.transparent,
+      ],
+      stops: const [0, .23, .5, .77, 1],
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(fill, const Radius.circular(4)),
+      Paint()..shader = glow.createShader(fill),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BarGlowPainter oldDelegate) =>
+      fraction != oldDelegate.fraction ||
+      fromRight != oldDelegate.fromRight ||
+      progress != oldDelegate.progress;
 }

@@ -589,14 +589,7 @@ class CapacityPointSlider extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CustomPaint(
-                painter: _RadarLegendDot(
-                  color: colors.onSurface,
-                  phase: phase,
-                  drawDot: false,
-                ),
-                child: Container(width: 2, height: 13, color: colors.onSurface),
-              ),
+              Container(width: 2, height: 13, color: colors.onSurface),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -1024,14 +1017,6 @@ class _CapacityTrack extends SliderTrackShape with BaseSliderTrackShape {
         : active.right - active.width * fraction;
     if (start != null) {
       final x = markerX(fraction);
-      if (start != currentMarker) {
-        paintRadarRing(
-          context.canvas,
-          Offset(x, full.center.dy),
-          markerColor,
-          radarPhase,
-        );
-      }
       context.canvas.drawLine(
         Offset(x, full.top - 10),
         Offset(x, full.bottom + 10),

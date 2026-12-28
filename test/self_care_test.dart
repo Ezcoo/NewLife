@@ -34,6 +34,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Omat vaihtoehdot'), findsNothing);
+    expect(find.text('Kokoa tekoketju'), findsNothing);
     final dropdown = tester.widget<DropdownButton<String>>(
       find.byType(DropdownButton<String>),
     );
@@ -759,7 +760,6 @@ void main() {
       final database = LocalDatabase(NativeDatabase.memory());
       await tester.runAsync(() async {
         await database.saveDay(_today(), capacity: 60, quiet: false);
-        await database.savePreparation('preset:shower', 'preset:rest');
       });
       await tester.pumpWidget(NewLifeApp(database: database));
       await tester.pumpAndSettle();
@@ -775,15 +775,45 @@ void main() {
       await tap('Mitä voisin tehdä?');
       await _selectAction(tester, 'Ympäristö ja aistit', 'Vie roskat ulos');
       await tap('Mikä helpottaisi aloittamista?');
-      final shower = find.text('Käy suihkussa');
-      await tester.scrollUntilVisible(
-        shower,
-        120,
-        scrollable: find.byType(Scrollable).last,
+      final picker = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(DropdownButton<String>),
       );
-      await tester.ensureVisible(shower);
-      await tester.tap(shower);
-      await tester.pumpAndSettle();
+      Future<void> addPreparation(String label) async {
+        await tester.ensureVisible(picker);
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        final choice = find.text(label).hitTestable();
+        await tester.scrollUntilVisible(
+          choice,
+          110,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+      }
+
+      await addPreparation('Käy suihkussa');
+      expect(find.text('Käy suihkussa → Vie roskat ulos'), findsOneWidget);
+      expect(
+        find.text(
+          'Valitse, mikä helpottaisi teon ”Käy suihkussa” aloittamista.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<DropdownButton<String>>(picker)
+            .items!
+            .map((item) => item.value),
+        isNot(contains(anyOf('preset:trash', 'preset:shower'))),
+      );
+      await addPreparation('Pidä rauhallinen tauko');
+      expect(
+        find.text('Pidä rauhallinen tauko → Käy suihkussa → Vie roskat ulos'),
+        findsOneWidget,
+      );
+      await tap('Tallenna ketju');
       await tap('Kokeile ensin');
       expect(find.text('Käy suihkussa'), findsOneWidget);
       await tap('Kokeile ensin');
@@ -803,9 +833,21 @@ void main() {
       await tap('Jatka ilman valmistelua');
       expect(find.text('Kokeile ensin'), findsNothing);
       await tap('Muokkaa valmistavaa tekoa');
-      await tap('Poista aiempi valinta');
+      await tap('Nollaa ketju');
+      expect(
+        find.text('Pidä rauhallinen tauko → Käy suihkussa → Vie roskat ulos'),
+        findsNothing,
+      );
+      await tap('Peruuta');
+      await tester.runAsync(() async {
+        expect(await database.readPreparation('preset:trash'), 'preset:shower');
+      });
+      await tap('Muokkaa valmistavaa tekoa');
+      await tap('Nollaa ketju');
+      await tap('Tallenna ketju');
       await tester.runAsync(() async {
         expect(await database.readPreparation('preset:trash'), isNull);
+        expect(await database.readPreparation('preset:shower'), 'preset:rest');
       });
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -920,7 +962,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Koko tallennetulla jaksolla suunta on ollut nouseva.'),
+      find.textContaining(
+        'Koko tallennetulla jaksolla suunta on ollut nouseva. Jaksamisarviot olivat keskimäärin asteikon keskivaiheilla.',
+      ),
       findsOneWidget,
     );
     final week = find.widgetWithText(ChoiceChip, 'Viimeiset 7 päivää');
@@ -941,8 +985,8 @@ void main() {
     expect(
       find.descendant(
         of: card,
-        matching: find.text(
-          'Viimeisen seitsemän päivän aikana suunta on ollut laskeva.',
+        matching: find.textContaining(
+          'Viimeisen seitsemän päivän aikana suunta on ollut laskeva. Jaksamisarviot olivat keskimäärin asteikon yläpäässä.',
         ),
       ),
       findsOneWidget,

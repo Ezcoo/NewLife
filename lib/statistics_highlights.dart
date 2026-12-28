@@ -229,15 +229,12 @@ class StatisticsHighlightsPage extends StatelessWidget {
                     [
                       for (final trend in data._trends)
                         (
-                          note: strings.statisticsHighlightTrend(
-                            trend.range.trendPeriod(strings),
-                            trend.series.labels(strings).$1,
-                            switch (trend.gain) {
-                              >= 25 => strings.statisticsRiseLarge,
-                              >= 10 => strings.statisticsRiseModerate,
-                              _ => strings.statisticsRiseSmall,
-                            },
-                          ),
+                          note:
+                              "${strings.statisticsHighlightTrend(trend.range.trendPeriod(strings), trend.series.labels(strings).$1, switch (trend.gain) {
+                                >= 25 => strings.statisticsRiseLarge,
+                                >= 10 => strings.statisticsRiseModerate,
+                                _ => strings.statisticsRiseSmall,
+                              })} ${trend.series.describeLevel(strings, trend.samples)}",
                           plot: _calendarPlot(strings, trend),
                         ),
                     ],
@@ -276,6 +273,7 @@ class StatisticsHighlightsPage extends StatelessWidget {
                         ),
                     ],
                     strings.statisticsHighlightsNoChains,
+                    separateItems: true,
                   ),
                 ],
               ),
@@ -328,8 +326,9 @@ class StatisticsHighlightsPage extends StatelessWidget {
     String title,
     IconData icon,
     List<({String note, Widget plot})> items,
-    String empty,
-  ) {
+    String empty, {
+    bool separateItems = false,
+  }) {
     final theme = Theme.of(context);
     return Card.outlined(
       child: Padding(
@@ -350,11 +349,30 @@ class StatisticsHighlightsPage extends StatelessWidget {
             if (items.isEmpty)
               MascotConversation(messages: [MascotMessage(empty)])
             else
-              for (final (index, item) in items.indexed) ...[
-                if (index > 0) const Divider(height: 1),
-                MascotConversation(messages: [MascotMessage(item.note)]),
-                item.plot,
-              ],
+              for (final (index, item) in items.indexed)
+                if (separateItems)
+                  Card.outlined(
+                    margin: EdgeInsets.zero,
+                    color: theme.colorScheme.surfaceContainerLow,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 12,
+                        children: [
+                          MascotConversation(
+                            messages: [MascotMessage(item.note)],
+                          ),
+                          item.plot,
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  if (index > 0) const Divider(height: 1),
+                  MascotConversation(messages: [MascotMessage(item.note)]),
+                  item.plot,
+                ],
           ],
         ),
       ),

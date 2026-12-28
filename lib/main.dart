@@ -813,82 +813,146 @@ class _TodayState extends State<_Today> {
   Future<void> _choosePreparation() async {
     final task = _task!;
     final strings = _strings;
-    final links = await _database.readPreparations();
+    final original = await _database.readPreparations();
     if (!mounted || _task != task) return;
+    final draft = Map.of(original);
     final active = _preparationTrail.map((entry) => entry.task.planKey).toSet();
-    final options = [
+    final labels = {
       for (final option in _selfCareOptions.entries)
-        if (!active.contains(option.value.key) &&
-            !createsPreparationCycle(links, task.planKey, option.value.key))
-          option,
-    ];
-    final suggested = _preparationKey == null
-        ? _database.suggestPreparation(
-            actionKey: task.planKey,
-            capacity: _remaining,
-            now: DateTime.now(),
-            candidateKeys: {for (final option in options) option.value.key},
-          )
-        : Future<PreparationSuggestion?>.value(null);
-    final selected = await showDialog<String>(
+        option.value.key: (name: option.key, icon: option.value.icon),
+    };
+    String name(String key) =>
+        key == task.planKey ? task.description : labels[key]?.name ?? key;
+    final suggestions = <String, Future<PreparationSuggestion?>>{};
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(strings.preparationTitle),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(strings.preparationExplanation),
-          ),
-          FutureBuilder(
-            future: suggested,
-            builder: (context, snapshot) {
-              final suggestion = snapshot.data;
-              final match = options
-                  .where((option) => option.value.key == suggestion?.key)
-                  .firstOrNull;
-              if (match == null) return const SizedBox.shrink();
-              return SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, match.value.key),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.lightbulb_outline),
-                  title: Text(match.key),
-                  subtitle: Text(
-                    suggestion!.startSmall
-                        ? strings.preparationPossibleLinkSmall
-                        : strings.preparationPossibleLink,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) {
+          final chain = preparationPath(draft, task.planKey);
+          final latest = chain.first;
+          final blocked = {...active, ...chain};
+          final candidates = {
+            for (final key in labels.keys)
+              if (!preparationPath(draft, key).any(blocked.contains)) key,
+          };
+          void add(String key) => update(() => draft[latest] = key);
+          return AlertDialog(
+            scrollable: true,
+            title: Text(strings.preparationTitle),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Text(
+                    chain.map(name).join(' → '),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                ),
-              );
-            },
-          ),
-          if (_preparationKey != null)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, ''),
-              child: _MenuLabel(
-                label: strings.preparationRemove,
-                icon: Icons.link_off,
+                  Text(strings.preparationForAction(name(latest))),
+                  if (candidates.isEmpty)
+                    Text(strings.preparationNoOptions)
+                  else ...[
+                    FutureBuilder(
+                      future: suggestions.putIfAbsent(
+                        latest,
+                        () => _database.suggestPreparation(
+                          actionKey: latest,
+                          capacity: _remaining,
+                          now: DateTime.now(),
+                          candidateKeys: candidates,
+                        ),
+                      ),
+                      builder: (context, snapshot) {
+                        final suggestion = snapshot.data;
+                        if (suggestion == null ||
+                            !candidates.contains(suggestion.key)) {
+                          return const SizedBox.shrink();
+                        }
+                        return ListTile(
+                          onTap: () => add(suggestion.key),
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.lightbulb_outline),
+                          title: Text(name(suggestion.key)),
+                          subtitle: Text(
+                            suggestion.startSmall
+                                ? strings.preparationPossibleLinkSmall
+                                : strings.preparationPossibleLink,
+                          ),
+                        );
+                      },
+                    ),
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      menuMaxHeight: 360,
+                      hint: Text(strings.preparationAdd),
+                      items: [
+                        for (final key in candidates)
+                          DropdownMenuItem(
+                            value: key,
+                            child: _MenuLabel(
+                              label: name(key),
+                              icon: labels[key]!.icon,
+                            ),
+                          ),
+                      ],
+                      onChanged: (key) {
+                        if (key != null) add(key);
+                      },
+                    ),
+                  ],
+                ],
               ),
             ),
-          for (final option in options)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, option.value.key),
-              child: _MenuLabel(label: option.key, icon: option.value.icon),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context),
-            child: Text(strings.cancel),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: chain.length == 1
+                    ? null
+                    : () => update(() {
+                        suggestions.clear();
+                        draft
+                          ..clear()
+                          ..addAll(original)
+                          ..remove(task.planKey);
+                      }),
+                child: Text(strings.preparationReset),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(strings.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(strings.preparationSave),
+              ),
+            ],
+          );
+        },
       ),
     );
-    if (!mounted || selected == null || _task != task) return;
+    if (!mounted || confirmed != true || _task != task) return;
+    final changed = {
+      for (final key in {...original.keys, ...draft.keys})
+        if (original[key] != draft[key]) key: draft[key],
+    };
+    if (changed.isEmpty) return;
     await _change(() async {
-      final key = selected.isEmpty ? null : selected;
-      await _database.savePreparation(task.planKey, key);
+      await _database.transaction(() async {
+        for (final key in changed.keys) {
+          if (original.containsKey(key)) {
+            await _database.savePreparation(key, null);
+          }
+        }
+        for (final entry in changed.entries) {
+          if (entry.value != null) {
+            await _database.savePreparation(entry.key, entry.value);
+          }
+        }
+      });
       if (mounted && _task == task) {
         setState(() {
-          _preparationKey = key;
+          _preparationKey = draft[task.planKey];
           _hidePreparation = false;
         });
       }

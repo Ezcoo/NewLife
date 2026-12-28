@@ -47,6 +47,29 @@ enum CapacitySeries {
     end => day.end,
   };
 
+  String describeLevel(AppLocalizations strings, List<TrendSample> samples) {
+    final average =
+        samples.fold(0, (total, sample) => total + sample.value) /
+        samples.length;
+    return switch (this) {
+      net => switch (average) {
+        <= -5 => strings.statisticsLevelNetLower,
+        >= 5 => strings.statisticsLevelNetHigher,
+        _ => strings.statisticsLevelNetSteady,
+      },
+      activity => switch (average) {
+        < 35 => strings.statisticsLevelActivityLow,
+        < 70 => strings.statisticsLevelActivityModerate,
+        _ => strings.statisticsLevelActivityHigh,
+      },
+      start || end => switch (average) {
+        < 35 => strings.statisticsLevelCapacityLow,
+        < 70 => strings.statisticsLevelCapacityModerate,
+        _ => strings.statisticsLevelCapacityHigh,
+      },
+    };
+  }
+
   IconData get icon => switch (this) {
     net => Icons.compare_arrows,
     activity => Icons.swap_vert,

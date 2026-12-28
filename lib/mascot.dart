@@ -315,15 +315,15 @@ class MascotSpeechBubble extends StatelessWidget {
       child: Padding(
         padding: switch (tail) {
           MascotBubbleTail.leading => const EdgeInsetsDirectional.fromSTEB(
-            17,
-            10,
-            11,
-            10,
+            19,
+            12,
+            13,
+            12,
           ),
-          MascotBubbleTail.top => const EdgeInsets.fromLTRB(12, 17, 12, 10),
+          MascotBubbleTail.top => const EdgeInsets.fromLTRB(14, 19, 14, 12),
           MascotBubbleTail.none => const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
+            horizontal: 14,
+            vertical: 12,
           ),
         },
         child: child,
